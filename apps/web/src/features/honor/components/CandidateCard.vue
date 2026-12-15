@@ -159,7 +159,7 @@ const label = computed(() => {
 
 .cand__dept {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -167,7 +167,7 @@ const label = computed(() => {
   flex: 0 0 auto;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   background: var(--sand);
   border: 1px solid var(--line);
@@ -187,7 +187,7 @@ const label = computed(() => {
 }
 
 .cand__count {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 18px;
   font-weight: 600;
   color: var(--accent);
@@ -200,7 +200,7 @@ const label = computed(() => {
 
 .cand__pct {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -215,7 +215,7 @@ const label = computed(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   cursor: pointer;
   text-decoration: underline;
@@ -232,7 +232,7 @@ const label = computed(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   cursor: pointer;
   text-decoration: underline;

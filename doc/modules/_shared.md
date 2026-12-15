@@ -209,9 +209,9 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | `news.delete` | 删除新闻 | admin | `all` |
 | `news.stats.read` | 查看新闻统计 | admin + 按人授予 | `all` |
 | `albums.read` | 浏览相册 | 全员 | `all` / `department` |
-| `albums.create` | 创建相册 | 全员 | `self` |
-| `albums.upload` | 上传照片 | 全员 | `self` |
-| `albums.manage` | 编辑相册、排序、删除照片 | 相册 owner、admin | `self` / `all` |
+| `albums.create` | 创建相册 | admin、ceo | `self` |
+| `albums.upload` | 上传照片 | admin、ceo | `self`（CEO 仅自己创建的相册）/ `all`（admin） |
+| `albums.manage` | 编辑相册、排序、删除照片 | 相册 owner（仅 admin、ceo）、admin | `self` / `all` |
 | `albums.delete` | 删除相册 | admin | `all` |
 | `videos.read` | 浏览视频/回放/预告 | 全员 | `all` |
 | `videos.reserve` | 预约直播/预告 | 全员 | `self` |
@@ -277,6 +277,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | 成员与角色管理 | — | — | ✓ | — |
 | 审计日志 | — | 只读 | ✓ | — |
 | 回复“雷总在线” | — | — | — | ✓ |
+| 创建相册、上传照片（仅管理自己创建的相册） | — | — | ✓（全部相册） | ✓（仅自己创建的相册） |
 | 点赞卡核销 | — | — | ✓（可按人授予） | — |
 
 ### 3.4 资源级校验

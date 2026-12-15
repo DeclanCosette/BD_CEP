@@ -156,8 +156,6 @@ export const EMPLOYEE_PERMISSIONS: Permission[] = [
   'home.ai.ask',
   'news.read',
   'albums.read',
-  'albums.create',
-  'albums.upload',
   'videos.read',
   'videos.reserve',
   'forum.read',
@@ -236,6 +234,8 @@ export const CEO_PERMISSIONS: Permission[] = [
   'ceo.read',
   'ceo.reply',
   'ceo.moderate',
+  'albums.create',
+  'albums.upload',
 ];
 
 export function permissionsForRole(role: Role): Permission[] {

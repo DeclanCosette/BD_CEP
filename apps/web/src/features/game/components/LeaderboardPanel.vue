@@ -119,8 +119,8 @@ function medalClass(rank: number): string {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-family: var(--serif);
-  font-size: 11px;
+  font-family: var(--font);
+  font-size: 12px;
   color: #fff;
   background: var(--ink-3);
 }
@@ -148,7 +148,7 @@ function medalClass(rank: number): string {
 }
 
 .podium__score {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 15px;
   color: var(--accent-d);
 }
@@ -172,7 +172,7 @@ function medalClass(rank: number): string {
 
 .rank-list i {
   font-style: normal;
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 12px;
   color: var(--ink-3);
   width: 16px;
@@ -194,7 +194,7 @@ function medalClass(rank: number): string {
 
 .rank__foot {
   margin-top: 12px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 </style>

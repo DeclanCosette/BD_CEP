@@ -47,9 +47,16 @@ const headerDesc = computed(() => {
   return `${n} 个相册，${m} 张照片。活动现场、日常瞬间，都在这里。`;
 });
 
-const uploadOptions = computed(() => items.value.map((album) => ({ value: album.id, label: album.title })));
+const uploadableAlbums = computed(() => {
+  const user = session.user;
+  if (!user) return [];
+  if (user.role === 'admin') return items.value;
+  if (user.role === 'ceo') return items.value.filter((album) => album.owner.id === user.id);
+  return [];
+});
+const uploadOptions = computed(() => uploadableAlbums.value.map((album) => ({ value: album.id, label: album.title })));
 const uploadRemaining = computed(() => {
-  const album = items.value.find((item) => item.id === uploadAlbumId.value);
+  const album = uploadableAlbums.value.find((item) => item.id === uploadAlbumId.value);
   return Math.max(0, 500 - (album?.photoCount ?? 0));
 });
 
@@ -134,11 +141,12 @@ async function onCreate(payload: {
 }
 
 function openUpload() {
-  if (items.value.length === 0) {
-    toast.warn('请先创建一个相册，再上传照片');
+  const target = uploadableAlbums.value[0];
+  if (!target) {
+    toast.warn(session.user?.role === 'ceo' ? '请先创建自己的相册，再上传照片' : '暂无可上传照片的相册');
     return;
   }
-  uploadAlbumId.value = items.value[0].id;
+  uploadAlbumId.value = target.id;
   uploadOpen.value = true;
 }
 
@@ -342,7 +350,7 @@ watch(
   border-radius: 999px;
   background: rgba(40, 32, 26, 0.55);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 12px;
   backdrop-filter: blur(4px);
 }
 
@@ -373,7 +381,7 @@ watch(
   justify-content: space-between;
   gap: 8px;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

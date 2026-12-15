@@ -236,7 +236,7 @@ onMounted(() => {
 .ai-drawer__meta {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

@@ -306,13 +306,13 @@ onMounted(() => {
 }
 
 .qm-item__level {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   letter-spacing: 0.05em;
 }
 
 .qm-item__prompt {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 14.5px;
   line-height: 1.6;
   margin-bottom: 8px;
@@ -336,7 +336,7 @@ onMounted(() => {
 
 .qm-item__tip {
   margin-top: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   line-height: 1.7;
 }

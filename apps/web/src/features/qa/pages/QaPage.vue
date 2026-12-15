@@ -259,7 +259,7 @@ function openAsk() {
 }
 
 .qa-stat__value {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 24px;
   font-weight: 600;
   line-height: 1.2;
@@ -301,7 +301,7 @@ function openAsk() {
   border: 0;
   background: var(--gold-soft);
   color: var(--warn-text);
-  font-size: 11px;
+  font-size: 12px;
   margin-left: 6px;
 }
 
@@ -311,7 +311,7 @@ function openAsk() {
   border: 0;
   background: #FBEAE4;
   color: var(--bad-text);
-  font-size: 11px;
+  font-size: 12px;
   margin-left: 6px;
 }
 
@@ -403,12 +403,12 @@ function openAsk() {
   align-items: flex-end;
   gap: 4px;
   flex: 0 0 auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 .qa-row__count strong {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 14px;
   color: var(--ink-2);
 }

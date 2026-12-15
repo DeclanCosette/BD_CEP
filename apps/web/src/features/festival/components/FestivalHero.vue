@@ -98,7 +98,7 @@ const claimable = computed(() => props.canClaim && isActive.value && !props.clai
 }
 
 .fes-eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.12em;
   color: #9a7b60;
@@ -130,7 +130,7 @@ const claimable = computed(() => props.canClaim && isActive.value && !props.clai
 }
 
 .fes-count__num {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 46px;
   line-height: 1;
   color: var(--accent-d);
@@ -154,7 +154,7 @@ const claimable = computed(() => props.canClaim && isActive.value && !props.clai
 }
 
 .fes-gift__label {
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: #9a7b60;
 }
@@ -198,7 +198,7 @@ const claimable = computed(() => props.canClaim && isActive.value && !props.clai
 }
 
 .fes-mark__year {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: #9a7b60;
 }

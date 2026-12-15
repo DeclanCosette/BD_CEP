@@ -16,8 +16,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-  letter-spacing: 0.18em;
+  font-size: 12px;
+  letter-spacing: 0.14em;
   color: var(--ink-3);
   text-transform: uppercase;
   margin-bottom: 8px;
@@ -31,13 +31,13 @@
 }
 
 .page-title {
-  font-size: clamp(24px, 3vw, 31px);
-  letter-spacing: 0.01em;
+  font-size: clamp(26px, 3vw, 32px);
+  letter-spacing: 0;
 }
 
 .page-desc {
   margin-top: 7px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
   max-width: 640px;
 }
@@ -63,7 +63,7 @@
 }
 
 .section__title {
-  font-size: 19px;
+  font-size: 18px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -72,7 +72,7 @@
 .section__title::before {
   content: '';
   width: 3px;
-  height: 15px;
+  height: 16px;
   border-radius: 2px;
   background: var(--accent);
 }
@@ -154,7 +154,7 @@
 }
 
 .list__title {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.45;
   color: var(--ink);
@@ -236,7 +236,7 @@
 }
 
 .article-head__title {
-  font-size: clamp(25px, 3.6vw, 36px);
+  font-size: clamp(28px, 3.6vw, 34px);
   line-height: 1.35;
 }
 
@@ -297,8 +297,10 @@
 }
 
 .stat__value {
-  font-family: var(--serif);
-  font-size: 27px;
+  font-family: var(--font);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 

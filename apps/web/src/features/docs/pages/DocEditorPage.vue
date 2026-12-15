@@ -433,7 +433,7 @@ function addCategory(value: string) {
 .doc-editor__hint {
   margin-top: -10px;
   text-align: right;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .doc-editor__category {
@@ -455,7 +455,7 @@ function addCategory(value: string) {
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .doc-editor__cat-chip:hover {
@@ -489,7 +489,7 @@ function addCategory(value: string) {
   height: 24px;
   padding: 0 12px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -512,12 +512,12 @@ function addCategory(value: string) {
   justify-content: space-between;
   gap: 10px;
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .doc-editor__error-text {
   color: var(--bad-text);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .doc-editor__side {
@@ -529,7 +529,7 @@ function addCategory(value: string) {
 }
 
 .doc-editor__side-title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
@@ -577,7 +577,7 @@ function addCategory(value: string) {
 
 .doc-editor__vis em {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -604,7 +604,7 @@ function addCategory(value: string) {
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .doc-editor__dept.is-active {
@@ -648,7 +648,7 @@ function addCategory(value: string) {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .doc-editor__error {

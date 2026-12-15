@@ -1209,7 +1209,7 @@ paths:
       operationId: albums_update
       tags: [albums]
       summary: 编辑相册
-      description: owner 只能改自己的，admin 可改全部；version 必填且与 If-Match 一致。见 03 §5.5。
+      description: owner（仅 admin/CEO）只能改自己的，admin 可改全部；version 必填且与 If-Match 一致。见 03 §5.5。
       x-permission: albums.manage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1323,7 +1323,7 @@ paths:
       operationId: albums_addPhoto
       tags: [albums]
       summary: 绑定照片到相册
-      description: 媒体须 ready 且属于当前用户（admin 可绑未归属）；重复绑定返回已有照片 200。见 03 §5.7。
+      description: 媒体须 ready 且属于当前用户（admin 可绑未归属）；仅 admin 可向任意可见相册上传，CEO 仅能向自己创建的相册上传；重复绑定返回已有照片 200。见 03 §5.7。
       x-permission: albums.upload
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'

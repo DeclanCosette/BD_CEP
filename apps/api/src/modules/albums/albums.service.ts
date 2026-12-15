@@ -112,7 +112,7 @@ export class AlbumsService {
     return {
       ...this.toSummary(album, owner?.name ?? '成员', covers.get(album.id) ?? null),
       departmentIds: album.departmentIds,
-      canManage: admin || album.ownerId === user.sub,
+      canManage: this.canManage(user, album),
       canDelete: admin,
       createdAt: album.createdAt.toISOString(),
     };
@@ -321,6 +321,7 @@ export class AlbumsService {
 
   async addPhoto(user: JwtPayload, id: string, dto: AddPhotoDto, meta: RequestMeta) {
     const album = await this.findVisible(user, id);
+    this.assertManage(user, album);
     const admin = user.role === 'admin';
     const asset = await this.prisma.mediaAsset.findUnique({ where: { id: dto.mediaId } });
     if (!asset || asset.deletedAt) {
@@ -589,9 +590,13 @@ export class AlbumsService {
     return this.directory.deptScopeIds(userId);
   }
 
+  private canManage(user: JwtPayload, album: AlbumRow): boolean {
+    return user.role === 'admin' || (user.role === 'ceo' && album.ownerId === user.sub);
+  }
+
   private assertManage(user: JwtPayload, album: AlbumRow): void {
-    if (user.role === 'admin' || album.ownerId === user.sub) return;
-    throw new DomainError('ALBUM_FORBIDDEN', '只能管理自己创建的相册', { albumId: album.id }, 403);
+    if (this.canManage(user, album)) return;
+    throw new DomainError('ALBUM_FORBIDDEN', '只有管理员或创建者（CEO）可以管理该相册', { albumId: album.id }, 403);
   }
 
   private assertVersion(album: AlbumRow, version?: number | null, ifMatch?: string): void {

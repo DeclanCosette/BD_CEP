@@ -141,7 +141,7 @@ async function copy() {
 }
 
 .ai-msg__debug {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-3);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -180,7 +180,7 @@ async function copy() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   opacity: 0;
   transition: opacity 0.16s ease;

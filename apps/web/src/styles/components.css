@@ -10,6 +10,7 @@
   border: 1px solid transparent;
   background: var(--sand);
   color: var(--ink);
+  font-family: var(--font);
   font-size: 14px;
   font-weight: 500;
   line-height: 1;
@@ -111,7 +112,7 @@
 }
 
 .card__title {
-  font-size: 17px;
+  font-size: 16px;
   margin-bottom: 4px;
 }
 
@@ -125,12 +126,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
+  height: 25px;
   padding: 0 9px;
   border-radius: 7px;
   background: var(--sand);
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
@@ -216,7 +217,7 @@
 .avatar--xs {
   width: 24px;
   height: 24px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .avatar--sm {
@@ -289,6 +290,7 @@
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
+  font-family: var(--font);
   font-size: 14px;
   outline: none;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -490,8 +492,9 @@
 }
 
 .empty__title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 16px;
+  font-weight: 600;
   color: var(--ink-2);
 }
 

@@ -289,7 +289,7 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
--- Name: _prisma_migrations; Type: TABLE; Schema: public; Owner: -
+-- Name: _prisma_migrations; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public._prisma_migrations (
@@ -304,8 +304,10 @@ CREATE TABLE public._prisma_migrations (
 );
 
 
+ALTER TABLE public._prisma_migrations OWNER TO bd;
+
 --
--- Name: activities; Type: TABLE; Schema: public; Owner: -
+-- Name: activities; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.activities (
@@ -337,8 +339,10 @@ CREATE TABLE public.activities (
 );
 
 
+ALTER TABLE public.activities OWNER TO bd;
+
 --
--- Name: activity_checkins; Type: TABLE; Schema: public; Owner: -
+-- Name: activity_checkins; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.activity_checkins (
@@ -351,8 +355,10 @@ CREATE TABLE public.activity_checkins (
 );
 
 
+ALTER TABLE public.activity_checkins OWNER TO bd;
+
 --
--- Name: activity_signups; Type: TABLE; Schema: public; Owner: -
+-- Name: activity_signups; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.activity_signups (
@@ -371,8 +377,10 @@ CREATE TABLE public.activity_signups (
 );
 
 
+ALTER TABLE public.activity_signups OWNER TO bd;
+
 --
--- Name: admin_setting_approvals; Type: TABLE; Schema: public; Owner: -
+-- Name: admin_setting_approvals; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.admin_setting_approvals (
@@ -386,8 +394,10 @@ CREATE TABLE public.admin_setting_approvals (
 );
 
 
+ALTER TABLE public.admin_setting_approvals OWNER TO bd;
+
 --
--- Name: admin_setting_versions; Type: TABLE; Schema: public; Owner: -
+-- Name: admin_setting_versions; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.admin_setting_versions (
@@ -400,8 +410,10 @@ CREATE TABLE public.admin_setting_versions (
 );
 
 
+ALTER TABLE public.admin_setting_versions OWNER TO bd;
+
 --
--- Name: admin_settings; Type: TABLE; Schema: public; Owner: -
+-- Name: admin_settings; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.admin_settings (
@@ -415,8 +427,10 @@ CREATE TABLE public.admin_settings (
 );
 
 
+ALTER TABLE public.admin_settings OWNER TO bd;
+
 --
--- Name: ai_chunks; Type: TABLE; Schema: public; Owner: -
+-- Name: ai_chunks; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ai_chunks (
@@ -434,8 +448,10 @@ CREATE TABLE public.ai_chunks (
 );
 
 
+ALTER TABLE public.ai_chunks OWNER TO bd;
+
 --
--- Name: ai_citations; Type: TABLE; Schema: public; Owner: -
+-- Name: ai_citations; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ai_citations (
@@ -450,8 +466,10 @@ CREATE TABLE public.ai_citations (
 );
 
 
+ALTER TABLE public.ai_citations OWNER TO bd;
+
 --
--- Name: ai_conversations; Type: TABLE; Schema: public; Owner: -
+-- Name: ai_conversations; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ai_conversations (
@@ -466,8 +484,10 @@ CREATE TABLE public.ai_conversations (
 );
 
 
+ALTER TABLE public.ai_conversations OWNER TO bd;
+
 --
--- Name: ai_eval_cases; Type: TABLE; Schema: public; Owner: -
+-- Name: ai_eval_cases; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ai_eval_cases (
@@ -479,8 +499,10 @@ CREATE TABLE public.ai_eval_cases (
 );
 
 
+ALTER TABLE public.ai_eval_cases OWNER TO bd;
+
 --
--- Name: ai_eval_runs; Type: TABLE; Schema: public; Owner: -
+-- Name: ai_eval_runs; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ai_eval_runs (
@@ -492,8 +514,10 @@ CREATE TABLE public.ai_eval_runs (
 );
 
 
+ALTER TABLE public.ai_eval_runs OWNER TO bd;
+
 --
--- Name: ai_feedback; Type: TABLE; Schema: public; Owner: -
+-- Name: ai_feedback; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ai_feedback (
@@ -506,8 +530,10 @@ CREATE TABLE public.ai_feedback (
 );
 
 
+ALTER TABLE public.ai_feedback OWNER TO bd;
+
 --
--- Name: ai_messages; Type: TABLE; Schema: public; Owner: -
+-- Name: ai_messages; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ai_messages (
@@ -529,8 +555,10 @@ CREATE TABLE public.ai_messages (
 );
 
 
+ALTER TABLE public.ai_messages OWNER TO bd;
+
 --
--- Name: albums; Type: TABLE; Schema: public; Owner: -
+-- Name: albums; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.albums (
@@ -551,8 +579,10 @@ CREATE TABLE public.albums (
 );
 
 
+ALTER TABLE public.albums OWNER TO bd;
+
 --
--- Name: anniversary_events; Type: TABLE; Schema: public; Owner: -
+-- Name: anniversary_events; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.anniversary_events (
@@ -567,8 +597,10 @@ CREATE TABLE public.anniversary_events (
 );
 
 
+ALTER TABLE public.anniversary_events OWNER TO bd;
+
 --
--- Name: anniversary_wishes; Type: TABLE; Schema: public; Owner: -
+-- Name: anniversary_wishes; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.anniversary_wishes (
@@ -581,8 +613,10 @@ CREATE TABLE public.anniversary_wishes (
 );
 
 
+ALTER TABLE public.anniversary_wishes OWNER TO bd;
+
 --
--- Name: answer_votes; Type: TABLE; Schema: public; Owner: -
+-- Name: answer_votes; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.answer_votes (
@@ -593,8 +627,10 @@ CREATE TABLE public.answer_votes (
 );
 
 
+ALTER TABLE public.answer_votes OWNER TO bd;
+
 --
--- Name: answers; Type: TABLE; Schema: public; Owner: -
+-- Name: answers; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.answers (
@@ -610,8 +646,10 @@ CREATE TABLE public.answers (
 );
 
 
+ALTER TABLE public.answers OWNER TO bd;
+
 --
--- Name: app_grants; Type: TABLE; Schema: public; Owner: -
+-- Name: app_grants; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.app_grants (
@@ -623,8 +661,10 @@ CREATE TABLE public.app_grants (
 );
 
 
+ALTER TABLE public.app_grants OWNER TO bd;
+
 --
--- Name: apps; Type: TABLE; Schema: public; Owner: -
+-- Name: apps; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.apps (
@@ -642,8 +682,10 @@ CREATE TABLE public.apps (
 );
 
 
+ALTER TABLE public.apps OWNER TO bd;
+
 --
--- Name: attachments; Type: TABLE; Schema: public; Owner: -
+-- Name: attachments; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.attachments (
@@ -656,8 +698,10 @@ CREATE TABLE public.attachments (
 );
 
 
+ALTER TABLE public.attachments OWNER TO bd;
+
 --
--- Name: audit_logs; Type: TABLE; Schema: public; Owner: -
+-- Name: audit_logs; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.audit_logs (
@@ -675,8 +719,10 @@ CREATE TABLE public.audit_logs (
 );
 
 
+ALTER TABLE public.audit_logs OWNER TO bd;
+
 --
--- Name: card_redemptions; Type: TABLE; Schema: public; Owner: -
+-- Name: card_redemptions; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.card_redemptions (
@@ -688,8 +734,10 @@ CREATE TABLE public.card_redemptions (
 );
 
 
+ALTER TABLE public.card_redemptions OWNER TO bd;
+
 --
--- Name: card_themes; Type: TABLE; Schema: public; Owner: -
+-- Name: card_themes; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.card_themes (
@@ -706,8 +754,10 @@ CREATE TABLE public.card_themes (
 );
 
 
+ALTER TABLE public.card_themes OWNER TO bd;
+
 --
--- Name: cards; Type: TABLE; Schema: public; Owner: -
+-- Name: cards; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.cards (
@@ -727,8 +777,10 @@ CREATE TABLE public.cards (
 );
 
 
+ALTER TABLE public.cards OWNER TO bd;
+
 --
--- Name: care_claims; Type: TABLE; Schema: public; Owner: -
+-- Name: care_claims; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.care_claims (
@@ -742,8 +794,10 @@ CREATE TABLE public.care_claims (
 );
 
 
+ALTER TABLE public.care_claims OWNER TO bd;
+
 --
--- Name: care_packages; Type: TABLE; Schema: public; Owner: -
+-- Name: care_packages; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.care_packages (
@@ -759,8 +813,10 @@ CREATE TABLE public.care_packages (
 );
 
 
+ALTER TABLE public.care_packages OWNER TO bd;
+
 --
--- Name: ceo_messages; Type: TABLE; Schema: public; Owner: -
+-- Name: ceo_messages; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ceo_messages (
@@ -778,8 +834,10 @@ CREATE TABLE public.ceo_messages (
 );
 
 
+ALTER TABLE public.ceo_messages OWNER TO bd;
+
 --
--- Name: ceo_replies; Type: TABLE; Schema: public; Owner: -
+-- Name: ceo_replies; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.ceo_replies (
@@ -792,8 +850,10 @@ CREATE TABLE public.ceo_replies (
 );
 
 
+ALTER TABLE public.ceo_replies OWNER TO bd;
+
 --
--- Name: club_members; Type: TABLE; Schema: public; Owner: -
+-- Name: club_members; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.club_members (
@@ -805,8 +865,10 @@ CREATE TABLE public.club_members (
 );
 
 
+ALTER TABLE public.club_members OWNER TO bd;
+
 --
--- Name: clubs; Type: TABLE; Schema: public; Owner: -
+-- Name: clubs; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.clubs (
@@ -821,8 +883,10 @@ CREATE TABLE public.clubs (
 );
 
 
+ALTER TABLE public.clubs OWNER TO bd;
+
 --
--- Name: coffee_gifts; Type: TABLE; Schema: public; Owner: -
+-- Name: coffee_gifts; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.coffee_gifts (
@@ -834,8 +898,10 @@ CREATE TABLE public.coffee_gifts (
 );
 
 
+ALTER TABLE public.coffee_gifts OWNER TO bd;
+
 --
--- Name: comments; Type: TABLE; Schema: public; Owner: -
+-- Name: comments; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.comments (
@@ -851,8 +917,10 @@ CREATE TABLE public.comments (
 );
 
 
+ALTER TABLE public.comments OWNER TO bd;
+
 --
--- Name: content_reviews; Type: TABLE; Schema: public; Owner: -
+-- Name: content_reviews; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.content_reviews (
@@ -870,8 +938,10 @@ CREATE TABLE public.content_reviews (
 );
 
 
+ALTER TABLE public.content_reviews OWNER TO bd;
+
 --
--- Name: departments; Type: TABLE; Schema: public; Owner: -
+-- Name: departments; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.departments (
@@ -886,8 +956,10 @@ CREATE TABLE public.departments (
 );
 
 
+ALTER TABLE public.departments OWNER TO bd;
+
 --
--- Name: directory_sync_runs; Type: TABLE; Schema: public; Owner: -
+-- Name: directory_sync_runs; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.directory_sync_runs (
@@ -901,8 +973,10 @@ CREATE TABLE public.directory_sync_runs (
 );
 
 
+ALTER TABLE public.directory_sync_runs OWNER TO bd;
+
 --
--- Name: doc_feedback; Type: TABLE; Schema: public; Owner: -
+-- Name: doc_feedback; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.doc_feedback (
@@ -915,8 +989,10 @@ CREATE TABLE public.doc_feedback (
 );
 
 
+ALTER TABLE public.doc_feedback OWNER TO bd;
+
 --
--- Name: doc_versions; Type: TABLE; Schema: public; Owner: -
+-- Name: doc_versions; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.doc_versions (
@@ -930,8 +1006,10 @@ CREATE TABLE public.doc_versions (
 );
 
 
+ALTER TABLE public.doc_versions OWNER TO bd;
+
 --
--- Name: docs; Type: TABLE; Schema: public; Owner: -
+-- Name: docs; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.docs (
@@ -954,8 +1032,10 @@ CREATE TABLE public.docs (
 );
 
 
+ALTER TABLE public.docs OWNER TO bd;
+
 --
--- Name: festival_blessings; Type: TABLE; Schema: public; Owner: -
+-- Name: festival_blessings; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.festival_blessings (
@@ -969,8 +1049,10 @@ CREATE TABLE public.festival_blessings (
 );
 
 
+ALTER TABLE public.festival_blessings OWNER TO bd;
+
 --
--- Name: festival_claims; Type: TABLE; Schema: public; Owner: -
+-- Name: festival_claims; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.festival_claims (
@@ -981,8 +1063,10 @@ CREATE TABLE public.festival_claims (
 );
 
 
+ALTER TABLE public.festival_claims OWNER TO bd;
+
 --
--- Name: festivals; Type: TABLE; Schema: public; Owner: -
+-- Name: festivals; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.festivals (
@@ -1001,8 +1085,10 @@ CREATE TABLE public.festivals (
 );
 
 
+ALTER TABLE public.festivals OWNER TO bd;
+
 --
--- Name: forum_posts; Type: TABLE; Schema: public; Owner: -
+-- Name: forum_posts; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.forum_posts (
@@ -1029,8 +1115,10 @@ CREATE TABLE public.forum_posts (
 );
 
 
+ALTER TABLE public.forum_posts OWNER TO bd;
+
 --
--- Name: game_attempts; Type: TABLE; Schema: public; Owner: -
+-- Name: game_attempts; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.game_attempts (
@@ -1047,8 +1135,10 @@ CREATE TABLE public.game_attempts (
 );
 
 
+ALTER TABLE public.game_attempts OWNER TO bd;
+
 --
--- Name: game_questions; Type: TABLE; Schema: public; Owner: -
+-- Name: game_questions; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.game_questions (
@@ -1064,8 +1154,10 @@ CREATE TABLE public.game_questions (
 );
 
 
+ALTER TABLE public.game_questions OWNER TO bd;
+
 --
--- Name: honor_candidates; Type: TABLE; Schema: public; Owner: -
+-- Name: honor_candidates; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.honor_candidates (
@@ -1081,8 +1173,10 @@ CREATE TABLE public.honor_candidates (
 );
 
 
+ALTER TABLE public.honor_candidates OWNER TO bd;
+
 --
--- Name: honor_periods; Type: TABLE; Schema: public; Owner: -
+-- Name: honor_periods; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.honor_periods (
@@ -1099,8 +1193,10 @@ CREATE TABLE public.honor_periods (
 );
 
 
+ALTER TABLE public.honor_periods OWNER TO bd;
+
 --
--- Name: honor_results; Type: TABLE; Schema: public; Owner: -
+-- Name: honor_results; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.honor_results (
@@ -1116,8 +1212,10 @@ CREATE TABLE public.honor_results (
 );
 
 
+ALTER TABLE public.honor_results OWNER TO bd;
+
 --
--- Name: honor_votes; Type: TABLE; Schema: public; Owner: -
+-- Name: honor_votes; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.honor_votes (
@@ -1129,8 +1227,10 @@ CREATE TABLE public.honor_votes (
 );
 
 
+ALTER TABLE public.honor_votes OWNER TO bd;
+
 --
--- Name: kbar_members; Type: TABLE; Schema: public; Owner: -
+-- Name: kbar_members; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.kbar_members (
@@ -1142,8 +1242,10 @@ CREATE TABLE public.kbar_members (
 );
 
 
+ALTER TABLE public.kbar_members OWNER TO bd;
+
 --
--- Name: kbar_posts; Type: TABLE; Schema: public; Owner: -
+-- Name: kbar_posts; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.kbar_posts (
@@ -1160,8 +1262,10 @@ CREATE TABLE public.kbar_posts (
 );
 
 
+ALTER TABLE public.kbar_posts OWNER TO bd;
+
 --
--- Name: kbars; Type: TABLE; Schema: public; Owner: -
+-- Name: kbars; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.kbars (
@@ -1176,8 +1280,10 @@ CREATE TABLE public.kbars (
 );
 
 
+ALTER TABLE public.kbars OWNER TO bd;
+
 --
--- Name: media_assets; Type: TABLE; Schema: public; Owner: -
+-- Name: media_assets; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.media_assets (
@@ -1195,8 +1301,10 @@ CREATE TABLE public.media_assets (
 );
 
 
+ALTER TABLE public.media_assets OWNER TO bd;
+
 --
--- Name: news; Type: TABLE; Schema: public; Owner: -
+-- Name: news; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.news (
@@ -1224,8 +1332,10 @@ CREATE TABLE public.news (
 );
 
 
+ALTER TABLE public.news OWNER TO bd;
+
 --
--- Name: news_share_links; Type: TABLE; Schema: public; Owner: -
+-- Name: news_share_links; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.news_share_links (
@@ -1240,8 +1350,10 @@ CREATE TABLE public.news_share_links (
 );
 
 
+ALTER TABLE public.news_share_links OWNER TO bd;
+
 --
--- Name: notification_preferences; Type: TABLE; Schema: public; Owner: -
+-- Name: notification_preferences; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.notification_preferences (
@@ -1255,8 +1367,10 @@ CREATE TABLE public.notification_preferences (
 );
 
 
+ALTER TABLE public.notification_preferences OWNER TO bd;
+
 --
--- Name: notifications; Type: TABLE; Schema: public; Owner: -
+-- Name: notifications; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.notifications (
@@ -1275,8 +1389,10 @@ CREATE TABLE public.notifications (
 );
 
 
+ALTER TABLE public.notifications OWNER TO bd;
+
 --
--- Name: outbox; Type: TABLE; Schema: public; Owner: -
+-- Name: outbox; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.outbox (
@@ -1292,8 +1408,10 @@ CREATE TABLE public.outbox (
 );
 
 
+ALTER TABLE public.outbox OWNER TO bd;
+
 --
--- Name: photos; Type: TABLE; Schema: public; Owner: -
+-- Name: photos; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.photos (
@@ -1307,8 +1425,10 @@ CREATE TABLE public.photos (
 );
 
 
+ALTER TABLE public.photos OWNER TO bd;
+
 --
--- Name: points_adjustments; Type: TABLE; Schema: public; Owner: -
+-- Name: points_adjustments; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.points_adjustments (
@@ -1324,8 +1444,10 @@ CREATE TABLE public.points_adjustments (
 );
 
 
+ALTER TABLE public.points_adjustments OWNER TO bd;
+
 --
--- Name: points_daily_counters; Type: TABLE; Schema: public; Owner: -
+-- Name: points_daily_counters; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.points_daily_counters (
@@ -1338,8 +1460,10 @@ CREATE TABLE public.points_daily_counters (
 );
 
 
+ALTER TABLE public.points_daily_counters OWNER TO bd;
+
 --
--- Name: points_ledger; Type: TABLE; Schema: public; Owner: -
+-- Name: points_ledger; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.points_ledger (
@@ -1354,8 +1478,10 @@ CREATE TABLE public.points_ledger (
 );
 
 
+ALTER TABLE public.points_ledger OWNER TO bd;
+
 --
--- Name: points_rules; Type: TABLE; Schema: public; Owner: -
+-- Name: points_rules; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.points_rules (
@@ -1369,8 +1495,10 @@ CREATE TABLE public.points_rules (
 );
 
 
+ALTER TABLE public.points_rules OWNER TO bd;
+
 --
--- Name: poll_options; Type: TABLE; Schema: public; Owner: -
+-- Name: poll_options; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.poll_options (
@@ -1382,8 +1510,10 @@ CREATE TABLE public.poll_options (
 );
 
 
+ALTER TABLE public.poll_options OWNER TO bd;
+
 --
--- Name: poll_votes; Type: TABLE; Schema: public; Owner: -
+-- Name: poll_votes; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.poll_votes (
@@ -1396,8 +1526,10 @@ CREATE TABLE public.poll_votes (
 );
 
 
+ALTER TABLE public.poll_votes OWNER TO bd;
+
 --
--- Name: polls; Type: TABLE; Schema: public; Owner: -
+-- Name: polls; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.polls (
@@ -1418,8 +1550,10 @@ CREATE TABLE public.polls (
 );
 
 
+ALTER TABLE public.polls OWNER TO bd;
+
 --
--- Name: questions; Type: TABLE; Schema: public; Owner: -
+-- Name: questions; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.questions (
@@ -1443,8 +1577,10 @@ CREATE TABLE public.questions (
 );
 
 
+ALTER TABLE public.questions OWNER TO bd;
+
 --
--- Name: reactions; Type: TABLE; Schema: public; Owner: -
+-- Name: reactions; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.reactions (
@@ -1457,8 +1593,10 @@ CREATE TABLE public.reactions (
 );
 
 
+ALTER TABLE public.reactions OWNER TO bd;
+
 --
--- Name: resource_requests; Type: TABLE; Schema: public; Owner: -
+-- Name: resource_requests; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.resource_requests (
@@ -1474,8 +1612,10 @@ CREATE TABLE public.resource_requests (
 );
 
 
+ALTER TABLE public.resource_requests OWNER TO bd;
+
 --
--- Name: resources; Type: TABLE; Schema: public; Owner: -
+-- Name: resources; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.resources (
@@ -1495,8 +1635,10 @@ CREATE TABLE public.resources (
 );
 
 
+ALTER TABLE public.resources OWNER TO bd;
+
 --
--- Name: roles; Type: TABLE; Schema: public; Owner: -
+-- Name: roles; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.roles (
@@ -1510,8 +1652,10 @@ CREATE TABLE public.roles (
 );
 
 
+ALTER TABLE public.roles OWNER TO bd;
+
 --
--- Name: search_queries; Type: TABLE; Schema: public; Owner: -
+-- Name: search_queries; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.search_queries (
@@ -1524,8 +1668,10 @@ CREATE TABLE public.search_queries (
 );
 
 
+ALTER TABLE public.search_queries OWNER TO bd;
+
 --
--- Name: sessions; Type: TABLE; Schema: public; Owner: -
+-- Name: sessions; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.sessions (
@@ -1543,8 +1689,10 @@ CREATE TABLE public.sessions (
 );
 
 
+ALTER TABLE public.sessions OWNER TO bd;
+
 --
--- Name: user_permissions; Type: TABLE; Schema: public; Owner: -
+-- Name: user_permissions; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.user_permissions (
@@ -1556,8 +1704,10 @@ CREATE TABLE public.user_permissions (
 );
 
 
+ALTER TABLE public.user_permissions OWNER TO bd;
+
 --
--- Name: user_points; Type: TABLE; Schema: public; Owner: -
+-- Name: user_points; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.user_points (
@@ -1568,8 +1718,10 @@ CREATE TABLE public.user_points (
 );
 
 
+ALTER TABLE public.user_points OWNER TO bd;
+
 --
--- Name: users; Type: TABLE; Schema: public; Owner: -
+-- Name: users; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.users (
@@ -1594,8 +1746,10 @@ CREATE TABLE public.users (
 );
 
 
+ALTER TABLE public.users OWNER TO bd;
+
 --
--- Name: video_callback_events; Type: TABLE; Schema: public; Owner: -
+-- Name: video_callback_events; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.video_callback_events (
@@ -1607,8 +1761,10 @@ CREATE TABLE public.video_callback_events (
 );
 
 
+ALTER TABLE public.video_callback_events OWNER TO bd;
+
 --
--- Name: video_reservations; Type: TABLE; Schema: public; Owner: -
+-- Name: video_reservations; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.video_reservations (
@@ -1619,8 +1775,10 @@ CREATE TABLE public.video_reservations (
 );
 
 
+ALTER TABLE public.video_reservations OWNER TO bd;
+
 --
--- Name: videos; Type: TABLE; Schema: public; Owner: -
+-- Name: videos; Type: TABLE; Schema: public; Owner: bd
 --
 
 CREATE TABLE public.videos (
@@ -1649,8 +1807,10 @@ CREATE TABLE public.videos (
 );
 
 
+ALTER TABLE public.videos OWNER TO bd;
+
 --
--- Data for Name: _prisma_migrations; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: _prisma_migrations; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public._prisma_migrations (id, checksum, finished_at, migration_name, logs, rolled_back_at, started_at, applied_steps_count) FROM stdin;
@@ -1660,7 +1820,7 @@ dd58a009-7a17-4b8b-a03d-94e467cc23a4	38a2ab479512779f53c272dae0190f78d30fb498524
 
 
 --
--- Data for Name: activities; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: activities; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.activities (id, club_id, title, description, start_at, end_at, place, quota, status, created_by, published_at, rsvp_deadline_at, rsvp_closed_at, waitlist_enabled, joined_count, waitlist_count, cancelled_reason, cancelled_at, cancelled_by, archived_at, updated_by, version, created_at, updated_at, deleted_at) FROM stdin;
@@ -1669,7 +1829,7 @@ cdadf35d-9039-4f3e-a81c-c386d58c15eb	b91450ee-b51c-406a-a2b0-fb80fba439bf	周三
 
 
 --
--- Data for Name: activity_checkins; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: activity_checkins; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.activity_checkins (id, activity_id, user_id, checked_at, operator_id, created_at) FROM stdin;
@@ -1677,7 +1837,7 @@ COPY public.activity_checkins (id, activity_id, user_id, checked_at, operator_id
 
 
 --
--- Data for Name: activity_signups; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: activity_signups; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.activity_signups (id, activity_id, user_id, status, signup_at, cancelled_at, cancelled_reason, promoted_at, promotion_count, source, created_at, updated_at) FROM stdin;
@@ -1686,7 +1846,7 @@ COPY public.activity_signups (id, activity_id, user_id, status, signup_at, cance
 
 
 --
--- Data for Name: admin_setting_approvals; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: admin_setting_approvals; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.admin_setting_approvals (id, key, version, requested_by, approved_by, status, created_at) FROM stdin;
@@ -1694,7 +1854,7 @@ COPY public.admin_setting_approvals (id, key, version, requested_by, approved_by
 
 
 --
--- Data for Name: admin_setting_versions; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: admin_setting_versions; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.admin_setting_versions (id, key, version, value, created_by, created_at) FROM stdin;
@@ -1703,20 +1863,20 @@ COPY public.admin_setting_versions (id, key, version, value, created_by, created
 
 
 --
--- Data for Name: admin_settings; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: admin_settings; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.admin_settings (id, key, value, version, updated_by, created_at, updated_at) FROM stdin;
 1c08288a-bb9f-4dda-91ed-b6191450cf18	home.block.ai.enabled	false	1	\N	2026-12-14 09:18:37.807	2026-12-14 09:18:37.807
 6945aba6-82db-4bfa-b6b9-5f8244744368	news.push.enabled	false	1	\N	2026-12-14 09:18:37.813	2026-12-14 09:18:37.813
-60482b41-e9b0-4123-b89c-2975602cb28a	home.config	{"ai": {"enabled": false}, "feed": {"title": "社区新鲜事", "enabled": true}, "hero": {"ctaTo": "/news", "title": "让每一次相遇，都成为温暖的开始", "eyebrow": "半岛医疗 · 桃花岛社区", "ctaLabel": "走进社区", "subtitle": "在这里，看见公司的此刻，也看见彼此。"}, "today": {"title": "今日岛上", "enabled": true}, "version": 1, "quickKeys": [{"to": "/news", "key": "news", "label": "半岛要闻"}, {"to": "/albums", "key": "albums", "label": "光影相册"}, {"to": "/videos", "key": "videos", "label": "视频与直播"}, {"to": "/festival", "key": "festival", "label": "节日关怀"}, {"to": "/docs", "key": "docs", "label": "知识库"}, {"to": "/forum", "key": "forum", "label": "桃花论坛"}]}	1	\N	2026-12-14 09:18:37.816	2026-12-14 09:18:37.816
 8b70beae-ab6b-408e-bf49-6140ec8de09a	community.manifest	{"name": "桃花岛社区", "slogan": "让医疗更温暖", "company": "半岛医疗", "footerNote": "半岛医疗文化交流平台"}	1	\N	2026-12-14 09:18:37.819	2026-12-14 09:18:37.819
 4eb8430c-7bf1-415a-aea3-5a27662f2e77	ai.config	{"starters": ["报销单据丢了怎么办", "年假可以跨年结转吗", "客户要检测报告找谁", "最近有什么活动可以报名"]}	1	5b97b7aa-cd77-4b72-b11e-71296187b3cf	2026-12-14 14:40:18.549	2026-12-14 14:40:18.549
+60482b41-e9b0-4123-b89c-2975602cb28a	home.config	{"ai": {"enabled": false}, "feed": {"title": "社区新鲜事", "enabled": true}, "hero": {"ctaTo": "/forum", "title": "让每一次相遇，都成为温暖的开始", "eyebrow": "半岛医疗 · 桃花岛社区", "ctaLabel": "走进社区", "subtitle": "在这里，看见公司的此刻，也看见彼此。"}, "today": {"title": "今日岛上", "enabled": true}, "version": 1, "quickKeys": [{"to": "/news", "key": "news", "label": "半岛要闻"}, {"to": "/albums", "key": "albums", "label": "光影相册"}, {"to": "/videos", "key": "videos", "label": "视频与直播"}, {"to": "/festival", "key": "festival", "label": "节日关怀"}, {"to": "/docs", "key": "docs", "label": "知识库"}, {"to": "/forum", "key": "forum", "label": "桃花论坛"}]}	2	\N	2026-12-14 09:18:37.816	2026-12-14 09:18:37.816
 \.
 
 
 --
--- Data for Name: ai_chunks; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ai_chunks; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ai_chunks (id, source_type, source_id, title, section, content, embedding, visibility, department_ids, updated_at, invalidated_at) FROM stdin;
@@ -1724,7 +1884,7 @@ COPY public.ai_chunks (id, source_type, source_id, title, section, content, embe
 
 
 --
--- Data for Name: ai_citations; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ai_citations; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ai_citations (id, message_id, source_type, source_id, title, section, url, score) FROM stdin;
@@ -1732,7 +1892,7 @@ COPY public.ai_citations (id, message_id, source_type, source_id, title, section
 
 
 --
--- Data for Name: ai_conversations; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ai_conversations; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ai_conversations (id, user_id, title, message_count, last_message_at, created_at, updated_at, deleted_at) FROM stdin;
@@ -1740,7 +1900,7 @@ COPY public.ai_conversations (id, user_id, title, message_count, last_message_at
 
 
 --
--- Data for Name: ai_eval_cases; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ai_eval_cases; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ai_eval_cases (id, question, expected, tags, created_at) FROM stdin;
@@ -1748,7 +1908,7 @@ COPY public.ai_eval_cases (id, question, expected, tags, created_at) FROM stdin;
 
 
 --
--- Data for Name: ai_eval_runs; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ai_eval_runs; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ai_eval_runs (id, case_id, result, latency_ms, created_at) FROM stdin;
@@ -1756,7 +1916,7 @@ COPY public.ai_eval_runs (id, case_id, result, latency_ms, created_at) FROM stdi
 
 
 --
--- Data for Name: ai_feedback; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ai_feedback; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ai_feedback (id, message_id, user_id, helpful, reason, created_at) FROM stdin;
@@ -1764,7 +1924,7 @@ COPY public.ai_feedback (id, message_id, user_id, helpful, reason, created_at) F
 
 
 --
--- Data for Name: ai_messages; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ai_messages; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ai_messages (id, conversation_id, role, content, status, citations, tokens, latency_ms, feedback, model, request_id, error_code, finish_reason, partial, created_at) FROM stdin;
@@ -1772,16 +1932,18 @@ COPY public.ai_messages (id, conversation_id, role, content, status, citations, 
 
 
 --
--- Data for Name: albums; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: albums; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.albums (id, title, description, cover_key, cover_photo_id, date, visibility, department_ids, owner_id, photo_count, version, created_at, updated_at, deleted_at) FROM stdin;
 13964267-c6f2-4d93-8190-48f615e177d3	2026 年度团建 · 山海之间	把笑声留在海边，把彼此留在心里。	\N	\N	2026-10-18 00:00:00	all	{}	485ccab6-382e-47b7-8673-3bbe1fec9f2a	3	1	2026-12-14 09:18:37.876	2026-12-14 09:18:37.876	\N
+d128cf7e-2e34-4ecb-ba1a-0b2e4cac0f98	临时权限测试相册	test	\N	\N	2026-12-15 00:00:00	all	{}	5591426b-bd98-48a0-98a7-8e1ebc646f3b	0	2	2026-12-15 13:49:16.065	2026-12-15 13:49:23.032	2026-12-15 13:49:23.032
+f00a449b-682a-42e3-99b5-b550736f9a07	临时权限测试相册	test	\N	\N	2026-12-15 00:00:00	all	{}	5b97b7aa-cd77-4b72-b11e-71296187b3cf	0	2	2026-12-15 13:49:16.113	2026-12-15 13:49:23.068	2026-12-15 13:49:23.068
 \.
 
 
 --
--- Data for Name: anniversary_events; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: anniversary_events; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.anniversary_events (id, user_id, year, date, quote, status, popup_seen_at, created_at) FROM stdin;
@@ -1789,15 +1951,16 @@ COPY public.anniversary_events (id, user_id, year, date, quote, status, popup_se
 
 
 --
--- Data for Name: anniversary_wishes; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: anniversary_wishes; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.anniversary_wishes (id, event_id, user_id, text, created_at, deleted_at) FROM stdin;
+f365527b-1828-417f-bc5e-d7f1d6a61f7f	birthday:a629dcb2-87ba-423b-89b3-998a91a9b240:2026-12	dc264dee-bdd7-4a72-951c-d38bd10562b5	生日快乐，万事顺意！	2026-12-15 13:49:16.176	2026-12-15 13:49:23.1
 \.
 
 
 --
--- Data for Name: answer_votes; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: answer_votes; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.answer_votes (id, answer_id, user_id, created_at) FROM stdin;
@@ -1805,7 +1968,7 @@ COPY public.answer_votes (id, answer_id, user_id, created_at) FROM stdin;
 
 
 --
--- Data for Name: answers; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: answers; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.answers (id, question_id, author_id, body, vote_count, accepted, created_at, updated_at, deleted_at) FROM stdin;
@@ -1813,7 +1976,7 @@ COPY public.answers (id, question_id, author_id, body, vote_count, accepted, cre
 
 
 --
--- Data for Name: app_grants; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: app_grants; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.app_grants (id, app_id, scope_type, scope_id, created_at) FROM stdin;
@@ -1821,7 +1984,7 @@ COPY public.app_grants (id, app_id, scope_type, scope_id, created_at) FROM stdin
 
 
 --
--- Data for Name: apps; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: apps; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.apps (id, name, type, description, status, url, mount_type, permissions, sort, created_at, updated_at) FROM stdin;
@@ -1829,7 +1992,7 @@ COPY public.apps (id, name, type, description, status, url, mount_type, permissi
 
 
 --
--- Data for Name: attachments; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: attachments; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.attachments (id, owner_type, owner_id, media_id, name, created_at) FROM stdin;
@@ -1837,7 +2000,7 @@ COPY public.attachments (id, owner_type, owner_id, media_id, name, created_at) F
 
 
 --
--- Data for Name: audit_logs; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: audit_logs; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.audit_logs (id, actor_id, action, target_type, target_id, before, after, ip, ua, request_id, created_at) FROM stdin;
@@ -1882,11 +2045,75 @@ c6042eab-31bf-4db1-93d1-141163be43f0	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.l
 712d2623-adc3-4e60-9454-0063cf3f4a4f	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-14 15:05:04.257
 50cedc08-c91b-410a-8fd7-c36cc2a301e6	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-14 15:05:12.155
 b04d05ae-5195-435b-8624-6d8a654e04e8	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	\N	2026-12-14 15:08:33.266
+1d473255-2504-46e0-8b6e-63da0aa85439	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 05:11:17.154
+a0c6b4bc-1d8a-4a8e-b98c-3bd7a0690f8f	5b97b7aa-cd77-4b72-b11e-71296187b3cf	game.started	game_attempt	f084f2ff-88d3-41eb-a10d-bdd51ede2003	\N	{"quizCode": "onboarding", "questionCount": 5}	\N	\N	\N	2026-12-15 05:15:29.92
+cbf4688b-bbd5-448f-bc3a-74c5f58c4109	5b97b7aa-cd77-4b72-b11e-71296187b3cf	poll.create	poll	c6dd73ad-4516-478f-874c-7dd3394f8fc1	\N	{"endAt": "2026-12-18T12:00:00.000Z", "title": "明年团建去哪里", "status": "open"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	4339c9f9-d3f6-4eed-8fd5-ff4829080084	2026-12-15 05:16:39.187
+e0f68800-df92-479f-8a40-45e741ca3d95	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 06:30:42.343
+3c36552e-7647-4a5b-a061-845f6387a359	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.period.created	honor_period	e410407f-9a37-470f-b71e-37606b2b18dc	\N	{"code": "q4_2026", "deadline": "2026-12-25T06:30:42.439Z"}	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	f80201b0-525b-49a6-8a8e-03b067588379	2026-12-15 06:30:42.445
+66085da5-108e-49b5-909b-8bf08d0b1634	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	curl/8.23.0	\N	2026-12-15 06:33:02.329
+cdcf1cb9-e17b-41e1-bd9e-9708359bee4f	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	curl/8.23.0	\N	2026-12-15 06:33:14.485
+6957c47e-7da8-48f5-b81d-1dacafd26052	5b97b7aa-cd77-4b72-b11e-71296187b3cf	game.started	game_attempt	6930e445-e8c2-4957-a9db-f98ba501c21d	\N	{"quizCode": "onboarding", "questionCount": 5}	\N	\N	\N	2026-12-15 06:33:50.985
+ebb84ecf-c5e8-489a-aef5-c1b502dafbcb	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 06:58:43.809
+92ac0b1f-405a-4fe3-b8ba-7a2b841b42f3	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	curl/8.23.0	\N	2026-12-15 06:59:07.659
+df398237-d654-41ba-8625-82f680e091c4	5b97b7aa-cd77-4b72-b11e-71296187b3cf	card.issued	card	67d7d602-6175-4555-bfec-05911402f76e	\N	{"cardId": "67d7d602-6175-4555-bfec-05911402f76e", "toUser": "485ccab6-382e-47b7-8673-3bbe1fec9f2a", "fromUser": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "themeCode": "professional"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	c2afe534-0956-43bf-91bb-b3d831b45483	2026-12-15 08:06:16.201
+cc8b6bfd-e91c-4a66-aff3-78b2115bcde9	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.vote.cast	honor_period	5f569fb3-c67e-4525-8b0d-38b8a7f9d06f	\N	{"source": "web", "candidateUserId": "dc264dee-bdd7-4a72-951c-d38bd10562b5"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	89e4ab0f-4ebf-4a82-972f-a44c6b1a9e61	2026-12-15 08:07:20.45
+97e5c7bf-df28-42c3-95ea-2231e7dce92b	485ccab6-382e-47b7-8673-3bbe1fec9f2a	auth.login	user	485ccab6-382e-47b7-8673-3bbe1fec9f2a	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:05.685
+dc13fc56-57f0-470a-b8de-0259698afe37	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.vote.revoked	honor_period	5f569fb3-c67e-4525-8b0d-38b8a7f9d06f	{"candidateUserId": "dc264dee-bdd7-4a72-951c-d38bd10562b5"}	\N	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	4acdd5a7-0f6b-4e73-bec5-13e8810866b4	2026-12-15 08:07:22.48
+3e5de0e4-298c-4921-a1cc-711e68a41301	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.period.created	honor_period	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	\N	{"code": "annual_2026", "deadline": "2026-12-31T15:59:00.000Z"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	3fd823a0-337e-40df-8bb2-b4287dea03ab	2026-12-15 08:11:08.222
+864bc3dc-d411-4204-856b-d46a5c5d31d8	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.candidate.added	honor_period	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	\N	{"reason": "做了很多工作，工作非常饱满", "userId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	bc06e2fb-e50d-47cf-bea8-23411ba65461	2026-12-15 08:13:23.736
+779fe6d9-13ce-4ccc-884c-c5f485e24b91	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.period.closed	honor_period	5f569fb3-c67e-4525-8b0d-38b8a7f9d06f	{"status": "open"}	{"reason": "管理员提前结束", "status": "closed"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	218c7b14-aca7-4ab7-9630-b9ea0fd0ad61	2026-12-15 08:13:43.157
+adec4998-6da5-4608-a6f5-b7b757002c85	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 08:16:13.603
+92ad7ed2-0e07-4d66-a60f-f84f48590ad6	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 08:16:28.683
+5065cfbe-1447-4dad-b05c-715fb1f93194	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.candidate.added	honor_period	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	\N	{"reason": "11111111111111111111111111", "userId": "d26286d5-0323-4712-a451-f730e48308cd"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2cbd17ca-06a8-44ef-85ff-1a55f1e5f0b0	2026-12-15 08:17:19.713
+6c04d04c-e93b-42d4-8806-008e62f3eb1f	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.period.opened	honor_period	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	{"status": "draft"}	{"status": "open"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	468fc699-eb56-4ae9-b3b6-194398f2d3d8	2026-12-15 08:17:24.135
+7776169d-44ee-40f2-8b38-bcdfb7b06a1e	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.vote.cast	honor_period	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	\N	{"source": "web", "candidateUserId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	f33ed772-79cb-4e82-ad8b-c27d4d4cc4a4	2026-12-15 08:17:25.639
+2905560c-dc3b-42d7-b12d-b4e5832b0cb9	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.vote.cast	honor_period	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	{"candidateUserId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac"}	{"source": "web", "candidateUserId": "d26286d5-0323-4712-a451-f730e48308cd"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	b5080482-b3a4-4f2f-a7cb-f65829c0545a	2026-12-15 08:17:26.019
+b547d141-29e0-4af3-b01f-dad1f5cea068	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.vote.cast	honor_period	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	{"candidateUserId": "d26286d5-0323-4712-a451-f730e48308cd"}	{"source": "web", "candidateUserId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	565a7ed1-287f-4c60-8f67-e41f8d27fc8e	2026-12-15 08:17:27.837
+691c47fb-c7ff-406c-bd87-071b331062bc	5b97b7aa-cd77-4b72-b11e-71296187b3cf	honor.vote.revoked	honor_period	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	{"candidateUserId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac"}	\N	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	c612741d-413a-4de1-b8c5-a87176643b4f	2026-12-15 08:17:28.969
+6274efb4-0c16-4adc-8827-2207dd3b5684	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 13:17:05.188
+fb972577-4eb5-4a3f-bce0-cc041b0eb3f0	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 13:30:18.042
+f5cb4c18-32c5-4315-b4bf-5c845480ee7f	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 13:30:33.127
+4602ff48-0546-4786-9612-87c136cda8a2	5b97b7aa-cd77-4b72-b11e-71296187b3cf	resource.created	resource	3ed27ec8-fae5-4ec0-9bce-c73b6553c3f4	\N	{"kind": "give", "mediaId": null, "ownerId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "resourceId": "3ed27ec8-fae5-4ec0-9bce-c73b6553c3f4"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	c4b03205-49b2-4a9f-87e3-d61fdb1f4808	2026-12-15 13:42:43.158
+162771db-f1ed-496d-b587-3f11363998b1	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:48:01.85
+d75c13b0-9df2-4a9c-9567-56000144e8c5	485ccab6-382e-47b7-8673-3bbe1fec9f2a	auth.login	user	485ccab6-382e-47b7-8673-3bbe1fec9f2a	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:48:01.88
+dc02e211-f9d4-4d89-8f59-c61fa932e4e6	dc264dee-bdd7-4a72-951c-d38bd10562b5	auth.login	user	dc264dee-bdd7-4a72-951c-d38bd10562b5	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:48:01.906
+a7fa28a9-3c20-4a11-89d1-7e0c17c395c2	5591426b-bd98-48a0-98a7-8e1ebc646f3b	auth.login	user	5591426b-bd98-48a0-98a7-8e1ebc646f3b	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:48:01.947
+d2d09d57-6167-432e-a7f0-4d1a9771b5a6	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:48:01.981
+d29023e2-73ec-48d7-b80a-045a5c059799	dc264dee-bdd7-4a72-951c-d38bd10562b5	auth.login	user	dc264dee-bdd7-4a72-951c-d38bd10562b5	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:48:06.499
+0e313933-eede-4a19-8206-2c7b47eab9ed	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	\N	2026-12-15 13:48:12.863
+554067ad-0606-4992-8d8b-06c71ab52ea9	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:05.656
+d64fdf93-2e49-4b2a-84bf-7e27f97e2ad7	dc264dee-bdd7-4a72-951c-d38bd10562b5	auth.login	user	dc264dee-bdd7-4a72-951c-d38bd10562b5	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:05.728
+f029b99e-8297-48a1-9e5f-eeb2b18c7b15	5591426b-bd98-48a0-98a7-8e1ebc646f3b	auth.login	user	5591426b-bd98-48a0-98a7-8e1ebc646f3b	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:05.773
+4200724e-0fb3-4df5-a319-fd56638a5409	5b97b7aa-cd77-4b72-b11e-71296187b3cf	forum.post.published	forum_post	45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc	\N	{"board": "chat", "title": "周末出游", "status": "published", "requestedReview": false}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	fe034690-2ab6-47ca-a29e-25428f1e1842	2026-12-15 13:49:07.736
+63b1cb7c-f64f-4c0f-844f-f355e0340aca	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:15.917
+31d98f5c-12b6-45ac-ac5b-29ac319dede8	485ccab6-382e-47b7-8673-3bbe1fec9f2a	auth.login	user	485ccab6-382e-47b7-8673-3bbe1fec9f2a	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:15.959
+b1b4793e-0bda-484e-bcf0-d1b1cbc56e21	dc264dee-bdd7-4a72-951c-d38bd10562b5	auth.login	user	dc264dee-bdd7-4a72-951c-d38bd10562b5	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:15.981
+46cdaeaf-8516-4f95-8435-717f8842f58d	5591426b-bd98-48a0-98a7-8e1ebc646f3b	auth.login	user	5591426b-bd98-48a0-98a7-8e1ebc646f3b	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:16
+10a93e17-1aa2-4fdf-beb3-6abcefd4339c	5591426b-bd98-48a0-98a7-8e1ebc646f3b	album.created	album	d128cf7e-2e34-4ecb-ba1a-0b2e4cac0f98	\N	{"title": "临时权限测试相册", "visibility": "all", "departmentIds": []}	100.112.27.53	Python-urllib/3.13	e3d4fd47-3d70-4693-8c56-959a97ecbf5b	2026-12-15 13:49:16.07
+89569228-09de-48bb-930d-0333115d9f41	5b97b7aa-cd77-4b72-b11e-71296187b3cf	album.created	album	f00a449b-682a-42e3-99b5-b550736f9a07	\N	{"title": "临时权限测试相册", "visibility": "all", "departmentIds": []}	100.112.27.53	Python-urllib/3.13	9635d6ca-7c0c-4d67-890f-e25e8d7e5fec	2026-12-15 13:49:16.114
+7240384b-b1ab-4107-86d8-2d64c9a6cef4	dc264dee-bdd7-4a72-951c-d38bd10562b5	care.birthday_wish.created	anniversary_wish	f365527b-1828-417f-bc5e-d7f1d6a61f7f	\N	{"length": 10, "eventId": "birthday:a629dcb2-87ba-423b-89b3-998a91a9b240:2026-12", "authorId": "dc264dee-bdd7-4a72-951c-d38bd10562b5", "targetUserId": "a629dcb2-87ba-423b-89b3-998a91a9b240"}	100.112.27.53	Python-urllib/3.13	13f0cdb0-2880-4985-9ea4-f7401745e764	2026-12-15 13:49:16.177
+2ed6215d-0152-4f1c-9b02-62bc785fbce1	5b97b7aa-cd77-4b72-b11e-71296187b3cf	forum.post.liked	forum_post	45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc	\N	{"liked": true, "likeCount": 1}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	8642802e-ce8b-4599-b99e-fffa6a15aa8c	2026-12-15 13:49:18.949
+97139a58-95a5-498c-85f8-dfc4ca12a3ea	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:22.98
+bdb99bf4-2acb-4b74-82f1-469fe223d5b9	dc264dee-bdd7-4a72-951c-d38bd10562b5	auth.login	user	dc264dee-bdd7-4a72-951c-d38bd10562b5	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:49:23.002
+8aa1ba2f-b746-4e10-8058-e02bb1d67d8b	5b97b7aa-cd77-4b72-b11e-71296187b3cf	album.deleted	album	d128cf7e-2e34-4ecb-ba1a-0b2e4cac0f98	{"title": "临时权限测试相册", "photoCount": 0}	\N	100.112.27.53	Python-urllib/3.13	b7d79bf9-a89c-42e9-a96e-8714b2442e82	2026-12-15 13:49:23.039
+70641183-2fbb-4961-85b9-3531bc67f94b	5b97b7aa-cd77-4b72-b11e-71296187b3cf	album.deleted	album	f00a449b-682a-42e3-99b5-b550736f9a07	{"title": "临时权限测试相册", "photoCount": 0}	\N	100.112.27.53	Python-urllib/3.13	0f44af45-8fb5-4509-abc0-821f0b26ee0c	2026-12-15 13:49:23.074
+5d8ed1ac-d9b7-41aa-a880-1cf12303596b	dc264dee-bdd7-4a72-951c-d38bd10562b5	care.wish.deleted	anniversary_wish	f365527b-1828-417f-bc5e-d7f1d6a61f7f	{"eventId": "birthday:a629dcb2-87ba-423b-89b3-998a91a9b240:2026-12", "authorId": "dc264dee-bdd7-4a72-951c-d38bd10562b5"}	\N	100.112.27.53	Python-urllib/3.13	d0a049fb-a0b4-4766-a1a4-c1997c2c305f	2026-12-15 13:49:23.105
+60cb2210-6408-4c3f-b705-71ba30f1830b	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	2026-12-15 13:49:30.334
+bcf3acc9-a157-48a6-a26a-3f076981d71d	5b97b7aa-cd77-4b72-b11e-71296187b3cf	kbar.created	kbar	b32370d6-a126-4c5f-922c-6a4316ea6928	\N	{"name": "羽毛球俱乐部", "ownerId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf"}	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	a0fa24b5-e667-4535-bece-7260195945e3	2026-12-15 13:49:50.506
+eade7ab1-e7a4-4b96-8631-46e98b2770e5	5591426b-bd98-48a0-98a7-8e1ebc646f3b	auth.login	user	5591426b-bd98-48a0-98a7-8e1ebc646f3b	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:53:37.898
+abd8b6a5-3eb8-4c8c-a0e3-3d051bb8984f	485ccab6-382e-47b7-8673-3bbe1fec9f2a	auth.login	user	485ccab6-382e-47b7-8673-3bbe1fec9f2a	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:53:37.969
+eeac0f8a-e607-4fd7-a724-dddd246268b5	dc264dee-bdd7-4a72-951c-d38bd10562b5	auth.login	user	dc264dee-bdd7-4a72-951c-d38bd10562b5	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:53:38.025
+3bd47753-b685-491a-992d-b5779be54bca	a629dcb2-87ba-423b-89b3-998a91a9b240	auth.login	user	a629dcb2-87ba-423b-89b3-998a91a9b240	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:53:38.079
+07732a8f-a37c-44a8-86e2-ff5ee58b91da	e9f29757-2a55-4666-ae25-9c523b173fe7	auth.login	user	e9f29757-2a55-4666-ae25-9c523b173fe7	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:53:38.198
+cf77c4dc-b49e-427b-b041-166533255be3	8bcf9494-638e-4a30-a6b5-9746da46f2ac	auth.login	user	8bcf9494-638e-4a30-a6b5-9746da46f2ac	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:53:38.255
+c2a729e2-2c27-4acc-8768-2f29a6fe9023	d26286d5-0323-4712-a451-f730e48308cd	auth.login	user	d26286d5-0323-4712-a451-f730e48308cd	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:53:38.328
+daeec109-acfc-4828-b250-360acdcd07cf	5b97b7aa-cd77-4b72-b11e-71296187b3cf	auth.login	user	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	\N	100.112.27.53	Python-urllib/3.13	\N	2026-12-15 13:53:38.388
+ca64dc4b-f740-47f1-bd9b-5ce59da774a4	5b97b7aa-cd77-4b72-b11e-71296187b3cf	forum.post.deleted	forum_post	45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc	{"status": "published", "authorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf"}	\N	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	56e67a25-da77-43b7-ae71-c0ae938b99db	2026-12-15 14:09:09.031
 \.
 
 
 --
--- Data for Name: card_redemptions; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: card_redemptions; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.card_redemptions (id, card_id, operator_id, place, created_at) FROM stdin;
@@ -1894,27 +2121,28 @@ COPY public.card_redemptions (id, card_id, operator_id, place, created_at) FROM 
 
 
 --
--- Data for Name: card_themes; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: card_themes; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.card_themes (id, code, name, color, deep, front_key, slogan, en, active, sort) FROM stdin;
 e14aaa54-a0fc-47ec-8a94-e7825ce81930	professional	专业	#F6C445	#7A5A10	\N	专业是半岛的底色	PROFESSIONAL	t	1
 3cfed466-dde2-4f4b-84e8-486afd66fe05	innovation	创新	#1F5C8B	#0E3550	\N	把想法变成答案	INNOVATION	t	2
 da2c7851-5b94-43e1-a53d-8ac1be3a99c0	customer	客户	#F49BC0	#8A2E52	\N	以客户之心为心	CUSTOMER	t	3
-f75d0d76-4cee-431a-89ea-104d6cb6e783	collaboration	协作	#2FA36B	#135A38	\N	一个人走得快，一群人走得远	TOGETHER	t	4
+f75d0d76-4cee-431a-89ea-104d6cb6e783	collaboration	协同	#2FA36B	#135A38	\N	机构交流，拓展合作网络。	Institutional Exchange: Expanding Cooperation Networks	t	4
 \.
 
 
 --
--- Data for Name: cards; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: cards; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.cards (id, theme_id, from_user_id, to_user_id, tag, message, code, status, expires_at, redeemed_at, redeemed_by, created_at, updated_at) FROM stdin;
+67d7d602-6175-4555-bfec-05911402f76e	e14aaa54-a0fc-47ec-8a94-e7825ce81930	5b97b7aa-cd77-4b72-b11e-71296187b3cf	485ccab6-382e-47b7-8673-3bbe1fec9f2a	professional	你干的真棒	PEN-B858E0MY	issued	2027-03-15 08:06:16.197	\N	\N	2026-12-15 08:06:16.199	2026-12-15 08:06:16.199
 \.
 
 
 --
--- Data for Name: care_claims; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: care_claims; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.care_claims (id, user_id, package_id, date, claimed_at, attendance_ref, created_at) FROM stdin;
@@ -1922,7 +2150,7 @@ COPY public.care_claims (id, user_id, package_id, date, claimed_at, attendance_r
 
 
 --
--- Data for Name: care_packages; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: care_packages; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.care_packages (id, name, type, value, time_window, icon, description, active, sort) FROM stdin;
@@ -1933,7 +2161,7 @@ c5a39c1c-537b-476e-8820-83e8bae81495	生日小礼	gift	生日礼物一份	\N	gif
 
 
 --
--- Data for Name: ceo_messages; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ceo_messages; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ceo_messages (id, author_id, dept, body, like_count, status, replied_at, pinned, created_at, updated_at, deleted_at) FROM stdin;
@@ -1941,7 +2169,7 @@ COPY public.ceo_messages (id, author_id, dept, body, like_count, status, replied
 
 
 --
--- Data for Name: ceo_replies; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: ceo_replies; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.ceo_replies (id, message_id, author_id, body, created_at, updated_at) FROM stdin;
@@ -1949,7 +2177,7 @@ COPY public.ceo_replies (id, message_id, author_id, body, created_at, updated_at
 
 
 --
--- Data for Name: club_members; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: club_members; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.club_members (id, club_id, user_id, role, created_at) FROM stdin;
@@ -1959,7 +2187,7 @@ f726d27f-ea3d-4cea-a56d-c0cadf9a71d6	b91450ee-b51c-406a-a2b0-fb80fba439bf	485cca
 
 
 --
--- Data for Name: clubs; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: clubs; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.clubs (id, name, icon, description, member_count, owner_id, created_at, updated_at) FROM stdin;
@@ -1968,7 +2196,7 @@ b91450ee-b51c-406a-a2b0-fb80fba439bf	半岛跑步俱乐部	run	每周三傍晚�
 
 
 --
--- Data for Name: coffee_gifts; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: coffee_gifts; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.coffee_gifts (id, event_id, from_user_id, to_user_id, created_at) FROM stdin;
@@ -1976,7 +2204,7 @@ COPY public.coffee_gifts (id, event_id, from_user_id, to_user_id, created_at) FR
 
 
 --
--- Data for Name: comments; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: comments; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.comments (id, post_id, author_id, body, parent_id, deleted_by, created_at, updated_at, deleted_at) FROM stdin;
@@ -1984,7 +2212,7 @@ COPY public.comments (id, post_id, author_id, body, parent_id, deleted_by, creat
 
 
 --
--- Data for Name: content_reviews; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: content_reviews; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.content_reviews (id, target_type, target_id, status, submitted_by, reviewer_id, reason, reviewed_at, version, created_at, updated_at) FROM stdin;
@@ -1992,7 +2220,7 @@ COPY public.content_reviews (id, target_type, target_id, status, submitted_by, r
 
 
 --
--- Data for Name: departments; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: departments; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.departments (id, name, "parentId", path, sort, "wecomDeptId", created_at, updated_at) FROM stdin;
@@ -2006,7 +2234,7 @@ f7f5c228-b317-4021-b983-d2e94bc405da	市场部	\N	\N	3	\N	2026-12-14 09:18:37.75
 
 
 --
--- Data for Name: directory_sync_runs; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: directory_sync_runs; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.directory_sync_runs (id, kind, status, stats, started_at, finished_at, error) FROM stdin;
@@ -2014,7 +2242,7 @@ COPY public.directory_sync_runs (id, kind, status, stats, started_at, finished_a
 
 
 --
--- Data for Name: doc_feedback; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: doc_feedback; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.doc_feedback (id, doc_id, user_id, helpful, created_at, updated_at) FROM stdin;
@@ -2022,7 +2250,7 @@ COPY public.doc_feedback (id, doc_id, user_id, helpful, created_at, updated_at) 
 
 
 --
--- Data for Name: doc_versions; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: doc_versions; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.doc_versions (id, doc_id, version, title, body, created_by, created_at) FROM stdin;
@@ -2030,7 +2258,7 @@ COPY public.doc_versions (id, doc_id, version, title, body, created_by, created_
 
 
 --
--- Data for Name: docs; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: docs; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.docs (id, title, category, summary, body, author_id, visibility, department_ids, version, view_count, status, published_at, updated_by, created_at, updated_at, deleted_at) FROM stdin;
@@ -2040,7 +2268,7 @@ COPY public.docs (id, title, category, summary, body, author_id, visibility, dep
 
 
 --
--- Data for Name: festival_blessings; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: festival_blessings; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.festival_blessings (id, festival_id, user_id, text, status, created_at, deleted_at) FROM stdin;
@@ -2048,7 +2276,7 @@ COPY public.festival_blessings (id, festival_id, user_id, text, status, created_
 
 
 --
--- Data for Name: festival_claims; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: festival_claims; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.festival_claims (id, festival_id, user_id, claimed_at) FROM stdin;
@@ -2057,7 +2285,7 @@ e4f5652c-3276-4b59-bc55-0b667b7315d9	4edadc92-09bc-429c-b82b-ebd6264bf20c	5b97b7
 
 
 --
--- Data for Name: festivals; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: festivals; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.festivals (id, name, icon, date, description, gift, status, blessing_read_only, past, created_at, updated_at, deleted_at) FROM stdin;
@@ -2066,23 +2294,26 @@ COPY public.festivals (id, name, icon, date, description, gift, status, blessing
 
 
 --
--- Data for Name: forum_posts; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: forum_posts; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.forum_posts (id, board, title, body, author_id, status, reject_reason, like_count, comment_count, tags, pinned, reviewed_at, reviewer_id, published_at, edited_at, deleted_by, version, created_at, updated_at, deleted_at) FROM stdin;
+45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc	chat	周末出游	深圳周边有适合周末出游的好地方吗，想出去玩	5b97b7aa-cd77-4b72-b11e-71296187b3cf	published	\N	1	0	{出游}	f	\N	\N	2026-12-15 13:49:07.728	\N	5b97b7aa-cd77-4b72-b11e-71296187b3cf	1	2026-12-15 13:49:07.732	2026-12-15 14:09:09.026	2026-12-15 14:09:09.025
 \.
 
 
 --
--- Data for Name: game_attempts; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: game_attempts; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.game_attempts (id, user_id, status, score, correct_count, answers, best_before, best_after, started_at, submitted_at) FROM stdin;
+f084f2ff-88d3-41eb-a10d-bdd51ede2003	5b97b7aa-cd77-4b72-b11e-71296187b3cf	abandoned	0	0	\N	\N	\N	2026-12-15 05:15:29.917	\N
+6930e445-e8c2-4957-a9db-f98ba501c21d	5b97b7aa-cd77-4b72-b11e-71296187b3cf	in_progress	0	0	\N	\N	\N	2026-12-15 06:33:50.983	\N
 \.
 
 
 --
--- Data for Name: game_questions; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: game_questions; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.game_questions (id, stem, options, answer_index, explanation, status, sort, created_at, updated_at) FROM stdin;
@@ -2095,24 +2326,30 @@ d2ab2d4f-d955-406e-9a74-58d0ea0c7dd2	活动名额已满时，报名会进入哪�
 
 
 --
--- Data for Name: honor_candidates; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: honor_candidates; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.honor_candidates (id, period_id, user_id, reason, base_votes, status, vote_count, created_at, updated_at) FROM stdin;
+8b5983e5-bbc8-412a-a317-7c634696bf50	5f569fb3-c67e-4525-8b0d-38b8a7f9d06f	a629dcb2-87ba-423b-89b3-998a91a9b240	主导前端组件库重构，让三个业务模块的开发效率明显提升，并主动补全了无障碍适配。	0	active	0	2026-12-15 14:57:01.373	2026-12-15 14:57:19.037
+cff82247-7aca-4f48-8e47-1792421d79b9	5f569fb3-c67e-4525-8b0d-38b8a7f9d06f	8bcf9494-638e-4a30-a6b5-9746da46f2ac	用一组系列视觉重新梳理了社区的内容气质，几乎每个重要节点都能看到她的细致打磨。	0	active	0	2026-12-15 14:57:01.373	2026-12-15 14:57:19.037
+5f301894-6220-441e-ad43-b8ce80884a65	5f569fb3-c67e-4525-8b0d-38b8a7f9d06f	dc264dee-bdd7-4a72-951c-d38bd10562b5	把品牌活动做成了一次次有温度的内部沟通，季度传播项目全部按时高质量落地。	0	active	0	2026-12-15 14:57:01.373	2026-12-15 14:57:19.037
+df57766b-0e1e-4b4e-8fea-146d02b44c18	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	8bcf9494-638e-4a30-a6b5-9746da46f2ac	做了很多工作，工作非常饱满	0	active	0	2026-12-15 08:13:23.734	2026-12-15 08:13:23.734
+8d441019-e7a1-42d5-9443-d9221ad971b4	c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	d26286d5-0323-4712-a451-f730e48308cd	11111111111111111111111111	0	active	0	2026-12-15 08:17:19.707	2026-12-15 08:17:19.707
 \.
 
 
 --
--- Data for Name: honor_periods; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: honor_periods; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.honor_periods (id, code, label, title, deadline, status, rules, published_at, created_at, updated_at) FROM stdin;
-5f569fb3-c67e-4525-8b0d-38b8a7f9d06f	2026-q4	2026 Q4	本季度最想感谢的人	2026-12-28 09:18:37.863	voting	{"anonymous": false, "maxVotesPerUser": 1}	2026-12-14 09:18:37.863	2026-12-14 09:18:37.929	2026-12-14 09:18:37.929
+5f569fb3-c67e-4525-8b0d-38b8a7f9d06f	q4_2026	2026 Q4	季度之星 · 评选中	2026-12-29 14:57:19.037	closed	"每人一票，可在截止前改投；候选人不能给自己投票。"	\N	2026-12-14 09:18:37.929	2026-12-15 08:13:43.155
+c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0	annual_2026	2026 年度	年度优秀员工 · 评选中	2026-12-31 15:59:00	open	\N	\N	2026-12-15 08:11:08.219	2026-12-15 08:17:24.134
 \.
 
 
 --
--- Data for Name: honor_results; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: honor_results; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.honor_results (id, period_id, award, user_id, quote, story, tags, featured, created_at) FROM stdin;
@@ -2120,7 +2357,7 @@ COPY public.honor_results (id, period_id, award, user_id, quote, story, tags, fe
 
 
 --
--- Data for Name: honor_votes; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: honor_votes; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.honor_votes (id, period_id, candidate_user_id, voter_id, created_at) FROM stdin;
@@ -2128,15 +2365,16 @@ COPY public.honor_votes (id, period_id, candidate_user_id, voter_id, created_at)
 
 
 --
--- Data for Name: kbar_members; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: kbar_members; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.kbar_members (id, kbar_id, user_id, role, created_at) FROM stdin;
+51cd1bd6-d922-4b8c-afdc-2b151976a43b	b32370d6-a126-4c5f-922c-6a4316ea6928	5b97b7aa-cd77-4b72-b11e-71296187b3cf	owner	2026-12-15 13:49:50.503
 \.
 
 
 --
--- Data for Name: kbar_posts; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: kbar_posts; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.kbar_posts (id, kbar_id, author_id, body, like_count, status, pinned, created_at, updated_at, deleted_at) FROM stdin;
@@ -2144,15 +2382,16 @@ COPY public.kbar_posts (id, kbar_id, author_id, body, like_count, status, pinned
 
 
 --
--- Data for Name: kbars; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: kbars; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.kbars (id, name, icon, description, owner_id, member_count, created_at, updated_at) FROM stdin;
+b32370d6-a126-4c5f-922c-6a4316ea6928	羽毛球俱乐部	羽	半岛医疗羽毛球俱乐部	5b97b7aa-cd77-4b72-b11e-71296187b3cf	1	2026-12-15 13:49:50.502	2026-12-15 13:49:50.502
 \.
 
 
 --
--- Data for Name: media_assets; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: media_assets; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.media_assets (id, owner_id, key, mime, size, width, height, status, variants, created_at, deleted_at) FROM stdin;
@@ -2160,7 +2399,7 @@ COPY public.media_assets (id, owner_id, key, mime, size, width, height, status, 
 
 
 --
--- Data for Name: news; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: news; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.news (id, category, title, summary, body, cover_key, author_id, status, pinned, featured, source, schedule_at, published_at, archived_at, view_count, like_count, tags, version, created_at, updated_at, deleted_at) FROM stdin;
@@ -2171,7 +2410,7 @@ aff03225-03dc-4329-a6a6-8fa62841b515	company	十二月员工关怀计划：冬�
 
 
 --
--- Data for Name: news_share_links; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: news_share_links; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.news_share_links (id, news_id, token, channel, created_by, expires_at, revoked_at, created_at) FROM stdin;
@@ -2179,7 +2418,7 @@ COPY public.news_share_links (id, news_id, token, channel, created_by, expires_a
 
 
 --
--- Data for Name: notification_preferences; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: notification_preferences; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.notification_preferences (id, user_id, type, enabled, quiet_start, quiet_end, updated_at) FROM stdin;
@@ -2187,7 +2426,7 @@ COPY public.notification_preferences (id, user_id, type, enabled, quiet_start, q
 
 
 --
--- Data for Name: notifications; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: notifications; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.notifications (id, user_id, type, title, body, link, channel, dedupe_key, template_version, read_at, created_at, deleted_at) FROM stdin;
@@ -2195,18 +2434,44 @@ COPY public.notifications (id, user_id, type, title, body, link, channel, dedupe
 
 
 --
--- Data for Name: outbox; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: outbox; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.outbox (id, event_type, payload, status, retry_count, next_retry_at, last_error, created_at, processed_at) FROM stdin;
 a250c001-3c38-4674-b8b2-1cd1fd0ec23f	activity.joined	{"data": {"clubId": "b91450ee-b51c-406a-a2b0-fb80fba439bf", "status": "joined", "userId": "485ccab6-382e-47b7-8673-3bbe1fec9f2a", "signupId": "7b543375-c20e-470a-861e-2817bb2fd0d6", "activityId": "cdadf35d-9039-4f3e-a81c-c386d58c15eb", "signupCreatedAt": "2026-12-14T09:37:51.514Z"}, "actorId": "485ccab6-382e-47b7-8673-3bbe1fec9f2a", "eventId": "4fc1480b-5425-4049-ad8e-37cd8edce2a0", "version": 1, "eventType": "activity.joined", "occurredAt": "2026-12-14T09:37:51.517Z"}	pending	0	\N	\N	2026-12-14 09:37:51.518	\N
 6b3dee24-7ed5-4132-826b-4feed9e92285	festival.claimed	{"data": {"userId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "claimId": "e4f5652c-3276-4b59-bc55-0b667b7315d9", "claimedAt": "2026-12-14T09:50:49.396Z", "festivalId": "4edadc92-09bc-429c-b82b-ebd6264bf20c"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "45febf34-62c7-45e6-8472-a8249087f5c2", "version": 1, "eventType": "festival.claimed", "occurredAt": "2026-12-14T09:50:49.399Z"}	pending	0	\N	\N	2026-12-14 09:50:49.4	\N
 3fe24d3b-c423-4d59-9d75-62313ec224e9	admin.settings.updated	{"data": {"key": "ai.config", "version": 1, "effectiveAt": "2026-12-14T14:40:18.549Z"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "3df66657-2444-4473-b3fd-ccb806c95819", "version": 1, "eventType": "admin.settings.updated", "occurredAt": "2026-12-14T14:40:18.553Z"}	pending	0	\N	\N	2026-12-14 14:40:18.554	\N
+17f2fd86-6f89-4672-a1b3-38befe473ed2	honor.period.created	{"data": {"code": "q4_2026", "deadline": "2026-12-25T06:30:42.439Z", "periodId": "e410407f-9a37-470f-b71e-37606b2b18dc"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "9a39f19f-47dd-42f4-80c8-60711e9416a4", "version": 1, "eventType": "honor.period.created", "occurredAt": "2026-12-15T06:30:42.445Z"}	pending	0	\N	\N	2026-12-15 06:30:42.446	\N
+eabdbd5d-7e4c-4334-9ce3-70dab93ced5b	card.issued	{"data": {"cardId": "67d7d602-6175-4555-bfec-05911402f76e", "eventId": "card:67d7d602-6175-4555-bfec-05911402f76e:issued", "toUserId": "485ccab6-382e-47b7-8673-3bbe1fec9f2a", "themeCode": "professional", "fromUserId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "3d79fb32-405f-43d4-8e24-38012bcb8650", "version": 1, "eventType": "card.issued", "occurredAt": "2026-12-15T08:06:16.202Z"}	pending	0	\N	\N	2026-12-15 08:06:16.203	\N
+09abbf40-2c7e-42e8-9d42-dfc9b395ea7d	points.earned	{"data": {"cardId": "67d7d602-6175-4555-bfec-05911402f76e", "points": 2, "userId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "67d7d602-6175-4555-bfec-05911402f76e:sender", "eventType": "card_sent"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "c6986af1-db7f-4c51-b242-2793893e3144", "version": 1, "eventType": "points.earned", "occurredAt": "2026-12-15T08:06:16.203Z"}	pending	0	\N	\N	2026-12-15 08:06:16.205	\N
+6b234eb0-e4e5-4311-b8ca-dab277a686ab	points.earned	{"data": {"cardId": "67d7d602-6175-4555-bfec-05911402f76e", "points": 2, "userId": "485ccab6-382e-47b7-8673-3bbe1fec9f2a", "eventId": "67d7d602-6175-4555-bfec-05911402f76e:recipient", "eventType": "card_received"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "93bb5367-6322-4e2d-8166-faddd9f40f16", "version": 1, "eventType": "points.earned", "occurredAt": "2026-12-15T08:06:16.204Z"}	pending	0	\N	\N	2026-12-15 08:06:16.206	\N
+43d1025c-b7f9-476b-a751-d6a3b3beb2d1	notification.requested	{"data": {"cardId": "67d7d602-6175-4555-bfec-05911402f76e", "userId": "485ccab6-382e-47b7-8673-3bbe1fec9f2a", "template": "card.received"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "c7ae75f6-49ad-4a31-964b-3e4df3786955", "version": 1, "eventType": "notification.requested", "occurredAt": "2026-12-15T08:06:16.205Z"}	pending	0	\N	\N	2026-12-15 08:06:16.206	\N
+49a5addf-735c-4c7e-9c89-9dd55f782e53	honor.vote.cast	{"data": {"votedAt": "2026-12-15T08:07:20.441Z", "voterId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "periodId": "5f569fb3-c67e-4525-8b0d-38b8a7f9d06f", "changedFrom": null, "candidateUserId": "dc264dee-bdd7-4a72-951c-d38bd10562b5"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "7c3dd0c8-c2fa-416a-ae31-3d8e7b6ccad2", "version": 1, "eventType": "honor.vote.cast", "occurredAt": "2026-12-15T08:07:20.450Z"}	pending	0	\N	\N	2026-12-15 08:07:20.451	\N
+3038d58a-944f-494b-86fd-c0c25db993e8	honor.vote.revoked	{"data": {"voterId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "periodId": "5f569fb3-c67e-4525-8b0d-38b8a7f9d06f", "revokedAt": "2026-12-15T08:07:22.481Z", "candidateUserId": "dc264dee-bdd7-4a72-951c-d38bd10562b5"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "660da119-f395-4e9f-b174-41b89439b50a", "version": 1, "eventType": "honor.vote.revoked", "occurredAt": "2026-12-15T08:07:22.481Z"}	pending	0	\N	\N	2026-12-15 08:07:22.482	\N
+4fae6046-0009-44cb-8663-4989729bb317	honor.period.created	{"data": {"code": "annual_2026", "deadline": "2026-12-31T15:59:00.000Z", "periodId": "c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "81ffab55-9397-45b4-b1a9-af9dba35c899", "version": 1, "eventType": "honor.period.created", "occurredAt": "2026-12-15T08:11:08.223Z"}	pending	0	\N	\N	2026-12-15 08:11:08.224	\N
+f832aba8-c6b1-4273-b3ce-8cc18e2e513f	honor.candidate.changed	{"data": {"action": "added", "userId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac", "periodId": "c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "8ada66d3-db73-4557-97f2-a87a45e8ce6f", "version": 1, "eventType": "honor.candidate.changed", "occurredAt": "2026-12-15T08:13:23.737Z"}	pending	0	\N	\N	2026-12-15 08:13:23.738	\N
+4d921b48-4217-4132-a92f-06abb6f1e901	honor.period.closed	{"data": {"reason": "管理员提前结束", "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "closedAt": "2026-12-15T08:13:43.157Z", "periodId": "5f569fb3-c67e-4525-8b0d-38b8a7f9d06f"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "1641a70c-e427-41fe-a6fc-ab88d18106b2", "version": 1, "eventType": "honor.period.closed", "occurredAt": "2026-12-15T08:13:43.157Z"}	pending	0	\N	\N	2026-12-15 08:13:43.158	\N
+9f1c3b90-490f-4cc7-afdb-a2826b4b0866	honor.candidate.changed	{"data": {"action": "added", "userId": "d26286d5-0323-4712-a451-f730e48308cd", "periodId": "c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "763ed177-4062-4ec4-b633-eb67e5587c56", "version": 1, "eventType": "honor.candidate.changed", "occurredAt": "2026-12-15T08:17:19.713Z"}	pending	0	\N	\N	2026-12-15 08:17:19.715	\N
+6893f4fe-bfee-4482-800b-973c3c1709a2	honor.period.opened	{"data": {"periodId": "c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "7f328d14-6810-4ce1-b8de-d8cb6db99565", "version": 1, "eventType": "honor.period.opened", "occurredAt": "2026-12-15T08:17:24.135Z"}	pending	0	\N	\N	2026-12-15 08:17:24.136	\N
+48d6f81e-166c-4048-b8cb-ace6d7ec400c	honor.vote.cast	{"data": {"votedAt": "2026-12-15T08:17:25.637Z", "voterId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "periodId": "c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0", "changedFrom": null, "candidateUserId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "7e67601d-5db7-4ebb-b05c-d07e61bb6e8a", "version": 1, "eventType": "honor.vote.cast", "occurredAt": "2026-12-15T08:17:25.638Z"}	pending	0	\N	\N	2026-12-15 08:17:25.64	\N
+a8fd1202-a983-4e5f-b29e-7bb100cc09b6	honor.vote.cast	{"data": {"votedAt": "2026-12-15T08:17:25.637Z", "voterId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "periodId": "c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0", "changedFrom": "8bcf9494-638e-4a30-a6b5-9746da46f2ac", "candidateUserId": "d26286d5-0323-4712-a451-f730e48308cd"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "61438c34-8dce-4af1-92dd-cde9e054cb89", "version": 1, "eventType": "honor.vote.cast", "occurredAt": "2026-12-15T08:17:26.019Z"}	pending	0	\N	\N	2026-12-15 08:17:26.02	\N
+657b0cf0-966b-4061-bfb5-999e66298aad	honor.vote.cast	{"data": {"votedAt": "2026-12-15T08:17:25.637Z", "voterId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "periodId": "c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0", "changedFrom": "d26286d5-0323-4712-a451-f730e48308cd", "candidateUserId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "5152db26-3c31-4440-854e-ff0cc1a0d242", "version": 1, "eventType": "honor.vote.cast", "occurredAt": "2026-12-15T08:17:27.836Z"}	pending	0	\N	\N	2026-12-15 08:17:27.838	\N
+1cedee56-65f0-4e09-afca-646d093edae1	honor.vote.revoked	{"data": {"voterId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "periodId": "c51ce5f1-c94d-42f5-b5e1-46250d4fa0b0", "revokedAt": "2026-12-15T08:17:28.968Z", "candidateUserId": "8bcf9494-638e-4a30-a6b5-9746da46f2ac"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "4ff7cf95-b83a-4e71-bac8-8c72f7da0ce2", "version": 1, "eventType": "honor.vote.revoked", "occurredAt": "2026-12-15T08:17:28.968Z"}	pending	0	\N	\N	2026-12-15 08:17:28.97	\N
+b1ca1df0-3968-43ee-b038-edf1fb609fd6	resource.created	{"data": {"kind": "give", "status": "available", "ownerId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "resourceId": "3ed27ec8-fae5-4ec0-9bce-c73b6553c3f4"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "8899cf20-73ee-4c1d-b5fe-f5fc14b82190", "version": 1, "eventType": "resource.created", "occurredAt": "2026-12-15T13:42:43.158Z"}	pending	0	\N	\N	2026-12-15 13:42:43.159	\N
+cd0a19ef-ba64-429c-9e82-e77486a91dfc	search.reindex	{"data": {"id": "3ed27ec8-fae5-4ec0-9bce-c73b6553c3f4", "type": "resources", "action": "upsert"}, "actorId": null, "eventId": "cb0fbba6-1cfd-46e5-bdfd-050fedc60b0a", "version": 1, "eventType": "search.reindex", "occurredAt": "2026-12-15T13:42:43.162Z"}	pending	0	\N	\N	2026-12-15 13:42:43.163	\N
+a77c4a77-7418-414f-a6f7-560dc1adb488	post.published	{"data": {"postId": "45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc", "eventId": "forum_post:45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc", "authorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "845770b4-d7ff-4f45-b97e-1d124c6c2aff", "version": 1, "eventType": "post.published", "occurredAt": "2026-12-15T13:49:07.733Z"}	pending	0	\N	\N	2026-12-15 13:49:07.737	\N
+abc31b76-e0bb-4689-bfae-84295f4f9b05	search.reindex	{"data": {"id": "45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc", "type": "forum_post", "action": "upsert"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "34dd7af6-2093-40d0-9fad-99e2b140f6a5", "version": 1, "eventType": "search.reindex", "occurredAt": "2026-12-15T13:49:07.734Z"}	pending	0	\N	\N	2026-12-15 13:49:07.738	\N
+d14343b3-6fdf-4e57-961e-775b3538dc6d	album.created	{"data": {"actorId": "5591426b-bd98-48a0-98a7-8e1ebc646f3b", "albumId": "d128cf7e-2e34-4ecb-ba1a-0b2e4cac0f98", "visibility": "all"}, "actorId": "5591426b-bd98-48a0-98a7-8e1ebc646f3b", "eventId": "208d598f-2ebf-4ff6-97b0-a5ad4b4aae85", "version": 1, "eventType": "album.created", "occurredAt": "2026-12-15T13:49:16.067Z"}	pending	0	\N	\N	2026-12-15 13:49:16.071	\N
+decb2493-b9be-43a7-bdbc-a3ae17fab904	album.created	{"data": {"actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "albumId": "f00a449b-682a-42e3-99b5-b550736f9a07", "visibility": "all"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "116a2273-afde-440c-8b03-9aae13f62344", "version": 1, "eventType": "album.created", "occurredAt": "2026-12-15T13:49:16.112Z"}	pending	0	\N	\N	2026-12-15 13:49:16.116	\N
+14560cec-d001-46a9-8e49-ff245b73d1ae	care.birthday_wish.created	{"data": {"wishId": "f365527b-1828-417f-bc5e-d7f1d6a61f7f", "eventId": "birthday:a629dcb2-87ba-423b-89b3-998a91a9b240:2026-12", "authorId": "dc264dee-bdd7-4a72-951c-d38bd10562b5", "targetUserId": "a629dcb2-87ba-423b-89b3-998a91a9b240"}, "actorId": "dc264dee-bdd7-4a72-951c-d38bd10562b5", "eventId": "bb460816-d2ae-41c2-a342-a80260c20f1b", "version": 1, "eventType": "care.birthday_wish.created", "occurredAt": "2026-12-15T13:49:16.175Z"}	pending	0	\N	\N	2026-12-15 13:49:16.179	\N
+7726e23b-70b7-489e-8acd-e8c8b0ba1b3d	album.deleted	{"data": {"actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "albumId": "d128cf7e-2e34-4ecb-ba1a-0b2e4cac0f98"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "1c9f80ee-f9e6-4b9a-a2bd-ae118e7adac3", "version": 1, "eventType": "album.deleted", "occurredAt": "2026-12-15T13:49:23.036Z"}	pending	0	\N	\N	2026-12-15 13:49:23.04	\N
+0ab76def-40d4-4ea9-b73c-cdc4934ac710	album.deleted	{"data": {"actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "albumId": "f00a449b-682a-42e3-99b5-b550736f9a07"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "b169da7d-9b8b-490f-aa16-9fefdff72bdf", "version": 1, "eventType": "album.deleted", "occurredAt": "2026-12-15T13:49:23.071Z"}	pending	0	\N	\N	2026-12-15 13:49:23.074	\N
+64d5883b-fcdc-4e97-852a-c28c19665f6e	search.reindex	{"data": {"id": "45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc", "type": "forum_post", "action": "delete"}, "actorId": "5b97b7aa-cd77-4b72-b11e-71296187b3cf", "eventId": "6604c7d6-fb72-48a5-9bfd-8e532d3dbefb", "version": 1, "eventType": "search.reindex", "occurredAt": "2026-12-15T14:09:09.032Z"}	pending	0	\N	\N	2026-12-15 14:09:09.033	\N
 \.
 
 
 --
--- Data for Name: photos; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: photos; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.photos (id, album_id, caption, media_id, sort, created_at, deleted_at) FROM stdin;
@@ -2217,7 +2482,7 @@ bed66c16-213f-4e43-bde9-b431b94c8a4f	13964267-c6f2-4d93-8190-48f615e177d3	海边
 
 
 --
--- Data for Name: points_adjustments; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: points_adjustments; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.points_adjustments (id, user_id, points, reason, status, requested_by, reviewed_by, created_at, updated_at) FROM stdin;
@@ -2225,7 +2490,7 @@ COPY public.points_adjustments (id, user_id, points, reason, status, requested_b
 
 
 --
--- Data for Name: points_daily_counters; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: points_daily_counters; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.points_daily_counters (id, user_id, date, event_type, count, points) FROM stdin;
@@ -2233,7 +2498,7 @@ COPY public.points_daily_counters (id, user_id, date, event_type, count, points)
 
 
 --
--- Data for Name: points_ledger; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: points_ledger; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.points_ledger (id, user_id, event_type, event_id, points, rule_version, meta, created_at) FROM stdin;
@@ -2241,7 +2506,7 @@ COPY public.points_ledger (id, user_id, event_type, event_id, points, rule_versi
 
 
 --
--- Data for Name: points_rules; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: points_rules; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.points_rules (id, event_type, points, daily_cap, enabled, version, updated_at) FROM stdin;
@@ -2260,7 +2525,7 @@ c345dea8-bcdc-443f-b39b-c29c00d4c0dc	card_sent	5	25	t	1	2026-12-14 09:18:37.845
 
 
 --
--- Data for Name: poll_options; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: poll_options; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.poll_options (id, poll_id, text, sort, vote_count) FROM stdin;
@@ -2268,11 +2533,14 @@ COPY public.poll_options (id, poll_id, text, sort, vote_count) FROM stdin;
 cff69c19-d6e4-4801-b29d-b9f4c59e89e6	c7b3b3dd-fe27-450d-a3e2-4878b6256214	手作体验	2	0
 9a287702-be02-4257-b779-6f52ca71afc0	c7b3b3dd-fe27-450d-a3e2-4878b6256214	City Walk	3	0
 63334843-a5d9-4d53-a51d-eee0618aeaa1	c7b3b3dd-fe27-450d-a3e2-4878b6256214	主题聚餐	4	0
+131f778d-008c-4fac-87c1-500767c19fa3	c6dd73ad-4516-478f-874c-7dd3394f8fc1	青岛	1	0
+ef950e0e-c6a8-461b-a414-b995412c5a49	c6dd73ad-4516-478f-874c-7dd3394f8fc1	珠海	2	0
+1c1e1c8c-d8fe-446b-839a-6f448fbdc1e8	c6dd73ad-4516-478f-874c-7dd3394f8fc1	成都	3	0
 \.
 
 
 --
--- Data for Name: poll_votes; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: poll_votes; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.poll_votes (id, poll_id, option_id, user_id, created_at, updated_at) FROM stdin;
@@ -2280,16 +2548,17 @@ COPY public.poll_votes (id, poll_id, option_id, user_id, created_at, updated_at)
 
 
 --
--- Data for Name: polls; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: polls; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.polls (id, title, description, multi, kind, anonymous, allow_revote, end_at, status, author_id, closed_at, created_at, updated_at, deleted_at) FROM stdin;
 c7b3b3dd-fe27-450d-a3e2-4878b6256214	你更喜欢哪种团建形式？	帮助我们把下一次相聚安排得更好。	f	poll	f	t	\N	published	485ccab6-382e-47b7-8673-3bbe1fec9f2a	\N	2026-12-14 09:18:37.92	2026-12-14 09:18:37.92	\N
+c6dd73ad-4516-478f-874c-7dd3394f8fc1	明年团建去哪里	\N	f	poll	f	t	2026-12-18 12:00:00	open	5b97b7aa-cd77-4b72-b11e-71296187b3cf	\N	2026-12-15 05:16:39.182	2026-12-15 05:16:39.182	\N
 \.
 
 
 --
--- Data for Name: questions; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: questions; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.questions (id, title, body, author_id, tags, solved, accepted_answer_id, view_count, answer_count, status, reject_reason, reviewed_at, accepted_at, last_answered_at, created_at, updated_at, deleted_at) FROM stdin;
@@ -2297,15 +2566,16 @@ COPY public.questions (id, title, body, author_id, tags, solved, accepted_answer
 
 
 --
--- Data for Name: reactions; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: reactions; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.reactions (id, target_type, target_id, user_id, kind, created_at) FROM stdin;
+44ed30c0-716e-4e9a-9cdc-78ab00d966a4	forum_post	45678d9e-d33e-49c1-9f3e-b0bb8b89c1bc	5b97b7aa-cd77-4b72-b11e-71296187b3cf	like	2026-12-15 13:49:18.947
 \.
 
 
 --
--- Data for Name: resource_requests; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: resource_requests; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.resource_requests (id, resource_id, requester_id, status, message, confirmed_at, handled_at, created_at, updated_at) FROM stdin;
@@ -2313,15 +2583,16 @@ COPY public.resource_requests (id, resource_id, requester_id, status, message, c
 
 
 --
--- Data for Name: resources; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: resources; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.resources (id, title, kind, description, owner_id, status, want, media_id, completed_at, offline_at, created_at, updated_at, deleted_at) FROM stdin;
+3ed27ec8-fae5-4ec0-9bce-c73b6553c3f4	显示器	give	27寸显示器，AOG牌子	5b97b7aa-cd77-4b72-b11e-71296187b3cf	available	\N	\N	\N	\N	2026-12-15 13:42:43.154	2026-12-15 13:42:43.154	\N
 \.
 
 
 --
--- Data for Name: roles; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: roles; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.roles (id, code, name, permissions, version, created_at, updated_at) FROM stdin;
@@ -2333,7 +2604,7 @@ e645f9ac-c50a-4c8f-aeea-4b99d83b57dd	ceo	ceo	["home.view", "home.ai.ask", "news.
 
 
 --
--- Data for Name: search_queries; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: search_queries; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.search_queries (id, query_hash, query_length, type, result_count, created_at) FROM stdin;
@@ -2347,11 +2618,13 @@ db045729-531b-46c8-b0b6-174affd56fb5	83e8d2d820de12fc013a41c587b36f20264235efd53
 253b1ae0-6cfd-4507-ae2c-f246561e36b4	83e8d2d820de12fc013a41c587b36f20264235efd53833888db32a601c900438	2	all	2	2026-12-14 09:44:12.785
 725799ae-f469-4941-baac-f02fe02fcc23	83e8d2d820de12fc013a41c587b36f20264235efd53833888db32a601c900438	2	all	2	2026-12-14 14:39:51.441
 b1e3fa8a-70cb-476e-b67b-4e791df0808c	83e8d2d820de12fc013a41c587b36f20264235efd53833888db32a601c900438	2	all	2	2026-12-14 15:05:04.431
+7c3a8806-5ca8-4ddc-992f-c8b9290af3e1	83e8d2d820de12fc013a41c587b36f20264235efd53833888db32a601c900438	2	all	2	2026-12-15 13:17:05.406
+05b6666d-6fd2-4740-9eee-a11ce77cb041	83e8d2d820de12fc013a41c587b36f20264235efd53833888db32a601c900438	2	all	2	2026-12-15 13:49:30.452
 \.
 
 
 --
--- Data for Name: sessions; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: sessions; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.sessions (id, user_id, refresh_token_hash, family_id, expires_at, ip, ua, revoked_at, replaced_by, last_used_at, created_at) FROM stdin;
@@ -2392,12 +2665,61 @@ c6020c90-e42a-4b2b-8da9-4abe04a2555c	dc264dee-bdd7-4a72-951c-d38bd10562b5	6cc48b
 e248c9d7-8ac7-47b1-bf22-58fb8ea6a4c0	5b97b7aa-cd77-4b72-b11e-71296187b3cf	662d01d8e7e6e522544f9702a0e4e42950d6026b2ef3c5130be483fc4eb92812	bda340a6-4557-4949-9eac-4fcebb5777a5	2026-12-21 15:04:50.903	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-14 15:04:50.903	2026-12-14 15:04:50.904
 4f01dc03-9e5a-4962-a7e7-5ce36954bc72	5b97b7aa-cd77-4b72-b11e-71296187b3cf	888cd639f1791a54518398a632586ef01922d80441544d2c1e89a9374c4bf17b	8bf3ce48-36fd-474f-afa7-e750dc50c101	2026-12-21 15:05:04.247	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-14 15:05:04.247	2026-12-14 15:05:04.248
 4cd2aed9-00d8-4c76-8478-4f9eeb785190	5b97b7aa-cd77-4b72-b11e-71296187b3cf	17a026b9c9f1ec65de9e51abdeb4b9f5636a8c208dbe678c7178ac0caac66251	b4faa15b-936f-412d-ae65-66e858b381ca	2026-12-21 15:05:12.148	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-14 15:05:12.148	2026-12-14 15:05:12.149
-95d9da28-ced5-4d93-b8bc-e790f8a8138a	5b97b7aa-cd77-4b72-b11e-71296187b3cf	849f7a75eeb7069d7d7bb9d949a40ef57ce4275dfee4a24044a4105b24e908a8	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-21 15:08:33.261	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	\N	\N	2026-12-14 15:08:33.261	2026-12-14 15:08:33.263
+42d84430-a787-40bf-b22f-51637737e481	5b97b7aa-cd77-4b72-b11e-71296187b3cf	469000aed07c661c33c9fb61866660b099ae554d8244a0491d30b884bb33e680	459a731b-6c14-4ec8-b0a1-ec874773afe7	2026-12-22 05:11:17.131	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 05:11:17.131	2026-12-15 05:11:17.133
+95d9da28-ced5-4d93-b8bc-e790f8a8138a	5b97b7aa-cd77-4b72-b11e-71296187b3cf	849f7a75eeb7069d7d7bb9d949a40ef57ce4275dfee4a24044a4105b24e908a8	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-21 15:08:33.261	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 05:15:26.284	ea1441e1-195d-41b8-b7ea-f6a2e67fb5c4	2026-12-15 05:15:26.284	2026-12-14 15:08:33.263
+ea1441e1-195d-41b8-b7ea-f6a2e67fb5c4	5b97b7aa-cd77-4b72-b11e-71296187b3cf	c9177b40d3e08ad96d1bbd4fe804fd9382dab4ef9d1fd8f8a635a9179c978704	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 05:15:26.28	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 05:44:15.798	05bff529-9b2b-4fd8-92ba-2766d22a2ac7	2026-12-15 05:44:15.798	2026-12-15 05:15:26.281
+05bff529-9b2b-4fd8-92ba-2766d22a2ac7	5b97b7aa-cd77-4b72-b11e-71296187b3cf	a57d596d1a51fc1969627a10c3173c5cb27f04db7d646e6b429ab73149f3442f	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 05:44:15.793	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 06:10:33.79	bf3ce1bc-826a-43c9-b9a7-0efc9dbb5192	2026-12-15 06:10:33.79	2026-12-15 05:44:15.794
+d5ed14e8-c30b-4751-9c13-d28c8fc1c02d	5b97b7aa-cd77-4b72-b11e-71296187b3cf	9b3814c09112533b22bbf03260f3c2966d8168cfadd0c832772dc7955d535127	9dbfbcac-e25d-4992-a7ea-75696f5b75c7	2026-12-22 06:30:42.33	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 06:30:42.33	2026-12-15 06:30:42.331
+8006aaa9-2b71-4d44-a47f-c9f1681362d6	5b97b7aa-cd77-4b72-b11e-71296187b3cf	a44416f9a54019bfff8f2d576aebe3c1e126258773d53277c7638840afabc4fb	84fd5121-cd4a-4e0a-8fe2-0b518841defd	2026-12-22 06:33:02.325	127.0.0.1	curl/8.23.0	\N	\N	2026-12-15 06:33:02.325	2026-12-15 06:33:02.326
+bf3ce1bc-826a-43c9-b9a7-0efc9dbb5192	5b97b7aa-cd77-4b72-b11e-71296187b3cf	532208dcc8eb8b44beffc2bb006fb5ab644f903d68b798d1d61dedd3096a1c97	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 06:10:33.785	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 06:33:50.971	cab72903-199a-4dcd-88f1-667cff3d394b	2026-12-15 06:33:50.971	2026-12-15 06:10:33.786
+c263b586-002a-4389-9b59-387c80281412	5b97b7aa-cd77-4b72-b11e-71296187b3cf	c548908315fff9506991e022cd5e6254c2cb553e2d16d1fbdee2783350ff71f1	cb44fab6-332c-4a2e-940b-3dfcf3ca764c	2026-12-22 06:33:14.481	127.0.0.1	curl/8.23.0	\N	\N	2026-12-15 06:33:14.481	2026-12-15 06:33:14.482
+cab72903-199a-4dcd-88f1-667cff3d394b	5b97b7aa-cd77-4b72-b11e-71296187b3cf	36402d8be9fa3e198fe270c15a21f9b9fc6b1ce2a3915ab52d1819739c8d1000	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 06:33:50.966	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 06:56:24.96	4b104142-965a-4c97-bdda-a691aeded8ed	2026-12-15 06:56:24.96	2026-12-15 06:33:50.967
+b8e44642-907e-484f-80c4-e7951ae44267	5b97b7aa-cd77-4b72-b11e-71296187b3cf	cdf3b6b02c169afb21e87298eb087d656e602dc0d9e4c8e63d91aa783b1ba985	5c715dbf-22cc-4c34-95d3-a0020760f3d6	2026-12-22 06:58:43.789	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 06:58:43.789	2026-12-15 06:58:43.791
+77d1e1c2-65ef-4459-abc0-55a9baec32b2	5b97b7aa-cd77-4b72-b11e-71296187b3cf	d9272f8c6ac76a02f31561baa6b1e98b8835a8ce2dc62e54594e323b439d09cc	a427741e-ef30-4e2c-9823-b89fae79662a	2026-12-22 06:59:07.654	127.0.0.1	curl/8.23.0	\N	\N	2026-12-15 06:59:07.654	2026-12-15 06:59:07.656
+4b104142-965a-4c97-bdda-a691aeded8ed	5b97b7aa-cd77-4b72-b11e-71296187b3cf	c0e7c96db8d5cf9a52ee45c32da03582964eead8bbc1a07e5851227016f2dce4	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 06:56:24.953	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 07:20:38.854	0c9a5252-396b-4337-a81f-8677091d4585	2026-12-15 07:20:38.854	2026-12-15 06:56:24.954
+0c9a5252-396b-4337-a81f-8677091d4585	5b97b7aa-cd77-4b72-b11e-71296187b3cf	3ddd151ffa40c642cadb2eef12ab15a7403164657e862f7449e37a7cef909e25	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 07:20:38.848	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 07:38:30.092	b33d24e3-9978-404e-8f18-f0784ad7acbd	2026-12-15 07:38:30.092	2026-12-15 07:20:38.849
+b33d24e3-9978-404e-8f18-f0784ad7acbd	5b97b7aa-cd77-4b72-b11e-71296187b3cf	a751f401bd4e11d6720aeaee0f3d2eacf0aee11dfb30ef633e42af261071f115	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 07:38:30.087	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 07:57:51.489	a405b02b-d089-447f-9d29-10bf612f9d3b	2026-12-15 07:57:51.489	2026-12-15 07:38:30.088
+a405b02b-d089-447f-9d29-10bf612f9d3b	5b97b7aa-cd77-4b72-b11e-71296187b3cf	e9538b7b72c324bb013a98c875fddfc76f5a9051a9da6212c7ac177d00082158	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 07:57:51.484	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 08:13:07.199	ac422d56-62d9-4f9c-b030-638ef642271b	2026-12-15 08:13:07.199	2026-12-15 07:57:51.486
+59f03251-4831-4082-a313-01f3c8f23252	5b97b7aa-cd77-4b72-b11e-71296187b3cf	b367a3ad624d8588a80bf6ba24e4eb120be6b6f754db2f088e8fd3bcc4b3608a	f36707bd-d276-4a90-89cc-5ca18cc8eae9	2026-12-22 08:16:13.595	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 08:16:13.595	2026-12-15 08:16:13.596
+750ddc06-f9a4-4c22-9eb4-0ff6ad3df71e	5b97b7aa-cd77-4b72-b11e-71296187b3cf	1fb634b9950564bec9991858d488a3b13a1f69c24f59dc714d7c9bb96dd73247	4225fde9-29a3-4e65-9197-648a17c06149	2026-12-22 08:16:28.669	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 08:16:28.669	2026-12-15 08:16:28.67
+c1b1bb99-13f3-4866-9935-7d9609a85868	5b97b7aa-cd77-4b72-b11e-71296187b3cf	0fdac644b4a9fa19f657c771aadda12881c867621b5ce7c3e93f1448dcb486b0	91481206-cc8e-4e18-936d-26f4a532e3aa	2026-12-22 13:17:05.16	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 13:17:05.16	2026-12-15 13:17:05.173
+ac422d56-62d9-4f9c-b030-638ef642271b	5b97b7aa-cd77-4b72-b11e-71296187b3cf	f273fc292c27557705f4057564d25a3629b691fb65eb871a7720ad6c42ca6f38	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 08:13:07.196	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0	2026-12-15 13:21:09.34	5c158e7f-26e8-46d1-9957-bcbd19e58202	2026-12-15 13:21:09.34	2026-12-15 08:13:07.197
+afee4ff4-9c57-45ed-b564-0f3c4d39ebfc	5b97b7aa-cd77-4b72-b11e-71296187b3cf	88aa6675ed6a204aae10196b9d50f7903c9f133c660e11d6c7ebfa95d7065add	60b6fc7c-b626-4bc9-94f0-587bd13d3165	2026-12-22 13:30:18.03	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 13:30:18.03	2026-12-15 13:30:18.034
+d4eea967-1fe2-4cb2-8193-2a7bc096cf72	5b97b7aa-cd77-4b72-b11e-71296187b3cf	1493cac19efc9bdafb298b10b69c2e0251edde3fd9cc3cef98f7d8597c270578	b84c01f8-6f91-45a9-b17e-d054977d0375	2026-12-22 13:30:33.116	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 13:30:33.116	2026-12-15 13:30:33.12
+5c158e7f-26e8-46d1-9957-bcbd19e58202	5b97b7aa-cd77-4b72-b11e-71296187b3cf	3acc44fdef9dfddf8de8cae03dd725afb67be9cc07e45941d4b879ebe8b74428	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 13:21:09.333	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	2026-12-15 13:40:32.756	4dbb372e-4cd2-4403-90f8-da72334eafb9	2026-12-15 13:40:32.756	2026-12-15 13:21:09.334
+4dbb372e-4cd2-4403-90f8-da72334eafb9	5b97b7aa-cd77-4b72-b11e-71296187b3cf	6fef5b46e2d913a22b3a7535866b46f5a77f8121f16561fc4a4909bd0a390963	f5c2e6cf-abdf-4b51-a15e-bdd3e954cf02	2026-12-22 13:40:32.75	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	2026-12-15 13:43:56.9	\N	2026-12-15 13:40:32.75	2026-12-15 13:40:32.751
+d343fefc-9526-46ba-9c87-47e24aaeaef2	5b97b7aa-cd77-4b72-b11e-71296187b3cf	82efa4fe64dca0c55ac50ccf6f56505b632f667ec5ab8a0c6f1ba8227e499b57	5667895a-6ce7-4a73-9c78-eb2e972c7b0e	2026-12-22 13:48:01.829	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:48:01.829	2026-12-15 13:48:01.839
+3f3bf4a3-52d5-4d56-9f76-717e9e16d384	485ccab6-382e-47b7-8673-3bbe1fec9f2a	4617950e9f0dc2ae8f59048e7348344b303831721bc586653e5173e8a5ba4554	c977d94b-730a-4dd8-8938-a43034ecdf2d	2026-12-22 13:48:01.868	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:48:01.868	2026-12-15 13:48:01.877
+bd953aae-d7f4-41a9-b315-c62594523d2f	dc264dee-bdd7-4a72-951c-d38bd10562b5	586d981b088ba95a4744f6c86bb30d8a4f4f5a7e5e57100a1c319a28dee14712	8b8c82dd-c47f-4b74-af3c-a54dbb3f5e5a	2026-12-22 13:48:01.894	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:48:01.894	2026-12-15 13:48:01.903
+8b85d1f2-70cd-4f45-aa9c-27a2b72c3d1d	5591426b-bd98-48a0-98a7-8e1ebc646f3b	65a52765145602b0f71e830cde95268985d273c73d44b4770df5f26bf1ea3d99	6e2e496b-205a-426e-b989-b40e5d3a1c02	2026-12-22 13:48:01.932	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:48:01.932	2026-12-15 13:48:01.941
+334beb6c-5c56-4aae-bd6d-ebae79f2c9f2	5b97b7aa-cd77-4b72-b11e-71296187b3cf	7e4355d3da53202a424edee378b279f61e80be5658197efab32885f2e7524c68	344aa5b7-94c1-4e80-b8ab-157630bb817c	2026-12-22 13:48:01.968	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:48:01.968	2026-12-15 13:48:01.977
+ffd765b0-7637-4241-8247-e2c524da84b3	dc264dee-bdd7-4a72-951c-d38bd10562b5	b2bf8f03662ebe413cfe2173e3291524bd6858c390a563cdf79528afa7b440a2	675ce314-14ad-4cbd-9017-c19ab032cff6	2026-12-22 13:48:06.48	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:48:06.48	2026-12-15 13:48:06.489
+0aa4ea05-76d9-498c-902a-a5e97aa38b14	5b97b7aa-cd77-4b72-b11e-71296187b3cf	122160af80706419485a2fac846812804547f8ab7e11c49904067ea0491fb7ce	98ce796d-d05f-4630-b075-66fa977029b7	2026-12-22 13:49:05.644	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:05.644	2026-12-15 13:49:05.648
+b3d84eeb-1659-4dc9-9597-5f9eff2f411d	485ccab6-382e-47b7-8673-3bbe1fec9f2a	72a590987068a591481e3eaf9344c99efbe89ca1c20e6290d7e4117f90c5a6d3	4c0ca232-0a1a-4cc1-8b1a-c6a92a3ef269	2026-12-22 13:49:05.677	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:05.677	2026-12-15 13:49:05.681
+0d66afd4-3707-4838-a393-2992afd6cfaf	dc264dee-bdd7-4a72-951c-d38bd10562b5	78de1fd7cf6521e5c86ac01c9911063da746f10a4829d47e4504c2bbd7f7442d	dcdab990-33da-4b9a-aaf8-ef9c1c39654a	2026-12-22 13:49:05.718	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:05.718	2026-12-15 13:49:05.722
+9b57fef7-0bfb-47ba-ad8d-e3ee31b920b4	5591426b-bd98-48a0-98a7-8e1ebc646f3b	f15dc73a350aa6224b5f2c4b087cb274d1c702482ed6ad1fabb3e003899af6df	6f495e8d-9b73-45ae-b64e-e9a9352f2b25	2026-12-22 13:49:05.766	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:05.766	2026-12-15 13:49:05.77
+aa50969a-626f-48b9-889c-e0770f2d93fd	5b97b7aa-cd77-4b72-b11e-71296187b3cf	0756428fedf3a851e88bf3b230761c2699fd63166a210648a7b32a53480c774c	22079d66-cb22-4002-b198-1eddba4f45b9	2026-12-22 13:49:15.905	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:15.905	2026-12-15 13:49:15.909
+b667060f-cfc6-473a-80a4-f34b85cdd83c	485ccab6-382e-47b7-8673-3bbe1fec9f2a	13d6f91cb49550c304a7e320ab52256dfc8e05be84d9172a5a8807705af9d0d9	4d006f29-e8cd-4c1d-8b8e-b8c6c5e5bcce	2026-12-22 13:49:15.946	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:15.946	2026-12-15 13:49:15.95
+379ce716-d020-4c91-9f22-04ee5ad36e34	dc264dee-bdd7-4a72-951c-d38bd10562b5	e7a3e172d2ac26fc76e77d61d3d35b70d46f44380775c8ad05c6cd30539081b3	9dfe7f4b-85f1-42cc-a12f-fe26eb1ff4e3	2026-12-22 13:49:15.972	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:15.972	2026-12-15 13:49:15.976
+c4d8d85c-4817-4307-9327-73f3e0316a6a	5591426b-bd98-48a0-98a7-8e1ebc646f3b	5857d363a8e43a2efc561103b3250d0e86bb9514be688f87d2cc612f7cc25535	3a17eac3-95df-44ca-9b38-cdafbba1ab08	2026-12-22 13:49:15.992	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:15.992	2026-12-15 13:49:15.996
+67ee1df3-1b59-4a46-9a0f-f0031af374f1	5b97b7aa-cd77-4b72-b11e-71296187b3cf	72ee421f0db852efa8bec3a20a1dbddde1c33ac97e5f06a22690edf6cfa72661	dc9dc65e-d1f3-4ce6-8607-2c3521c24a48	2026-12-22 13:49:22.973	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:22.973	2026-12-15 13:49:22.976
+db206cdc-fdc1-4401-8bbf-85b7a2c503ea	dc264dee-bdd7-4a72-951c-d38bd10562b5	290fde353139fd726839e1ad1758728df4424116005d947a4197ca8c509d1e5d	e92d5549-bf06-48fc-b3cb-f77e9ac57ebe	2026-12-22 13:49:22.993	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:49:22.993	2026-12-15 13:49:22.997
+9a8f9f4d-606f-48f1-8226-3c6fa0019f97	5b97b7aa-cd77-4b72-b11e-71296187b3cf	3d604542f0030f811ddd10e7364cfe76e5bcaa0455e7372c0b34044b567952c0	2405e734-ad9d-49fc-8867-f5a31d69c964	2026-12-22 13:49:30.32	127.0.0.1	Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.26100.10248	\N	\N	2026-12-15 13:49:30.32	2026-12-15 13:49:30.324
+abb1a616-aa48-4f11-9f1a-f4e8d10326dc	5591426b-bd98-48a0-98a7-8e1ebc646f3b	9148e6375e72631893bd49abf0ce653440bd5e1afc33d206f38d567f0d4ede0e	5b806ca1-c8da-4829-a558-69386ba4ef04	2026-12-22 13:53:37.883	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:53:37.883	2026-12-15 13:53:37.891
+195f5a63-5474-43ae-846b-e6a40e3e3935	485ccab6-382e-47b7-8673-3bbe1fec9f2a	ee2611e7b80fbfff93d4ccebe96d205f008a438e1817396867c0d247a5276fc5	b54150e4-c15e-44f0-b0a3-f5e4adfaf766	2026-12-22 13:53:37.959	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:53:37.959	2026-12-15 13:53:37.966
+909f25a7-f9e7-42dd-b48b-749ec1fa648d	dc264dee-bdd7-4a72-951c-d38bd10562b5	68db3fe77648f012122e45077246bf8952358c52449b2c1f52f149cbc08b7c44	57328996-8734-417b-98cf-079ca983a89b	2026-12-22 13:53:38.015	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:53:38.015	2026-12-15 13:53:38.022
+764785a8-2f00-49e3-8699-d9ba37fd2a97	a629dcb2-87ba-423b-89b3-998a91a9b240	7ecd51f2f82f9a1a76c81d59b8c1973eb2ab44404bf15dfb8d0a96c7593f08db	8f7c635b-6b5d-4a2c-93ad-d4894cf1d748	2026-12-22 13:53:38.068	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:53:38.068	2026-12-15 13:53:38.076
+32143ae6-e84a-4df4-aade-ba24e5c16f1a	e9f29757-2a55-4666-ae25-9c523b173fe7	585f555130b7b813070dccec0333efc8d1cacb95110a9fbbfd11aa1c992accff	58269b57-b843-4809-b26a-607227bb50de	2026-12-22 13:53:38.187	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:53:38.187	2026-12-15 13:53:38.195
+f113bea0-b129-4753-b19a-3d94ff4eea4d	8bcf9494-638e-4a30-a6b5-9746da46f2ac	1f30330461ebb01023792ca3835c1fcd431c437dce704bfa55ac39ea13455e68	2e28d0f7-45d7-4e29-9acb-ca0617b91fae	2026-12-22 13:53:38.245	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:53:38.245	2026-12-15 13:53:38.253
+a6469714-a63d-4aaf-881d-923aac314d46	d26286d5-0323-4712-a451-f730e48308cd	2c340654f7dfab7ed21d5fa45e3ddfc30135084276e45632823cfae9c9e9728e	d479cb3d-f1ef-42be-879c-5c41367b6cfe	2026-12-22 13:53:38.317	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:53:38.317	2026-12-15 13:53:38.325
+6176d4e4-7195-4a28-b827-988058bd547e	5b97b7aa-cd77-4b72-b11e-71296187b3cf	14258a32f705c605778110307c68da15801726e49195e4bdff5602b8dcc2b5bd	54b23e44-817b-4992-98e4-8431bd1b9162	2026-12-22 13:53:38.378	100.112.27.53	Python-urllib/3.13	\N	\N	2026-12-15 13:53:38.378	2026-12-15 13:53:38.385
+3c62f1bd-13c6-4a50-acf7-4f749027b315	5b97b7aa-cd77-4b72-b11e-71296187b3cf	c8f05031af91bb3a8543c52255794d15f2c80c7e90317dffab117908db19cffc	c82de148-9aae-4868-ac7c-273ea0e872ac	2026-12-22 14:03:27.18	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	\N	\N	2026-12-15 14:03:27.18	2026-12-15 14:03:27.181
+8c7e44b8-033a-4a80-93c0-2450694282f7	5b97b7aa-cd77-4b72-b11e-71296187b3cf	c2b432097f208708bc77b9527e8703a8d6c6accb2fe5a1d1354f0d50e2735677	c82de148-9aae-4868-ac7c-273ea0e872ac	2026-12-22 13:48:12.851	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0	2026-12-15 14:03:27.185	3c62f1bd-13c6-4a50-acf7-4f749027b315	2026-12-15 14:03:27.185	2026-12-15 13:48:12.86
 \.
 
 
 --
--- Data for Name: user_permissions; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: user_permissions; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.user_permissions (id, user_id, permission, granted_by, created_at) FROM stdin;
@@ -2405,7 +2727,7 @@ COPY public.user_permissions (id, user_id, permission, granted_by, created_at) F
 
 
 --
--- Data for Name: user_points; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: user_points; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.user_points (id, user_id, total, updated_at) FROM stdin;
@@ -2421,23 +2743,23 @@ b9ab51c4-860e-408c-9cde-7eea5b942a0b	d26286d5-0323-4712-a451-f730e48308cd	0	2026
 
 
 --
--- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.users (id, wecom_user_id, employee_no, name, dept_id, title, role, hire_date, birthday, birthday_visible, avatar_key, status, last_login_at, created_at, updated_at, deleted_at, username, password_hash) FROM stdin;
-5591426b-bd98-48a0-98a7-8e1ebc646f3b	chen.yu	BD0002	陈屿	73062541-5f33-4181-a166-f7c18ae4e0a7	首席执行官	ceo	2019-06-18 00:00:00	\N	t	\N	active	\N	2026-12-14 09:18:37.785	2026-12-14 09:18:37.785	\N	\N	\N
-a629dcb2-87ba-423b-89b3-998a91a9b240	xu.nian	BD0022	许念	429187a0-05be-496c-b560-e9fec615acb1	前端工程师	employee	2023-07-10 00:00:00	1996-12-03 00:00:00	t	\N	active	\N	2026-12-14 09:18:37.793	2026-12-14 09:18:37.793	\N	\N	\N
-e9f29757-2a55-4666-ae25-9c523b173fe7	zhou.jing	BD0023	周景	429187a0-05be-496c-b560-e9fec615acb1	后端工程师	employee	2022-11-01 00:00:00	\N	t	\N	active	\N	2026-12-14 09:18:37.796	2026-12-14 09:18:37.796	\N	\N	\N
-8bcf9494-638e-4a30-a6b5-9746da46f2ac	he.wanqing	BD0024	何晚晴	5f53a61a-71d2-4a22-a390-bc8eb4ecb898	视觉设计师	employee	2023-03-06 00:00:00	1995-01-16 00:00:00	t	\N	active	\N	2026-12-14 09:18:37.799	2026-12-14 09:18:37.799	\N	\N	\N
-d26286d5-0323-4712-a451-f730e48308cd	song.chi	BD0025	宋迟	8f749587-676a-4a28-af96-32c17f3bdfba	客户成功经理	employee	2021-09-13 00:00:00	1993-11-25 00:00:00	t	\N	active	\N	2026-12-14 09:18:37.803	2026-12-14 09:18:37.803	\N	\N	\N
-5b97b7aa-cd77-4b72-b11e-71296187b3cf	lin.zhiwei	BD0001	管理员	73062541-5f33-4181-a166-f7c18ae4e0a7	平台管理员	admin	2020-03-02 00:00:00	\N	t	\N	active	2026-12-14 15:08:33.264	2026-12-14 09:18:37.774	2026-12-14 15:08:33.265	\N	admin	scrypt$7486ed1c3cc702fa508b9ddfe8ec90a4$4dd4cd3cd7821a63065ffc4698dc7cb4abd1438af40ae99e87a4c5cce07cee33dcaf9cb25457beedaa1253ec9183438aa3a4c8fcc577d8d74f4fd119abc5bc14
-485ccab6-382e-47b7-8673-3bbe1fec9f2a	su.wan	BD0011	苏晚	56d0f7cb-0ad9-4e9a-ac4e-f71a56a24617	文化运营	reviewer	2021-04-12 00:00:00	1994-05-20 00:00:00	t	\N	active	2026-12-14 09:37:51.466	2026-12-14 09:18:37.787	2026-12-14 09:37:51.467	\N	\N	\N
-dc264dee-bdd7-4a72-951c-d38bd10562b5	gu.qinghe	BD0021	顾清和	f7f5c228-b317-4021-b983-d2e94bc405da	品牌经理	employee	2022-02-21 00:00:00	1992-09-08 00:00:00	t	\N	active	2026-12-14 14:40:56.737	2026-12-14 09:18:37.79	2026-12-14 14:40:56.738	\N	\N	\N
+d26286d5-0323-4712-a451-f730e48308cd	song.chi	BD0025	宋迟	8f749587-676a-4a28-af96-32c17f3bdfba	客户成功经理	employee	2021-09-13 00:00:00	1993-11-25 00:00:00	t	\N	active	2026-12-15 13:53:38.32	2026-12-14 09:18:37.803	2026-12-15 13:53:38.327	\N	sc	scrypt$3668c4798ff30743b8d915d627df3510$e9646befed4bd5defd2f47505757c4618b71220e8b7a8a9550842dd450d7f8fe30b52cb5b1ddaa3abbb08e21b48f5fa20358191adea7c9df3a7c250c2de5b53e
+5591426b-bd98-48a0-98a7-8e1ebc646f3b	chen.yu	BD0002	陈屿	73062541-5f33-4181-a166-f7c18ae4e0a7	首席执行官	ceo	2019-06-18 00:00:00	\N	t	\N	active	2026-12-15 13:53:37.89	2026-12-14 09:18:37.785	2026-12-15 13:53:37.898	\N	cy	scrypt$408fc11a30cbf530c73e703f5a4c9ef0$b990badf7b69231c59f35d3f1f41d92cf6b55b5a3b417ba3d771c25ca194de87befcbda476bbb558eafb88f99861746155b43a838efb8b42327ac2ebdf2052ca
+485ccab6-382e-47b7-8673-3bbe1fec9f2a	su.wan	BD0011	苏晚	56d0f7cb-0ad9-4e9a-ac4e-f71a56a24617	文化运营	reviewer	2021-04-12 00:00:00	1994-05-20 00:00:00	t	\N	active	2026-12-15 13:53:37.961	2026-12-14 09:18:37.787	2026-12-15 13:53:37.968	\N	sw	scrypt$d961c29dfdd1d64d5210867f91c3f983$c28e03376c97928fb58c38755bc68509005d76eb44e8984dd88fde1600beb01109b525f048ad22fe4b2f752895f41824a9a90c9e0d87add4607fd1230b2334dd
+dc264dee-bdd7-4a72-951c-d38bd10562b5	gu.qinghe	BD0021	顾清和	f7f5c228-b317-4021-b983-d2e94bc405da	品牌经理	employee	2022-02-21 00:00:00	1992-09-08 00:00:00	t	\N	active	2026-12-15 13:53:38.017	2026-12-14 09:18:37.79	2026-12-15 13:53:38.024	\N	gqh	scrypt$8da7a103f0da0a1a8d0bd995576ea401$fb51f9faf267dae17b744b6d96356027a6bed0a3396c609367e5d148ae6efaa2fb73bdc9e290b0d9094c8fe625932360578acb5ad07176f6bb6660180dd30b4e
+a629dcb2-87ba-423b-89b3-998a91a9b240	xu.nian	BD0022	许念	429187a0-05be-496c-b560-e9fec615acb1	前端工程师	employee	2023-07-10 00:00:00	1996-12-03 00:00:00	t	\N	active	2026-12-15 13:53:38.071	2026-12-14 09:18:37.793	2026-12-15 13:53:38.078	\N	xn	scrypt$1921bc49b8a8905d3f8bd01e3da7335d$2d6f26f138cdc145dabe641fefe64f31a974f1279b67d48ab4797a82400f15695c041f2f587936f425a4874043401e702acb73f7634dc4b95be18930821780ab
+e9f29757-2a55-4666-ae25-9c523b173fe7	zhou.jing	BD0023	周景	429187a0-05be-496c-b560-e9fec615acb1	后端工程师	employee	2022-11-01 00:00:00	\N	t	\N	active	2026-12-15 13:53:38.19	2026-12-14 09:18:37.796	2026-12-15 13:53:38.197	\N	zj	scrypt$1d990097df5e343236a6b204974f8721$0360a18743b136b147012cd5177b47208ac7b813a6221358e682939479b8be9ef162d4633ce19a7d1b0dfced37e1512ab122d51de107a0e4b644ce105695028f
+8bcf9494-638e-4a30-a6b5-9746da46f2ac	he.wanqing	BD0024	何晚晴	5f53a61a-71d2-4a22-a390-bc8eb4ecb898	视觉设计师	employee	2023-03-06 00:00:00	1995-01-16 00:00:00	t	\N	active	2026-12-15 13:53:38.247	2026-12-14 09:18:37.799	2026-12-15 13:53:38.254	\N	hwq	scrypt$ff5e0d2bdd4a6b0cc7a3ee6a1607e2ac$e0571c1c736d417033d5c4d8c70f309724adb887672d405a90c675f07057e8f4d8b3c11a428c87ecd59b172a0decb96e700ce9306f6195e573d8ca1cb3a63f7f
+5b97b7aa-cd77-4b72-b11e-71296187b3cf	lin.zhiwei	BD0001	管理员	73062541-5f33-4181-a166-f7c18ae4e0a7	平台管理员	admin	2020-03-02 00:00:00	\N	t	\N	active	2026-12-15 13:53:38.38	2026-12-14 09:18:37.774	2026-12-15 13:53:38.387	\N	admin	scrypt$7486ed1c3cc702fa508b9ddfe8ec90a4$4dd4cd3cd7821a63065ffc4698dc7cb4abd1438af40ae99e87a4c5cce07cee33dcaf9cb25457beedaa1253ec9183438aa3a4c8fcc577d8d74f4fd119abc5bc14
 \.
 
 
 --
--- Data for Name: video_callback_events; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: video_callback_events; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.video_callback_events (id, video_id, event_type, payload, created_at) FROM stdin;
@@ -2445,7 +2767,7 @@ COPY public.video_callback_events (id, video_id, event_type, payload, created_at
 
 
 --
--- Data for Name: video_reservations; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: video_reservations; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.video_reservations (id, video_id, user_id, created_at) FROM stdin;
@@ -2453,7 +2775,7 @@ COPY public.video_reservations (id, video_id, user_id, created_at) FROM stdin;
 
 
 --
--- Data for Name: videos; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: videos; Type: TABLE DATA; Schema: public; Owner: bd
 --
 
 COPY public.videos (id, kind, title, description, host_id, cover_key, stream_url, playback_url, start_at, end_at, duration, viewers, status, playback_status, transcode_status, reservation_count, published_at, archived_at, version, created_at, updated_at, deleted_at) FROM stdin;
@@ -2462,7 +2784,7 @@ COPY public.videos (id, kind, title, description, host_id, cover_key, stream_url
 
 
 --
--- Name: _prisma_migrations _prisma_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: _prisma_migrations _prisma_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public._prisma_migrations
@@ -2470,7 +2792,7 @@ ALTER TABLE ONLY public._prisma_migrations
 
 
 --
--- Name: activities activities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: activities activities_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.activities
@@ -2478,7 +2800,7 @@ ALTER TABLE ONLY public.activities
 
 
 --
--- Name: activity_checkins activity_checkins_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: activity_checkins activity_checkins_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.activity_checkins
@@ -2486,7 +2808,7 @@ ALTER TABLE ONLY public.activity_checkins
 
 
 --
--- Name: activity_signups activity_signups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: activity_signups activity_signups_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.activity_signups
@@ -2494,7 +2816,7 @@ ALTER TABLE ONLY public.activity_signups
 
 
 --
--- Name: admin_setting_approvals admin_setting_approvals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: admin_setting_approvals admin_setting_approvals_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.admin_setting_approvals
@@ -2502,7 +2824,7 @@ ALTER TABLE ONLY public.admin_setting_approvals
 
 
 --
--- Name: admin_setting_versions admin_setting_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: admin_setting_versions admin_setting_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.admin_setting_versions
@@ -2510,7 +2832,7 @@ ALTER TABLE ONLY public.admin_setting_versions
 
 
 --
--- Name: admin_settings admin_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: admin_settings admin_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.admin_settings
@@ -2518,7 +2840,7 @@ ALTER TABLE ONLY public.admin_settings
 
 
 --
--- Name: ai_chunks ai_chunks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ai_chunks ai_chunks_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ai_chunks
@@ -2526,7 +2848,7 @@ ALTER TABLE ONLY public.ai_chunks
 
 
 --
--- Name: ai_citations ai_citations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ai_citations ai_citations_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ai_citations
@@ -2534,7 +2856,7 @@ ALTER TABLE ONLY public.ai_citations
 
 
 --
--- Name: ai_conversations ai_conversations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ai_conversations ai_conversations_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ai_conversations
@@ -2542,7 +2864,7 @@ ALTER TABLE ONLY public.ai_conversations
 
 
 --
--- Name: ai_eval_cases ai_eval_cases_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ai_eval_cases ai_eval_cases_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ai_eval_cases
@@ -2550,7 +2872,7 @@ ALTER TABLE ONLY public.ai_eval_cases
 
 
 --
--- Name: ai_eval_runs ai_eval_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ai_eval_runs ai_eval_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ai_eval_runs
@@ -2558,7 +2880,7 @@ ALTER TABLE ONLY public.ai_eval_runs
 
 
 --
--- Name: ai_feedback ai_feedback_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ai_feedback ai_feedback_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ai_feedback
@@ -2566,7 +2888,7 @@ ALTER TABLE ONLY public.ai_feedback
 
 
 --
--- Name: ai_messages ai_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ai_messages ai_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ai_messages
@@ -2574,7 +2896,7 @@ ALTER TABLE ONLY public.ai_messages
 
 
 --
--- Name: albums albums_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: albums albums_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.albums
@@ -2582,7 +2904,7 @@ ALTER TABLE ONLY public.albums
 
 
 --
--- Name: anniversary_events anniversary_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: anniversary_events anniversary_events_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.anniversary_events
@@ -2590,7 +2912,7 @@ ALTER TABLE ONLY public.anniversary_events
 
 
 --
--- Name: anniversary_wishes anniversary_wishes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: anniversary_wishes anniversary_wishes_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.anniversary_wishes
@@ -2598,7 +2920,7 @@ ALTER TABLE ONLY public.anniversary_wishes
 
 
 --
--- Name: answer_votes answer_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: answer_votes answer_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.answer_votes
@@ -2606,7 +2928,7 @@ ALTER TABLE ONLY public.answer_votes
 
 
 --
--- Name: answers answers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: answers answers_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.answers
@@ -2614,7 +2936,7 @@ ALTER TABLE ONLY public.answers
 
 
 --
--- Name: app_grants app_grants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: app_grants app_grants_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.app_grants
@@ -2622,7 +2944,7 @@ ALTER TABLE ONLY public.app_grants
 
 
 --
--- Name: apps apps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: apps apps_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.apps
@@ -2630,7 +2952,7 @@ ALTER TABLE ONLY public.apps
 
 
 --
--- Name: attachments attachments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: attachments attachments_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.attachments
@@ -2638,7 +2960,7 @@ ALTER TABLE ONLY public.attachments
 
 
 --
--- Name: audit_logs audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: audit_logs audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.audit_logs
@@ -2646,7 +2968,7 @@ ALTER TABLE ONLY public.audit_logs
 
 
 --
--- Name: card_redemptions card_redemptions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: card_redemptions card_redemptions_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.card_redemptions
@@ -2654,7 +2976,7 @@ ALTER TABLE ONLY public.card_redemptions
 
 
 --
--- Name: card_themes card_themes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: card_themes card_themes_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.card_themes
@@ -2662,7 +2984,7 @@ ALTER TABLE ONLY public.card_themes
 
 
 --
--- Name: cards cards_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: cards cards_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.cards
@@ -2670,7 +2992,7 @@ ALTER TABLE ONLY public.cards
 
 
 --
--- Name: care_claims care_claims_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: care_claims care_claims_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.care_claims
@@ -2678,7 +3000,7 @@ ALTER TABLE ONLY public.care_claims
 
 
 --
--- Name: care_packages care_packages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: care_packages care_packages_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.care_packages
@@ -2686,7 +3008,7 @@ ALTER TABLE ONLY public.care_packages
 
 
 --
--- Name: ceo_messages ceo_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ceo_messages ceo_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ceo_messages
@@ -2694,7 +3016,7 @@ ALTER TABLE ONLY public.ceo_messages
 
 
 --
--- Name: ceo_replies ceo_replies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ceo_replies ceo_replies_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.ceo_replies
@@ -2702,7 +3024,7 @@ ALTER TABLE ONLY public.ceo_replies
 
 
 --
--- Name: club_members club_members_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: club_members club_members_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.club_members
@@ -2710,7 +3032,7 @@ ALTER TABLE ONLY public.club_members
 
 
 --
--- Name: clubs clubs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: clubs clubs_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.clubs
@@ -2718,7 +3040,7 @@ ALTER TABLE ONLY public.clubs
 
 
 --
--- Name: coffee_gifts coffee_gifts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: coffee_gifts coffee_gifts_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.coffee_gifts
@@ -2726,7 +3048,7 @@ ALTER TABLE ONLY public.coffee_gifts
 
 
 --
--- Name: comments comments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: comments comments_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.comments
@@ -2734,7 +3056,7 @@ ALTER TABLE ONLY public.comments
 
 
 --
--- Name: content_reviews content_reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: content_reviews content_reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.content_reviews
@@ -2742,7 +3064,7 @@ ALTER TABLE ONLY public.content_reviews
 
 
 --
--- Name: departments departments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: departments departments_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.departments
@@ -2750,7 +3072,7 @@ ALTER TABLE ONLY public.departments
 
 
 --
--- Name: directory_sync_runs directory_sync_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: directory_sync_runs directory_sync_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.directory_sync_runs
@@ -2758,7 +3080,7 @@ ALTER TABLE ONLY public.directory_sync_runs
 
 
 --
--- Name: doc_feedback doc_feedback_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: doc_feedback doc_feedback_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.doc_feedback
@@ -2766,7 +3088,7 @@ ALTER TABLE ONLY public.doc_feedback
 
 
 --
--- Name: doc_versions doc_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: doc_versions doc_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.doc_versions
@@ -2774,7 +3096,7 @@ ALTER TABLE ONLY public.doc_versions
 
 
 --
--- Name: docs docs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: docs docs_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.docs
@@ -2782,7 +3104,7 @@ ALTER TABLE ONLY public.docs
 
 
 --
--- Name: festival_blessings festival_blessings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: festival_blessings festival_blessings_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.festival_blessings
@@ -2790,7 +3112,7 @@ ALTER TABLE ONLY public.festival_blessings
 
 
 --
--- Name: festival_claims festival_claims_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: festival_claims festival_claims_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.festival_claims
@@ -2798,7 +3120,7 @@ ALTER TABLE ONLY public.festival_claims
 
 
 --
--- Name: festivals festivals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: festivals festivals_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.festivals
@@ -2806,7 +3128,7 @@ ALTER TABLE ONLY public.festivals
 
 
 --
--- Name: forum_posts forum_posts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: forum_posts forum_posts_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.forum_posts
@@ -2814,7 +3136,7 @@ ALTER TABLE ONLY public.forum_posts
 
 
 --
--- Name: game_attempts game_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: game_attempts game_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.game_attempts
@@ -2822,7 +3144,7 @@ ALTER TABLE ONLY public.game_attempts
 
 
 --
--- Name: game_questions game_questions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: game_questions game_questions_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.game_questions
@@ -2830,7 +3152,7 @@ ALTER TABLE ONLY public.game_questions
 
 
 --
--- Name: honor_candidates honor_candidates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: honor_candidates honor_candidates_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.honor_candidates
@@ -2838,7 +3160,7 @@ ALTER TABLE ONLY public.honor_candidates
 
 
 --
--- Name: honor_periods honor_periods_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: honor_periods honor_periods_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.honor_periods
@@ -2846,7 +3168,7 @@ ALTER TABLE ONLY public.honor_periods
 
 
 --
--- Name: honor_results honor_results_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: honor_results honor_results_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.honor_results
@@ -2854,7 +3176,7 @@ ALTER TABLE ONLY public.honor_results
 
 
 --
--- Name: honor_votes honor_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: honor_votes honor_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.honor_votes
@@ -2862,7 +3184,7 @@ ALTER TABLE ONLY public.honor_votes
 
 
 --
--- Name: kbar_members kbar_members_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: kbar_members kbar_members_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.kbar_members
@@ -2870,7 +3192,7 @@ ALTER TABLE ONLY public.kbar_members
 
 
 --
--- Name: kbar_posts kbar_posts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: kbar_posts kbar_posts_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.kbar_posts
@@ -2878,7 +3200,7 @@ ALTER TABLE ONLY public.kbar_posts
 
 
 --
--- Name: kbars kbars_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: kbars kbars_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.kbars
@@ -2886,7 +3208,7 @@ ALTER TABLE ONLY public.kbars
 
 
 --
--- Name: media_assets media_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: media_assets media_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.media_assets
@@ -2894,7 +3216,7 @@ ALTER TABLE ONLY public.media_assets
 
 
 --
--- Name: news news_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: news news_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.news
@@ -2902,7 +3224,7 @@ ALTER TABLE ONLY public.news
 
 
 --
--- Name: news_share_links news_share_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: news_share_links news_share_links_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.news_share_links
@@ -2910,7 +3232,7 @@ ALTER TABLE ONLY public.news_share_links
 
 
 --
--- Name: notification_preferences notification_preferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: notification_preferences notification_preferences_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.notification_preferences
@@ -2918,7 +3240,7 @@ ALTER TABLE ONLY public.notification_preferences
 
 
 --
--- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.notifications
@@ -2926,7 +3248,7 @@ ALTER TABLE ONLY public.notifications
 
 
 --
--- Name: outbox outbox_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: outbox outbox_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.outbox
@@ -2934,7 +3256,7 @@ ALTER TABLE ONLY public.outbox
 
 
 --
--- Name: photos photos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: photos photos_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.photos
@@ -2942,7 +3264,7 @@ ALTER TABLE ONLY public.photos
 
 
 --
--- Name: points_adjustments points_adjustments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: points_adjustments points_adjustments_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.points_adjustments
@@ -2950,7 +3272,7 @@ ALTER TABLE ONLY public.points_adjustments
 
 
 --
--- Name: points_daily_counters points_daily_counters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: points_daily_counters points_daily_counters_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.points_daily_counters
@@ -2958,7 +3280,7 @@ ALTER TABLE ONLY public.points_daily_counters
 
 
 --
--- Name: points_ledger points_ledger_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: points_ledger points_ledger_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.points_ledger
@@ -2966,7 +3288,7 @@ ALTER TABLE ONLY public.points_ledger
 
 
 --
--- Name: points_rules points_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: points_rules points_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.points_rules
@@ -2974,7 +3296,7 @@ ALTER TABLE ONLY public.points_rules
 
 
 --
--- Name: poll_options poll_options_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: poll_options poll_options_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.poll_options
@@ -2982,7 +3304,7 @@ ALTER TABLE ONLY public.poll_options
 
 
 --
--- Name: poll_votes poll_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: poll_votes poll_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.poll_votes
@@ -2990,7 +3312,7 @@ ALTER TABLE ONLY public.poll_votes
 
 
 --
--- Name: polls polls_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: polls polls_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.polls
@@ -2998,7 +3320,7 @@ ALTER TABLE ONLY public.polls
 
 
 --
--- Name: questions questions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: questions questions_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.questions
@@ -3006,7 +3328,7 @@ ALTER TABLE ONLY public.questions
 
 
 --
--- Name: reactions reactions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: reactions reactions_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.reactions
@@ -3014,7 +3336,7 @@ ALTER TABLE ONLY public.reactions
 
 
 --
--- Name: resource_requests resource_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: resource_requests resource_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.resource_requests
@@ -3022,7 +3344,7 @@ ALTER TABLE ONLY public.resource_requests
 
 
 --
--- Name: resources resources_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: resources resources_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.resources
@@ -3030,7 +3352,7 @@ ALTER TABLE ONLY public.resources
 
 
 --
--- Name: roles roles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: roles roles_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.roles
@@ -3038,7 +3360,7 @@ ALTER TABLE ONLY public.roles
 
 
 --
--- Name: search_queries search_queries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: search_queries search_queries_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.search_queries
@@ -3046,7 +3368,7 @@ ALTER TABLE ONLY public.search_queries
 
 
 --
--- Name: sessions sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: sessions sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.sessions
@@ -3054,7 +3376,7 @@ ALTER TABLE ONLY public.sessions
 
 
 --
--- Name: user_permissions user_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: user_permissions user_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.user_permissions
@@ -3062,7 +3384,7 @@ ALTER TABLE ONLY public.user_permissions
 
 
 --
--- Name: user_points user_points_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: user_points user_points_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.user_points
@@ -3070,7 +3392,7 @@ ALTER TABLE ONLY public.user_points
 
 
 --
--- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.users
@@ -3078,7 +3400,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: video_callback_events video_callback_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: video_callback_events video_callback_events_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.video_callback_events
@@ -3086,7 +3408,7 @@ ALTER TABLE ONLY public.video_callback_events
 
 
 --
--- Name: video_reservations video_reservations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: video_reservations video_reservations_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.video_reservations
@@ -3094,7 +3416,7 @@ ALTER TABLE ONLY public.video_reservations
 
 
 --
--- Name: videos videos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: videos videos_pkey; Type: CONSTRAINT; Schema: public; Owner: bd
 --
 
 ALTER TABLE ONLY public.videos
@@ -3102,756 +3424,756 @@ ALTER TABLE ONLY public.videos
 
 
 --
--- Name: activities_club_id_start_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: activities_club_id_start_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX activities_club_id_start_at_idx ON public.activities USING btree (club_id, start_at);
 
 
 --
--- Name: activities_status_start_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: activities_status_start_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX activities_status_start_at_idx ON public.activities USING btree (status, start_at);
 
 
 --
--- Name: activity_checkins_activity_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: activity_checkins_activity_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX activity_checkins_activity_id_user_id_key ON public.activity_checkins USING btree (activity_id, user_id);
 
 
 --
--- Name: activity_signups_activity_id_status_signup_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: activity_signups_activity_id_status_signup_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX activity_signups_activity_id_status_signup_at_idx ON public.activity_signups USING btree (activity_id, status, signup_at);
 
 
 --
--- Name: activity_signups_activity_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: activity_signups_activity_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX activity_signups_activity_id_user_id_key ON public.activity_signups USING btree (activity_id, user_id);
 
 
 --
--- Name: admin_setting_versions_key_version_key; Type: INDEX; Schema: public; Owner: -
+-- Name: admin_setting_versions_key_version_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX admin_setting_versions_key_version_key ON public.admin_setting_versions USING btree (key, version);
 
 
 --
--- Name: admin_settings_key_key; Type: INDEX; Schema: public; Owner: -
+-- Name: admin_settings_key_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX admin_settings_key_key ON public.admin_settings USING btree (key);
 
 
 --
--- Name: ai_chunks_source_type_source_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: ai_chunks_source_type_source_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX ai_chunks_source_type_source_id_idx ON public.ai_chunks USING btree (source_type, source_id);
 
 
 --
--- Name: ai_citations_message_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: ai_citations_message_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX ai_citations_message_id_idx ON public.ai_citations USING btree (message_id);
 
 
 --
--- Name: ai_conversations_user_id_updated_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: ai_conversations_user_id_updated_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX ai_conversations_user_id_updated_at_idx ON public.ai_conversations USING btree (user_id, updated_at);
 
 
 --
--- Name: ai_feedback_message_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: ai_feedback_message_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX ai_feedback_message_id_user_id_key ON public.ai_feedback USING btree (message_id, user_id);
 
 
 --
--- Name: ai_messages_conversation_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: ai_messages_conversation_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX ai_messages_conversation_id_created_at_idx ON public.ai_messages USING btree (conversation_id, created_at);
 
 
 --
--- Name: albums_owner_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: albums_owner_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX albums_owner_id_idx ON public.albums USING btree (owner_id);
 
 
 --
--- Name: albums_visibility_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: albums_visibility_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX albums_visibility_created_at_idx ON public.albums USING btree (visibility, created_at);
 
 
 --
--- Name: anniversary_events_date_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: anniversary_events_date_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX anniversary_events_date_idx ON public.anniversary_events USING btree (date);
 
 
 --
--- Name: anniversary_events_user_id_date_key; Type: INDEX; Schema: public; Owner: -
+-- Name: anniversary_events_user_id_date_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX anniversary_events_user_id_date_key ON public.anniversary_events USING btree (user_id, date);
 
 
 --
--- Name: anniversary_wishes_event_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: anniversary_wishes_event_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX anniversary_wishes_event_id_created_at_idx ON public.anniversary_wishes USING btree (event_id, created_at);
 
 
 --
--- Name: answer_votes_answer_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: answer_votes_answer_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX answer_votes_answer_id_user_id_key ON public.answer_votes USING btree (answer_id, user_id);
 
 
 --
--- Name: answers_author_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: answers_author_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX answers_author_id_idx ON public.answers USING btree (author_id);
 
 
 --
--- Name: answers_question_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: answers_question_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX answers_question_id_created_at_idx ON public.answers USING btree (question_id, created_at);
 
 
 --
--- Name: app_grants_app_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: app_grants_app_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX app_grants_app_id_idx ON public.app_grants USING btree (app_id);
 
 
 --
--- Name: attachments_owner_type_owner_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: attachments_owner_type_owner_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX attachments_owner_type_owner_id_idx ON public.attachments USING btree (owner_type, owner_id);
 
 
 --
--- Name: audit_logs_actor_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: audit_logs_actor_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX audit_logs_actor_id_created_at_idx ON public.audit_logs USING btree (actor_id, created_at);
 
 
 --
--- Name: audit_logs_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: audit_logs_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX audit_logs_created_at_idx ON public.audit_logs USING btree (created_at);
 
 
 --
--- Name: audit_logs_target_type_target_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: audit_logs_target_type_target_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX audit_logs_target_type_target_id_idx ON public.audit_logs USING btree (target_type, target_id);
 
 
 --
--- Name: card_redemptions_card_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: card_redemptions_card_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX card_redemptions_card_id_key ON public.card_redemptions USING btree (card_id);
 
 
 --
--- Name: card_themes_code_key; Type: INDEX; Schema: public; Owner: -
+-- Name: card_themes_code_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX card_themes_code_key ON public.card_themes USING btree (code);
 
 
 --
--- Name: cards_code_key; Type: INDEX; Schema: public; Owner: -
+-- Name: cards_code_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX cards_code_key ON public.cards USING btree (code);
 
 
 --
--- Name: cards_from_user_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: cards_from_user_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX cards_from_user_id_created_at_idx ON public.cards USING btree (from_user_id, created_at);
 
 
 --
--- Name: cards_status_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: cards_status_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX cards_status_idx ON public.cards USING btree (status);
 
 
 --
--- Name: cards_to_user_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: cards_to_user_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX cards_to_user_id_created_at_idx ON public.cards USING btree (to_user_id, created_at);
 
 
 --
--- Name: care_claims_user_id_package_id_date_key; Type: INDEX; Schema: public; Owner: -
+-- Name: care_claims_user_id_package_id_date_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX care_claims_user_id_package_id_date_key ON public.care_claims USING btree (user_id, package_id, date);
 
 
 --
--- Name: ceo_messages_status_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: ceo_messages_status_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX ceo_messages_status_created_at_idx ON public.ceo_messages USING btree (status, created_at);
 
 
 --
--- Name: ceo_replies_message_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: ceo_replies_message_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX ceo_replies_message_id_key ON public.ceo_replies USING btree (message_id);
 
 
 --
--- Name: club_members_club_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: club_members_club_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX club_members_club_id_user_id_key ON public.club_members USING btree (club_id, user_id);
 
 
 --
--- Name: club_members_user_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: club_members_user_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX club_members_user_id_idx ON public.club_members USING btree (user_id);
 
 
 --
--- Name: coffee_gifts_event_id_from_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: coffee_gifts_event_id_from_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX coffee_gifts_event_id_from_user_id_key ON public.coffee_gifts USING btree (event_id, from_user_id);
 
 
 --
--- Name: comments_post_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: comments_post_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX comments_post_id_created_at_idx ON public.comments USING btree (post_id, created_at);
 
 
 --
--- Name: content_reviews_status_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: content_reviews_status_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX content_reviews_status_created_at_idx ON public.content_reviews USING btree (status, created_at);
 
 
 --
--- Name: content_reviews_target_type_target_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: content_reviews_target_type_target_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX content_reviews_target_type_target_id_key ON public.content_reviews USING btree (target_type, target_id);
 
 
 --
--- Name: departments_parentId_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: departments_parentId_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX "departments_parentId_idx" ON public.departments USING btree ("parentId");
 
 
 --
--- Name: departments_wecomDeptId_key; Type: INDEX; Schema: public; Owner: -
+-- Name: departments_wecomDeptId_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX "departments_wecomDeptId_key" ON public.departments USING btree ("wecomDeptId");
 
 
 --
--- Name: doc_feedback_doc_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: doc_feedback_doc_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX doc_feedback_doc_id_user_id_key ON public.doc_feedback USING btree (doc_id, user_id);
 
 
 --
--- Name: doc_versions_doc_id_version_key; Type: INDEX; Schema: public; Owner: -
+-- Name: doc_versions_doc_id_version_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX doc_versions_doc_id_version_key ON public.doc_versions USING btree (doc_id, version);
 
 
 --
--- Name: docs_category_status_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: docs_category_status_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX docs_category_status_idx ON public.docs USING btree (category, status);
 
 
 --
--- Name: docs_visibility_updated_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: docs_visibility_updated_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX docs_visibility_updated_at_idx ON public.docs USING btree (visibility, updated_at);
 
 
 --
--- Name: festival_blessings_festival_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: festival_blessings_festival_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX festival_blessings_festival_id_created_at_idx ON public.festival_blessings USING btree (festival_id, created_at);
 
 
 --
--- Name: festival_blessings_user_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: festival_blessings_user_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX festival_blessings_user_id_idx ON public.festival_blessings USING btree (user_id);
 
 
 --
--- Name: festival_claims_festival_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: festival_claims_festival_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX festival_claims_festival_id_user_id_key ON public.festival_claims USING btree (festival_id, user_id);
 
 
 --
--- Name: festivals_status_date_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: festivals_status_date_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX festivals_status_date_idx ON public.festivals USING btree (status, date);
 
 
 --
--- Name: forum_posts_author_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: forum_posts_author_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX forum_posts_author_id_idx ON public.forum_posts USING btree (author_id);
 
 
 --
--- Name: forum_posts_board_published_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: forum_posts_board_published_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX forum_posts_board_published_at_idx ON public.forum_posts USING btree (board, published_at);
 
 
 --
--- Name: forum_posts_status_published_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: forum_posts_status_published_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX forum_posts_status_published_at_idx ON public.forum_posts USING btree (status, published_at);
 
 
 --
--- Name: game_attempts_user_id_submitted_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: game_attempts_user_id_submitted_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX game_attempts_user_id_submitted_at_idx ON public.game_attempts USING btree (user_id, submitted_at);
 
 
 --
--- Name: honor_candidates_period_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: honor_candidates_period_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX honor_candidates_period_id_user_id_key ON public.honor_candidates USING btree (period_id, user_id);
 
 
 --
--- Name: honor_periods_code_key; Type: INDEX; Schema: public; Owner: -
+-- Name: honor_periods_code_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX honor_periods_code_key ON public.honor_periods USING btree (code);
 
 
 --
--- Name: honor_results_period_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: honor_results_period_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX honor_results_period_id_idx ON public.honor_results USING btree (period_id);
 
 
 --
--- Name: honor_votes_period_id_candidate_user_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: honor_votes_period_id_candidate_user_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX honor_votes_period_id_candidate_user_id_idx ON public.honor_votes USING btree (period_id, candidate_user_id);
 
 
 --
--- Name: honor_votes_period_id_voter_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: honor_votes_period_id_voter_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX honor_votes_period_id_voter_id_key ON public.honor_votes USING btree (period_id, voter_id);
 
 
 --
--- Name: kbar_members_kbar_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: kbar_members_kbar_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX kbar_members_kbar_id_user_id_key ON public.kbar_members USING btree (kbar_id, user_id);
 
 
 --
--- Name: kbar_members_user_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: kbar_members_user_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX kbar_members_user_id_idx ON public.kbar_members USING btree (user_id);
 
 
 --
--- Name: kbar_posts_kbar_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: kbar_posts_kbar_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX kbar_posts_kbar_id_created_at_idx ON public.kbar_posts USING btree (kbar_id, created_at);
 
 
 --
--- Name: media_assets_key_key; Type: INDEX; Schema: public; Owner: -
+-- Name: media_assets_key_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX media_assets_key_key ON public.media_assets USING btree (key);
 
 
 --
--- Name: media_assets_owner_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: media_assets_owner_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX media_assets_owner_id_idx ON public.media_assets USING btree (owner_id);
 
 
 --
--- Name: news_category_published_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: news_category_published_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX news_category_published_at_idx ON public.news USING btree (category, published_at);
 
 
 --
--- Name: news_pinned_published_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: news_pinned_published_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX news_pinned_published_at_idx ON public.news USING btree (pinned, published_at);
 
 
 --
--- Name: news_share_links_news_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: news_share_links_news_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX news_share_links_news_id_idx ON public.news_share_links USING btree (news_id);
 
 
 --
--- Name: news_share_links_token_key; Type: INDEX; Schema: public; Owner: -
+-- Name: news_share_links_token_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX news_share_links_token_key ON public.news_share_links USING btree (token);
 
 
 --
--- Name: news_status_published_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: news_status_published_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX news_status_published_at_idx ON public.news USING btree (status, published_at);
 
 
 --
--- Name: notification_preferences_user_id_type_key; Type: INDEX; Schema: public; Owner: -
+-- Name: notification_preferences_user_id_type_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX notification_preferences_user_id_type_key ON public.notification_preferences USING btree (user_id, type);
 
 
 --
--- Name: notifications_dedupe_key_key; Type: INDEX; Schema: public; Owner: -
+-- Name: notifications_dedupe_key_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX notifications_dedupe_key_key ON public.notifications USING btree (dedupe_key);
 
 
 --
--- Name: notifications_user_id_read_at_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: notifications_user_id_read_at_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX notifications_user_id_read_at_created_at_idx ON public.notifications USING btree (user_id, read_at, created_at);
 
 
 --
--- Name: outbox_status_next_retry_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: outbox_status_next_retry_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX outbox_status_next_retry_at_idx ON public.outbox USING btree (status, next_retry_at);
 
 
 --
--- Name: photos_album_id_sort_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: photos_album_id_sort_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX photos_album_id_sort_idx ON public.photos USING btree (album_id, sort);
 
 
 --
--- Name: points_adjustments_status_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: points_adjustments_status_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX points_adjustments_status_created_at_idx ON public.points_adjustments USING btree (status, created_at);
 
 
 --
--- Name: points_daily_counters_user_id_date_event_type_key; Type: INDEX; Schema: public; Owner: -
+-- Name: points_daily_counters_user_id_date_event_type_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX points_daily_counters_user_id_date_event_type_key ON public.points_daily_counters USING btree (user_id, date, event_type);
 
 
 --
--- Name: points_ledger_event_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: points_ledger_event_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX points_ledger_event_id_key ON public.points_ledger USING btree (event_id);
 
 
 --
--- Name: points_ledger_event_type_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: points_ledger_event_type_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX points_ledger_event_type_created_at_idx ON public.points_ledger USING btree (event_type, created_at);
 
 
 --
--- Name: points_ledger_user_id_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: points_ledger_user_id_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX points_ledger_user_id_created_at_idx ON public.points_ledger USING btree (user_id, created_at);
 
 
 --
--- Name: points_rules_event_type_key; Type: INDEX; Schema: public; Owner: -
+-- Name: points_rules_event_type_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX points_rules_event_type_key ON public.points_rules USING btree (event_type);
 
 
 --
--- Name: poll_options_poll_id_sort_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: poll_options_poll_id_sort_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX poll_options_poll_id_sort_idx ON public.poll_options USING btree (poll_id, sort);
 
 
 --
--- Name: poll_votes_poll_id_user_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: poll_votes_poll_id_user_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX poll_votes_poll_id_user_id_idx ON public.poll_votes USING btree (poll_id, user_id);
 
 
 --
--- Name: poll_votes_poll_id_user_id_option_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: poll_votes_poll_id_user_id_option_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX poll_votes_poll_id_user_id_option_id_key ON public.poll_votes USING btree (poll_id, user_id, option_id);
 
 
 --
--- Name: polls_status_end_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: polls_status_end_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX polls_status_end_at_idx ON public.polls USING btree (status, end_at);
 
 
 --
--- Name: questions_solved_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: questions_solved_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX questions_solved_created_at_idx ON public.questions USING btree (solved, created_at);
 
 
 --
--- Name: questions_status_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: questions_status_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX questions_status_created_at_idx ON public.questions USING btree (status, created_at);
 
 
 --
--- Name: reactions_target_type_target_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: reactions_target_type_target_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX reactions_target_type_target_id_idx ON public.reactions USING btree (target_type, target_id);
 
 
 --
--- Name: reactions_target_type_target_id_user_id_kind_key; Type: INDEX; Schema: public; Owner: -
+-- Name: reactions_target_type_target_id_user_id_kind_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX reactions_target_type_target_id_user_id_kind_key ON public.reactions USING btree (target_type, target_id, user_id, kind);
 
 
 --
--- Name: resource_requests_requester_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: resource_requests_requester_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX resource_requests_requester_id_idx ON public.resource_requests USING btree (requester_id);
 
 
 --
--- Name: resource_requests_resource_id_requester_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: resource_requests_resource_id_requester_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX resource_requests_resource_id_requester_id_key ON public.resource_requests USING btree (resource_id, requester_id);
 
 
 --
--- Name: resources_kind_status_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: resources_kind_status_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX resources_kind_status_created_at_idx ON public.resources USING btree (kind, status, created_at);
 
 
 --
--- Name: resources_owner_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: resources_owner_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX resources_owner_id_idx ON public.resources USING btree (owner_id);
 
 
 --
--- Name: roles_code_key; Type: INDEX; Schema: public; Owner: -
+-- Name: roles_code_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX roles_code_key ON public.roles USING btree (code);
 
 
 --
--- Name: search_queries_created_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: search_queries_created_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX search_queries_created_at_idx ON public.search_queries USING btree (created_at);
 
 
 --
--- Name: sessions_family_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: sessions_family_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX sessions_family_id_idx ON public.sessions USING btree (family_id);
 
 
 --
--- Name: sessions_user_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: sessions_user_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id);
 
 
 --
--- Name: user_permissions_permission_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: user_permissions_permission_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX user_permissions_permission_idx ON public.user_permissions USING btree (permission);
 
 
 --
--- Name: user_permissions_user_id_permission_key; Type: INDEX; Schema: public; Owner: -
+-- Name: user_permissions_user_id_permission_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX user_permissions_user_id_permission_key ON public.user_permissions USING btree (user_id, permission);
 
 
 --
--- Name: user_points_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: user_points_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX user_points_user_id_key ON public.user_points USING btree (user_id);
 
 
 --
--- Name: users_dept_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: users_dept_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX users_dept_id_idx ON public.users USING btree (dept_id);
 
 
 --
--- Name: users_status_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: users_status_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX users_status_idx ON public.users USING btree (status);
 
 
 --
--- Name: users_username_key; Type: INDEX; Schema: public; Owner: -
+-- Name: users_username_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX users_username_key ON public.users USING btree (username);
 
 
 --
--- Name: users_wecom_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: users_wecom_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX users_wecom_user_id_key ON public.users USING btree (wecom_user_id);
 
 
 --
--- Name: video_callback_events_video_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: video_callback_events_video_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX video_callback_events_video_id_idx ON public.video_callback_events USING btree (video_id);
 
 
 --
--- Name: video_reservations_user_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: video_reservations_user_id_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX video_reservations_user_id_idx ON public.video_reservations USING btree (user_id);
 
 
 --
--- Name: video_reservations_video_id_user_id_key; Type: INDEX; Schema: public; Owner: -
+-- Name: video_reservations_video_id_user_id_key; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE UNIQUE INDEX video_reservations_video_id_user_id_key ON public.video_reservations USING btree (video_id, user_id);
 
 
 --
--- Name: videos_kind_start_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: videos_kind_start_at_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX videos_kind_start_at_idx ON public.videos USING btree (kind, start_at);
 
 
 --
--- Name: videos_status_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: videos_status_idx; Type: INDEX; Schema: public; Owner: bd
 --
 
 CREATE INDEX videos_status_idx ON public.videos USING btree (status);

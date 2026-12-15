@@ -19,9 +19,9 @@ const TODAY_ROUTES: Record<string, string> = {
   care: '/care',
   honor: '/honor',
   festival: '/festival',
-  'my-birthday': '/festival',
+  'my-birthday': '/care',
   'my-anniversary': '/care',
-  'team-birthday': '/festival',
+  'team-birthday': '/care',
 };
 
 export function quickRoute(key: string): string {
@@ -32,9 +32,9 @@ export function todayRoute(key: string): string {
   return TODAY_ROUTES[key] ?? '/home';
 }
 
-/** Hero CTA：M1 配置可能存枚举 key 或站内路径。 */
+/** Hero CTA：M1 配置可能存枚举 key 或站内路径；缺失/未知兜底「走进社区」/forum。 */
 export function ctaRoute(target?: string | null): string {
-  if (!target) return '/game';
+  if (!target) return '/forum';
   if (target.startsWith('/')) return target;
   const map: Record<string, string> = {
     game: '/game',
@@ -43,5 +43,5 @@ export function ctaRoute(target?: string | null): string {
     polls: '/polls',
     clubs: '/clubs',
   };
-  return map[target] ?? '/game';
+  return map[target] ?? '/forum';
 }

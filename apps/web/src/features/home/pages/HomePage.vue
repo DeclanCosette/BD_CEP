@@ -39,6 +39,12 @@ watch(isError, (bad) => {
 function reload() {
   void refetch();
 }
+
+function activityDate(value: string): { day: string; month: string } {
+  const [year, month, day] = value.slice(0, 10).split('-');
+  if (!year || !month || !day) return { day: '--', month: '--' };
+  return { day: `${Number(day)}`, month: `${Number(month)} 月` };
+}
 </script>
 
 <template>
@@ -112,6 +118,32 @@ function reload() {
           </div>
           <FeedList :items="summary.feed" :server-time="summary.serverTime" />
 
+          <template v-if="summary.sidebar.activities.length">
+            <div class="sec">
+              <h2>近期活动</h2>
+              <router-link class="more" to="/clubs">全部 <BaseIcon name="chevronRight" :size="14" /></router-link>
+            </div>
+            <div class="act-list">
+              <router-link
+                v-for="act in summary.sidebar.activities.slice(0, 3)"
+                :key="act.id"
+                class="act-card"
+                :to="`/clubs/${act.clubId}`"
+              >
+                <span class="act-date">
+                  <b>{{ activityDate(act.date).day }}</b>
+                  <i>{{ activityDate(act.date).month }}</i>
+                </span>
+                <span class="act-body">
+                  <b class="act-title">{{ act.title }}</b>
+                  <i class="act-meta">
+                    {{ act.clubName }}<template v-if="act.place"> · {{ act.place }}</template>
+                  </i>
+                </span>
+              </router-link>
+            </div>
+          </template>
+
           <template v-if="summary.albums.length">
             <div class="sec">
               <h2>最近的现场</h2>
@@ -135,7 +167,7 @@ function reload() {
           </template>
         </div>
 
-        <HomeSidebar :albums="summary.albums" :sidebar="summary.sidebar" />
+        <HomeSidebar :sidebar="summary.sidebar" />
       </div>
 
       <p v-if="degraded.length" class="home-degraded">
@@ -151,7 +183,7 @@ function reload() {
   align-items: center;
   gap: 8px;
   background: var(--accent-soft);
-  border: 1px solid #f0d8c6;
+  border: 1px solid var(--paper-hero-line);
   border-radius: 12px;
   padding: 9px 14px;
   margin-bottom: 12px;
@@ -217,6 +249,85 @@ function reload() {
   gap: 14px;
 }
 
+.act-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.act-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--sh-1);
+  transition: transform 0.18s, box-shadow 0.18s;
+}
+
+.act-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-2);
+}
+
+.act-date {
+  width: 44px;
+  height: 46px;
+  border-radius: 10px;
+  background: var(--sand);
+  color: var(--accent-d);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  line-height: 1.1;
+}
+
+.act-date b {
+  font-family: var(--font);
+  font-size: 17px;
+}
+
+.act-date i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.act-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.act-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.act-meta {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.act-card:hover .act-title {
+  color: var(--accent-d);
+}
+
 .album-mini {
   overflow: hidden;
   transition: transform 0.18s, box-shadow 0.18s;
@@ -256,7 +367,7 @@ function reload() {
 .album-mini-m {
   display: block;
   padding: 2px 12px 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -314,7 +425,8 @@ function reload() {
 }
 
 @media (max-width: 980px) {
-  .album-grid {
+  .album-grid,
+  .act-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -330,7 +442,8 @@ function reload() {
     flex-direction: column;
   }
 
-  .album-grid {
+  .album-grid,
+  .act-list {
     grid-template-columns: minmax(0, 1fr);
   }
 

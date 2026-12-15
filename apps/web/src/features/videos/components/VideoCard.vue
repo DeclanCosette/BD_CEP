@@ -137,7 +137,7 @@ const statusText = computed(() => {
   bottom: 10px;
   padding: 2px 7px;
   border-radius: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #fff;
   background: rgba(35, 28, 22, 0.6);
   letter-spacing: 0.02em;
@@ -184,7 +184,7 @@ const statusText = computed(() => {
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

@@ -94,7 +94,7 @@ function pickReason(item: AiFeedbackReason) {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .ai-feedback__label {
@@ -135,7 +135,7 @@ function pickReason(item: AiFeedbackReason) {
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 

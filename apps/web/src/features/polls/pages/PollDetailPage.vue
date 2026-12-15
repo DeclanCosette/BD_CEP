@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
   height: 21px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .poll-pill.is-open {
@@ -545,7 +545,7 @@ onBeforeUnmount(() => {
 }
 
 .poll-tag {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -653,7 +653,7 @@ onBeforeUnmount(() => {
 
 .poll-option__pct {
   flex: 0 0 auto;
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 13px;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -677,7 +677,7 @@ onBeforeUnmount(() => {
 
 .poll-option__count {
   flex: 0 0 auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -702,12 +702,12 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 .poll-footer strong {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 14px;
   color: var(--ink-2);
 }
@@ -716,13 +716,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--ink-3);
 }
 
 .poll-author-note {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

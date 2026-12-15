@@ -694,7 +694,7 @@ onBeforeUnmount(abortStream);
 }
 
 .ai-head__sub {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

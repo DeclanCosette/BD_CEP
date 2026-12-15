@@ -48,6 +48,23 @@ export class CareController {
     return this.care.createWish(id, dto, user, meta);
   }
 
+  @Get('birthday-wishes/:userId')
+  @Permissions('care.read')
+  birthdayWishes(@Param('userId') userId: string, @CurrentUser() user: JwtPayload) {
+    return this.care.birthdayWishes(userId, user);
+  }
+
+  @Post('birthday-wishes/:userId')
+  @Permissions('care.wish.create')
+  createBirthdayWish(
+    @Param('userId') userId: string,
+    @Body() dto: CreateWishDto,
+    @CurrentUser() user: JwtPayload,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.care.createBirthdayWish(userId, dto, user, meta);
+  }
+
   @Delete('wishes/:id')
   @HttpCode(204)
   @Permissions('care.wish.create')

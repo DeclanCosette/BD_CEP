@@ -99,13 +99,13 @@ const stats = computed(() => [
 }
 
 .hero-eyebrow {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: #9a7b60;
 }
 
 .hero h1 {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 33px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -145,7 +145,7 @@ const stats = computed(() => [
 }
 
 .hero-stat b {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 26px;
   font-weight: 600;
   color: var(--accent-d);

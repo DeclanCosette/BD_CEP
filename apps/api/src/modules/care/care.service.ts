@@ -123,6 +123,24 @@ function timeOnDay(dateStr: string, hhmm: string): Date {
   return new Date(`${dateStr}T${hhmm}:00+08:00`);
 }
 
+function birthdayEventId(userId: string, now = new Date()): string {
+  const p = shanghaiParts(now);
+  return `birthday:${userId}:${p.year}-${pad(p.month)}`;
+}
+
+function validateWishText(raw: string): string {
+  const text = raw.trim();
+  if (!text) throw new DomainError('VALIDATION_FAILED', '祝福内容不能为空', undefined, 422);
+  if (/https?:\/\//i.test(text) || /\b1[3-9]\d{9}\b/.test(text)) {
+    throw new DomainError('VALIDATION_FAILED', '祝福内容不能包含链接或联系方式', undefined, 422);
+  }
+  const lines = text.split(/\n+/).filter((line) => line.trim().length > 0);
+  if (lines.length > 3) {
+    throw new DomainError('VALIDATION_FAILED', '祝福最多 3 段', undefined, 422);
+  }
+  return text;
+}
+
 @Injectable()
 export class CareService {
   constructor(
@@ -264,45 +282,8 @@ export class CareService {
       throw new DomainError('CARE_WISH_WALL_READONLY', '祝福墙暂时只读', undefined, 403);
     }
 
-    const text = dto.text.trim();
-    if (!text) throw new DomainError('VALIDATION_FAILED', '祝福内容不能为空', undefined, 422);
-    if (/https?:\/\//i.test(text) || /\b1[3-9]\d{9}\b/.test(text)) {
-      throw new DomainError('VALIDATION_FAILED', '祝福内容不能包含链接或联系方式', undefined, 422);
-    }
-    const lines = text.split(/\n+/).filter((line) => line.trim().length > 0);
-    if (lines.length > 3) {
-      throw new DomainError('VALIDATION_FAILED', '祝福最多 3 段', undefined, 422);
-    }
-
-    const { start } = shanghaiDayRange(todayStr());
-    const [mineToday, allToday, duplicate] = await Promise.all([
-      this.prisma.anniversaryWish.count({
-        where: { eventId: event.id, userId: user.sub, createdAt: { gte: start }, deletedAt: null },
-      }),
-      this.prisma.anniversaryWish.count({
-        where: { userId: user.sub, createdAt: { gte: start }, deletedAt: null },
-      }),
-      this.prisma.anniversaryWish.findFirst({
-        where: {
-          eventId: event.id,
-          userId: user.sub,
-          text,
-          deletedAt: null,
-          createdAt: { gte: new Date(Date.now() - 10_000) },
-        },
-      }),
-    ]);
-    if (duplicate) {
-      throw new DomainError(
-        'CARE_WISH_DUPLICATE',
-        '请勿重复发送相同祝福',
-        { wishId: duplicate.id },
-        409,
-      );
-    }
-    if (mineToday >= 3 || allToday >= 20) {
-      throw new DomainError('CARE_WISH_LIMIT_EXCEEDED', '今日祝福次数已达上限', undefined, 429);
-    }
+    const text = validateWishText(dto.text);
+    await this.assertWishAllowed(event.id, user.sub, text);
 
     const wish = await this.prisma.anniversaryWish.create({
       data: { eventId: event.id, userId: user.sub, text },
@@ -317,6 +298,82 @@ export class CareService {
       ...meta,
     });
     await this.outbox.publish('care.wish.created', { wishId: wish.id, eventId: event.id, authorId: user.sub }, user.sub);
+
+    return this.toWish(wish, user);
+  }
+
+  // ---------------------------------------------------------- birthday wishes
+
+  async birthdayWishes(userId: string, user: JwtPayload) {
+    const eventId = birthdayEventId(userId);
+    const config = await this.loadConfig();
+    const rows = await this.prisma.anniversaryWish.findMany({
+      where: { eventId, deletedAt: null },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const summaries = await this.directory.usersByIds(rows.map((row) => row.userId));
+    const canModerate = this.can(user, 'care.manage') && this.isAdmin(user);
+    const items = rows.map((wish) => ({
+      id: wish.id,
+      eventId: wish.eventId,
+      author: {
+        id: wish.userId,
+        displayName: summaries.get(wish.userId)?.name ?? '同事',
+        avatarUrl: null,
+      },
+      text: wish.text,
+      createdAt: wish.createdAt.toISOString(),
+      canDelete: wish.userId === user.sub || canModerate,
+    }));
+    return {
+      items,
+      total: items.length,
+      readOnly: config.wishWallReadOnly,
+      canCreate: !config.wishWallReadOnly && this.can(user, 'care.wish.create'),
+    };
+  }
+
+  async createBirthdayWish(userId: string, dto: CreateWishDto, user: JwtPayload, meta: RequestMeta) {
+    const config = await this.loadConfig();
+    if (config.wishWallReadOnly) {
+      throw new DomainError('CARE_WISH_WALL_READONLY', '祝福墙暂时只读', undefined, 403);
+    }
+
+    const now = new Date();
+    const target = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!target || target.deletedAt) {
+      throw new DomainError('NOT_FOUND', '寿星不存在', undefined, 404);
+    }
+    if (target.status !== 'active') {
+      throw new DomainError('VALIDATION_FAILED', '该同事当前不在职，无法送出生日祝福', undefined, 422);
+    }
+    const p = shanghaiParts(now);
+    const birthday = target.birthday ? shanghaiParts(target.birthday) : null;
+    if (!target.birthdayVisible || !birthday || birthday.month !== p.month) {
+      throw new DomainError('VALIDATION_FAILED', '本月不是 TA 的生日，无法送出生日祝福', undefined, 422);
+    }
+
+    const text = validateWishText(dto.text);
+    const eventId = birthdayEventId(userId, now);
+    await this.assertWishAllowed(eventId, user.sub, text);
+
+    const wish = await this.prisma.anniversaryWish.create({
+      data: { eventId, userId: user.sub, text },
+    });
+
+    await this.audit.record({
+      actorId: user.sub,
+      action: 'care.birthday_wish.created',
+      targetType: 'anniversary_wish',
+      targetId: wish.id,
+      after: { eventId, targetUserId: userId, authorId: user.sub, length: text.length },
+      ...meta,
+    });
+    await this.outbox.publish(
+      'care.birthday_wish.created',
+      { wishId: wish.id, eventId, targetUserId: userId, authorId: user.sub },
+      user.sub,
+    );
 
     return this.toWish(wish, user);
   }
@@ -1249,18 +1306,51 @@ export class CareService {
     return process.env.CARE_REQUIRE_ATTENDANCE !== 'true';
   }
 
+  private async assertWishAllowed(eventId: string, userId: string, text: string): Promise<void> {
+    const { start } = shanghaiDayRange(todayStr());
+    const [mineToday, allToday, duplicate] = await Promise.all([
+      this.prisma.anniversaryWish.count({
+        where: { eventId, userId, createdAt: { gte: start }, deletedAt: null },
+      }),
+      this.prisma.anniversaryWish.count({
+        where: { userId, createdAt: { gte: start }, deletedAt: null },
+      }),
+      this.prisma.anniversaryWish.findFirst({
+        where: {
+          eventId,
+          userId,
+          text,
+          deletedAt: null,
+          createdAt: { gte: new Date(Date.now() - 10_000) },
+        },
+      }),
+    ]);
+    if (duplicate) {
+      throw new DomainError(
+        'CARE_WISH_DUPLICATE',
+        '请勿重复发送相同祝福',
+        { wishId: duplicate.id },
+        409,
+      );
+    }
+    if (mineToday >= 3 || allToday >= 20) {
+      throw new DomainError('CARE_WISH_LIMIT_EXCEEDED', '今日祝福次数已达上限', undefined, 429);
+    }
+  }
+
   private async toWish(
     wish: { id: string; eventId: string; userId: string; text: string; createdAt: Date },
     user: JwtPayload,
   ) {
-    const author = await this.directory.userSummary(user.sub);
+    const author = await this.directory.userSummary(wish.userId);
+    const canModerate = this.can(user, 'care.manage') && this.isAdmin(user);
     return {
       id: wish.id,
       eventId: wish.eventId,
-      author: { id: wish.userId, displayName: author?.name ?? '我', avatarUrl: null },
+      author: { id: wish.userId, displayName: author?.name ?? '同事', avatarUrl: null },
       text: wish.text,
       createdAt: wish.createdAt.toISOString(),
-      canDelete: true,
+      canDelete: wish.userId === user.sub || canModerate,
     };
   }
 

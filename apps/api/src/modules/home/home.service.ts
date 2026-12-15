@@ -19,6 +19,16 @@ const CATEGORY_LABEL: Record<string, string> = {
   culture: '文化故事',
   industry: '行业动态',
 };
+const SHANGHAI_OFFSET = 8 * 60 * 60 * 1000;
+
+function shanghaiParts(date: Date) {
+  const d = new Date(date.getTime() + SHANGHAI_OFFSET);
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+  };
+}
 
 @Injectable()
 export class HomeService {
@@ -83,11 +93,22 @@ export class HomeService {
     const row = await this.prisma.adminSetting.findUnique({ where: { key: 'home.config' } });
     const raw = (row?.value ?? {}) as Record<string, unknown>;
     const sections = (raw.sections ?? {}) as HomeConfig['sections'];
+    const hero = (raw.hero ?? {}) as Record<string, unknown>;
 
     return {
       notice: typeof raw.notice === 'string' ? raw.notice : undefined,
-      ctaText: typeof raw.ctaText === 'string' ? raw.ctaText : undefined,
-      ctaTarget: typeof raw.ctaTarget === 'string' ? raw.ctaTarget : undefined,
+      ctaText:
+        typeof raw.ctaText === 'string'
+          ? raw.ctaText
+          : typeof hero.ctaLabel === 'string'
+            ? hero.ctaLabel
+            : undefined,
+      ctaTarget:
+        typeof raw.ctaTarget === 'string'
+          ? raw.ctaTarget
+          : typeof hero.ctaTo === 'string'
+            ? hero.ctaTo
+            : undefined,
       askPlaceholder: typeof raw.askPlaceholder === 'string' ? raw.askPlaceholder : undefined,
       todayKeys: Array.isArray(raw.todayKeys) ? (raw.todayKeys as string[]) : undefined,
       quickKeys: Array.isArray(raw.quickKeys) ? (raw.quickKeys as string[]) : undefined,
@@ -104,7 +125,7 @@ export class HomeService {
   private defaultConfig(): HomeConfig {
     return {
       ctaText: '走进社区',
-      ctaTarget: '/news',
+      ctaTarget: '/forum',
       askPlaceholder: '问问社区里的任何事',
       version: 1,
     };
@@ -165,22 +186,27 @@ export class HomeService {
   private async buildToday(userId: string, now: Date): Promise<HomeTodayItem[]> {
     const items: HomeTodayItem[] = [];
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    const month = now.getMonth() + 1;
-    const day = now.getDate();
+    const nowParts = shanghaiParts(now);
+    const month = nowParts.month;
+    const day = nowParts.day;
 
-    if (user?.birthday && user.birthday.getMonth() + 1 === month && user.birthday.getDate() === day) {
-      items.push({
-        key: 'my-birthday',
-        icon: 'gift',
-        title: '今天是你的生日',
-        desc: '桃花岛祝你生日快乐，愿所愿皆成真。',
-        coffeeCount: null,
-      });
+    if (user?.birthday) {
+      const b = shanghaiParts(user.birthday);
+      if (b.month === month && b.day === day) {
+        items.push({
+          key: 'my-birthday',
+          icon: 'gift',
+          title: '今天是你的生日',
+          desc: '桃花岛祝你生日快乐，愿所愿皆成真。',
+          coffeeCount: null,
+        });
+      }
     }
 
     if (user?.hireDate) {
-      const years = now.getFullYear() - user.hireDate.getFullYear();
-      if (years > 0 && user.hireDate.getMonth() + 1 === month && user.hireDate.getDate() === day) {
+      const h = shanghaiParts(user.hireDate);
+      const years = nowParts.year - h.year;
+      if (years > 0 && h.month === month && h.day === day) {
         items.push({
           key: 'my-anniversary',
           icon: 'honor',
@@ -195,9 +221,11 @@ export class HomeService {
       where: { deletedAt: null, status: 'active', birthdayVisible: true, birthday: { not: null } },
       take: 200,
     });
-    const todayBirthdays = birthdays.filter(
-      (u) => u.birthday && u.birthday.getMonth() + 1 === month && u.birthday.getDate() === day && u.id !== userId,
-    );
+    const todayBirthdays = birthdays.filter((u) => {
+      if (!u.birthday || u.id === userId) return false;
+      const b = shanghaiParts(u.birthday);
+      return b.month === month && b.day === day;
+    });
     if (todayBirthdays.length) {
       const names = todayBirthdays.slice(0, 3).map((u) => u.name).join('、');
       items.push({
@@ -319,7 +347,7 @@ export class HomeService {
 
   private async buildSidebar(userId: string, now: Date): Promise<HomeSidebar> {
     const festival = await this.upcomingFestival(now);
-    const month = now.getMonth() + 1;
+    const month = shanghaiParts(now).month;
 
     const users = await this.prisma.user.findMany({
       where: { deletedAt: null, status: 'active', birthdayVisible: true, birthday: { not: null } },
@@ -329,14 +357,17 @@ export class HomeService {
       (await this.prisma.department.findMany()).map((d) => [d.id, d.name]),
     );
     const birthdays = users
-      .filter((u) => u.birthday && u.birthday.getMonth() + 1 === month)
-      .sort((a, b) => (a.birthday!.getDate() ?? 0) - (b.birthday!.getDate() ?? 0))
+      .filter((u) => u.birthday && shanghaiParts(u.birthday).month === month)
+      .sort((a, b) => shanghaiParts(a.birthday!).day - shanghaiParts(b.birthday!).day)
       .slice(0, 6)
-      .map((u) => ({
-        user: { id: u.id, name: u.name, avatarUrl: u.avatarKey },
-        dept: u.deptId ? deptMap.get(u.deptId) ?? '' : '',
-        date: `${month} 月 ${u.birthday!.getDate()} 日`,
-      }));
+      .map((u) => {
+        const b = shanghaiParts(u.birthday!);
+        return {
+          user: { id: u.id, name: u.name, avatarUrl: u.avatarKey },
+          dept: u.deptId ? deptMap.get(u.deptId) ?? '' : '',
+          date: `${b.month} 月 ${b.day} 日`,
+        };
+      });
 
     const tagCounts = new Map<string, number>();
     const newsRows = await this.prisma.news.findMany({

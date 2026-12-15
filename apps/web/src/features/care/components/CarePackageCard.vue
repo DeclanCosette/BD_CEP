@@ -124,7 +124,7 @@ function onClaim() {
   top: 0;
   right: 0;
   padding: 3px 10px;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--ink-3);
   background: var(--card);
@@ -155,7 +155,7 @@ function onClaim() {
 }
 
 .pkg-card__pill {
-  font-size: 10.5px;
+  font-size: 12px;
   padding: 2px 8px;
   border-radius: 999px;
   color: var(--card);
@@ -184,7 +184,7 @@ function onClaim() {
 }
 
 .pkg-card__hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

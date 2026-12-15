@@ -416,7 +416,7 @@ const canDelete = computed(() => !!doc.value?.canDelete && can('docs.delete'));
   height: 21px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .doc-status--published {
@@ -496,7 +496,7 @@ const canDelete = computed(() => !!doc.value?.canDelete && can('docs.delete'));
 }
 
 .doc-feedback__count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -506,7 +506,7 @@ const canDelete = computed(() => !!doc.value?.canDelete && can('docs.delete'));
 }
 
 .doc-side__title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
@@ -586,7 +586,7 @@ const canDelete = computed(() => !!doc.value?.canDelete && can('docs.delete'));
 
 .doc-versions__meta {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

@@ -60,7 +60,7 @@ defineProps<{ items: HomeQuickItem[] }>();
 }
 
 .quick-d {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-3);
   line-height: 1.4;
 }
@@ -69,7 +69,7 @@ defineProps<{ items: HomeQuickItem[] }>();
   position: absolute;
   top: 10px;
   right: 10px;
-  font-size: 10px;
+  font-size: 12px;
   background: var(--accent-soft);
   color: var(--accent-d);
   border-radius: 999px;

@@ -841,7 +841,7 @@ void loadThemes();
 
 .card-hero__eyebrow {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -850,7 +850,7 @@ void loadThemes();
 
 .card-hero__title {
   margin: 12px 0 10px;
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 30px;
   font-weight: 600;
   line-height: 1.42;
@@ -896,7 +896,7 @@ void loadThemes();
 }
 
 .card-hero__stat b {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 22px;
   font-weight: 600;
   line-height: 1.2;
@@ -904,7 +904,7 @@ void loadThemes();
 }
 
 .card-hero__stat span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--card-meta);
 }
 
@@ -1093,7 +1093,7 @@ void loadThemes();
 .card-rank__row :deep(.avatar) {
   width: 26px;
   height: 26px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .card-rank__rk {
@@ -1104,7 +1104,7 @@ void loadThemes();
   border-radius: 6px;
   background: var(--bg);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
 }
 
@@ -1131,7 +1131,7 @@ void loadThemes();
 }
 
 .card-rank__who em {
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   color: var(--ink-3);
   white-space: nowrap;
@@ -1171,7 +1171,7 @@ void loadThemes();
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-d);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
 }
 
@@ -1188,7 +1188,7 @@ void loadThemes();
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px dashed var(--line);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -1316,7 +1316,7 @@ void loadThemes();
   position: absolute;
   inset: auto 0 0 0;
   padding: 14px 4px 5px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--card);
   text-align: center;
@@ -1438,7 +1438,7 @@ void loadThemes();
 }
 
 .redeem__name {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 15px;
   color: var(--ink);
 }

@@ -24,6 +24,8 @@ import {
   type ReviewStatusFilter,
 } from '../api';
 
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false });
+
 const route = useRoute();
 const router = useRouter();
 const { can } = usePermission();
@@ -176,8 +178,8 @@ function errorText(error: unknown): string {
 </script>
 
 <template>
-  <div class="review-page">
-    <header class="page-head">
+  <div class="review-page" :class="{ 'review-page--embedded': props.embedded }">
+    <header v-if="!props.embedded" class="page-head">
       <div class="page-head__text">
         <p class="eyebrow">管理 · 内容审核</p>
         <h1 class="page-title">内容审核</h1>
@@ -190,6 +192,14 @@ function errorText(error: unknown): string {
         </BaseButton>
       </div>
     </header>
+
+    <div v-if="props.embedded && can('admin.review.read')" class="review-embedded-bar">
+      <p class="review-embedded-hint">审核队列 · 先审后发，通过前请确认无客户信息与不当言论</p>
+      <BaseButton variant="ghost" size="sm" :loading="list.loading.value" @click="load(true)">
+        <BaseIcon name="refresh" :size="15" />
+        刷新
+      </BaseButton>
+    </div>
 
     <div v-if="!can('admin.review.read')" class="card">
       <BaseEmpty title="没有访问权限" desc="内容审核仅对审核员与管理员开放。" icon="lock" />
@@ -337,6 +347,20 @@ function errorText(error: unknown): string {
 </template>
 
 <style scoped>
+.review-embedded-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.review-embedded-hint {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
 .review-stat {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -357,7 +381,7 @@ function errorText(error: unknown): string {
 }
 
 .review-stat__value {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 24px;
   font-weight: 600;
   line-height: 1.2;
@@ -366,7 +390,7 @@ function errorText(error: unknown): string {
 
 .review-stat__label {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -397,7 +421,7 @@ function errorText(error: unknown): string {
 }
 
 .review-chip__count {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 12px;
   opacity: 0.85;
 }
@@ -456,7 +480,7 @@ function errorText(error: unknown): string {
   align-items: center;
   padding: 0 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   background: var(--sand);
   color: var(--ink-3);
 }
@@ -496,7 +520,7 @@ function errorText(error: unknown): string {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 
@@ -532,7 +556,7 @@ function errorText(error: unknown): string {
 
 .review-footnote {
   text-align: center;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   padding: 4px 0;
 }

@@ -530,7 +530,7 @@ onMounted(loadDetail);
 }
 
 .kbar-title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 24px;
   font-weight: 600;
 }
@@ -645,7 +645,7 @@ onMounted(loadDetail);
 
 .post-who i {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -717,7 +717,7 @@ onMounted(loadDetail);
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   padding: 4px 6px;
   border-radius: 8px;
@@ -782,7 +782,7 @@ onMounted(loadDetail);
 
 .member-info i {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

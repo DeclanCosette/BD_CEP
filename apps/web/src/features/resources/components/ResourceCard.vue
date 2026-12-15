@@ -143,7 +143,7 @@ function open() {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   background: var(--sand);
   color: var(--ink-2);
@@ -195,7 +195,7 @@ function open() {
 }
 
 .res-want {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--accent-d);
   background: var(--accent-soft);
   border-radius: 7px;
@@ -207,7 +207,7 @@ function open() {
   align-items: center;
   gap: 7px;
   margin-top: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -227,7 +227,7 @@ function open() {
 }
 
 .res-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

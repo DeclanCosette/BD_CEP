@@ -432,7 +432,7 @@ function onSaved() {
   border-radius: 9px;
   background: var(--sand);
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -591,7 +591,7 @@ function onSaved() {
 }
 
 .mine-row__meta {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -606,7 +606,7 @@ function onSaved() {
 }
 
 .mine-row__count {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   white-space: nowrap;
 }

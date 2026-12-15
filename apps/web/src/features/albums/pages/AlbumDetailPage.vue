@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '@/api/client';
+import { usePermission } from '@/composables/usePermission';
 import { useToast } from '@/composables/useToast';
 import { formatDate } from '@/lib/date';
 import BaseButton from '@/components/base/BaseButton.vue';
@@ -26,6 +27,7 @@ import type { AlbumDetail, AlbumVisibility, PhotoItem } from '../types';
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
+const { can } = usePermission();
 
 const albumId = computed(() => String(route.params.id ?? ''));
 const album = ref<AlbumDetail | null>(null);
@@ -56,6 +58,7 @@ const dragOverIndex = ref<number | null>(null);
 
 const canManage = computed(() => album.value?.canManage === true);
 const canDelete = computed(() => album.value?.canDelete === true);
+const canUpload = computed(() => can('albums.upload'));
 const remaining = computed(() => Math.max(0, 500 - (album.value?.photoCount ?? 0)));
 const descriptionExpanded = ref(false);
 
@@ -307,7 +310,7 @@ watch(albumId, () => void loadAlbum());
           </button>
         </div>
         <div class="page-head__actions">
-          <BaseButton v-if="canManage && !reorderMode" variant="ghost" @click="uploadOpen = true">
+          <BaseButton v-if="canManage && canUpload && !reorderMode" variant="ghost" @click="uploadOpen = true">
             <BaseIcon name="upload" :size="16" />
             补充照片
           </BaseButton>
@@ -352,7 +355,7 @@ watch(albumId, () => void loadAlbum());
         desc="上传第一张照片吧。"
         icon="image"
       >
-        <BaseButton v-if="canManage" variant="primary" style="margin-top: 8px" @click="uploadOpen = true">
+        <BaseButton v-if="canManage && canUpload" variant="primary" style="margin-top: 8px" @click="uploadOpen = true">
           上传照片
         </BaseButton>
       </BaseEmpty>
@@ -418,7 +421,7 @@ watch(albumId, () => void loadAlbum());
       @close="lightboxOpen = false"
     />
 
-    <BaseModal v-if="album" v-model:open="uploadOpen" title="补充照片" labelled-by="album-detail-upload">
+    <BaseModal v-if="album && canManage && canUpload" v-model:open="uploadOpen" title="补充照片" labelled-by="album-detail-upload">
       <UploadPanel :album-id="album.id" :remaining="remaining" @uploaded="onUploaded" />
     </BaseModal>
 
@@ -576,7 +579,7 @@ watch(albumId, () => void loadAlbum());
   position: absolute;
   inset: auto 0 0;
   padding: 18px 8px 7px;
-  font-size: 11px;
+  font-size: 12px;
   color: #fff;
   background: linear-gradient(rgba(24, 19, 16, 0), rgba(24, 19, 16, 0.72));
   overflow: hidden;
@@ -633,7 +636,7 @@ watch(albumId, () => void loadAlbum());
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.88);
   color: var(--ink);
-  font-size: 10.5px;
+  font-size: 12px;
   backdrop-filter: blur(4px);
 }
 

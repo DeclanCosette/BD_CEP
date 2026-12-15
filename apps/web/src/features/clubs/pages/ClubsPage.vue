@@ -351,7 +351,7 @@ function iconText(club: ClubSummary): string {
   border-radius: 999px;
   background: var(--olive-soft);
   color: var(--olive);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .club-card__body {
@@ -360,7 +360,7 @@ function iconText(club: ClubSummary): string {
 }
 
 .club-card__name {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 17px;
   font-weight: 600;
   color: var(--ink);
@@ -402,7 +402,7 @@ function iconText(club: ClubSummary): string {
   border-radius: 999px;
   background: var(--sand);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .club-card__foot {
@@ -414,7 +414,7 @@ function iconText(club: ClubSummary): string {
 }
 
 .club-card__owner {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;

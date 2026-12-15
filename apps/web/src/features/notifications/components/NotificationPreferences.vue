@@ -312,7 +312,7 @@ watch(
 }
 
 .pref__group-title {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: var(--ink-3);
   margin-bottom: 8px;
@@ -348,12 +348,12 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 .pref__hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

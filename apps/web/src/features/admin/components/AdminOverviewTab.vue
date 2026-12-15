@@ -161,7 +161,7 @@ onMounted(load);
 }
 
 .admin-kpi__value {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 30px;
   line-height: 1.1;
   color: var(--ink);
@@ -208,7 +208,7 @@ onMounted(load);
 }
 
 .admin-todo__count {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 24px;
   color: var(--accent);
   min-width: 36px;
@@ -262,7 +262,7 @@ onMounted(load);
 }
 
 .admin-policy__key {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -301,7 +301,7 @@ onMounted(load);
 }
 
 .admin-actions__code {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-2);
   background: var(--sand);
   border-radius: 6px;

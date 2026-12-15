@@ -326,7 +326,7 @@ function backToClub() {
 }
 
 .activity-hero__day {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 22px;
   font-weight: 600;
   color: var(--accent);
@@ -334,7 +334,7 @@ function backToClub() {
 
 .activity-hero__weekday {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 
@@ -351,7 +351,7 @@ function backToClub() {
 }
 
 .activity-hero__title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: clamp(21px, 2.6vw, 27px);
   font-weight: 600;
   color: var(--ink);
@@ -380,7 +380,7 @@ function backToClub() {
 .act-pill {
   padding: 1px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -414,7 +414,7 @@ function backToClub() {
 }
 
 .activity-section__title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 16px;
   font-weight: 600;
   color: var(--ink);
@@ -442,7 +442,7 @@ function backToClub() {
 }
 
 .activity-quota__count strong {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 18px;
   color: var(--accent);
 }

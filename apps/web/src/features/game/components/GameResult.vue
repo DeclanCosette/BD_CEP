@@ -115,7 +115,7 @@ function share() {
 }
 
 .game-eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   color: var(--accent);
 }
@@ -143,7 +143,7 @@ function share() {
 }
 
 .game-score b {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 54px;
   line-height: 1;
   color: var(--accent-d);
@@ -213,7 +213,7 @@ function share() {
 }
 
 .game-review__index {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   letter-spacing: 0.06em;
 }
@@ -222,7 +222,7 @@ function share() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 
@@ -235,7 +235,7 @@ function share() {
 }
 
 .game-review__prompt {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 15px;
   line-height: 1.6;
   margin-bottom: 10px;
@@ -265,7 +265,7 @@ function share() {
   display: grid;
   place-items: center;
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 12px;
   background: var(--sand);
   color: var(--ink-2);
   flex: 0 0 auto;

@@ -11,6 +11,7 @@ import AdminReviewTab from '../components/AdminReviewTab.vue';
 import AdminSettingsTab from '../components/AdminSettingsTab.vue';
 import AdminMembersTab from '../components/AdminMembersTab.vue';
 import AdminLogsTab from '../components/AdminLogsTab.vue';
+import ReviewPage from '@/features/forum/pages/ReviewPage.vue';
 
 interface AdminTabDef {
   key: AdminTabKey;
@@ -70,7 +71,7 @@ watch(
       <div class="page-head__text">
         <p class="eyebrow">管理后台 · 运营中枢</p>
         <h1 class="page-title">管理后台</h1>
-        <p class="page-desc">运营配置、成员角色与审计日志集中在此；审核队列仍由各内容模块处理。</p>
+        <p class="page-desc">运营配置、审核队列、成员角色与审计日志集中在此。</p>
       </div>
       <div class="page-head__actions">
         <router-link
@@ -97,7 +98,10 @@ watch(
 
     <template v-else>
       <AdminOverviewTab v-if="activeTab === 'overview'" />
-      <AdminReviewTab v-else-if="activeTab === 'review'" />
+      <template v-else-if="activeTab === 'review'">
+        <AdminReviewTab />
+        <ReviewPage embedded />
+      </template>
       <AdminSettingsTab v-else-if="activeTab === 'home'" area="home" />
       <AdminSettingsTab v-else-if="activeTab === 'care'" area="care" />
       <AdminSettingsTab v-else-if="activeTab === 'honor'" area="honor" />

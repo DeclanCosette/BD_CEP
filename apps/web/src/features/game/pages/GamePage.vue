@@ -502,7 +502,7 @@ onMounted(async () => {
 }
 
 .side-link {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -529,7 +529,7 @@ onMounted(async () => {
 
 .rank-list i {
   font-style: normal;
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 12px;
   color: var(--ink-3);
   width: 16px;
@@ -556,7 +556,7 @@ onMounted(async () => {
 }
 
 .side-best b {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 15px;
   color: var(--accent-d);
 }
@@ -613,7 +613,7 @@ onMounted(async () => {
 
 .my-item__time {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   flex: 0 0 auto;
 }
 

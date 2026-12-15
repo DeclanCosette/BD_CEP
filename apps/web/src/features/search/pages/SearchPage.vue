@@ -284,7 +284,7 @@ void loadHot();
 
 .search-page__chip-count {
   margin-left: 5px;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.7;
 }
 

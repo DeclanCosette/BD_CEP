@@ -270,13 +270,13 @@ onBeforeUnmount(() => {
 }
 
 .member-row__text span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 .member-row__flag {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

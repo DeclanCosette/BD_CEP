@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
 }
 
 .search-box__tag {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

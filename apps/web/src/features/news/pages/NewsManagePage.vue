@@ -452,7 +452,7 @@ onMounted(() => void load(true));
 
 .manage-row__meta {
   margin-top: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -471,7 +471,7 @@ onMounted(() => void load(true));
   border-radius: 6px;
   background: var(--sand);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.02em;
 }
 

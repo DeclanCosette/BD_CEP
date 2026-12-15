@@ -447,7 +447,7 @@ watch(questionId, () => {
 }
 
 .qa-thread__title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 26px;
   font-weight: 600;
   line-height: 1.45;
@@ -553,7 +553,7 @@ watch(questionId, () => {
 }
 
 .qa-answer__date {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   margin-top: 1px;
 }
@@ -567,7 +567,7 @@ watch(questionId, () => {
   border-radius: 999px;
   background: var(--olive-soft);
   color: var(--ok-text);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .qa-answer__body {
@@ -616,7 +616,7 @@ watch(questionId, () => {
 }
 
 .qa-vote__count {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 13px;
 }
 

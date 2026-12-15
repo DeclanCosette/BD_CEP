@@ -188,7 +188,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 }
 
 .game-step {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -251,7 +251,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
   display: grid;
   place-items: center;
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-2);
   flex: 0 0 auto;
 }
@@ -279,7 +279,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
 .game-count {
   margin-top: 12px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   text-align: right;
 }

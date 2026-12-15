@@ -488,7 +488,7 @@ watch(postId, () => {
   border-radius: 999px;
   background: var(--sand);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forum-pill--gold {
@@ -497,7 +497,7 @@ watch(postId, () => {
 }
 
 .forum-article__title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 26px;
   font-weight: 600;
   line-height: 1.45;

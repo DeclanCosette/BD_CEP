@@ -30,13 +30,13 @@ const USERS: Array<{
   hireDate?: string;
 }> = [
   { wecomUserId: 'lin.zhiwei', username: 'admin', password: 'admin123', employeeNo: 'BD0001', name: '管理员', dept: '总办', title: '平台管理员', role: 'admin', hireDate: '2020-03-02' },
-  { wecomUserId: 'chen.yu', employeeNo: 'BD0002', name: '陈屿', dept: '总办', title: '首席执行官', role: 'ceo', hireDate: '2019-06-18' },
-  { wecomUserId: 'su.wan', employeeNo: 'BD0011', name: '苏晚', dept: '人力资源部', title: '文化运营', role: 'reviewer', birthday: '1994-05-20', hireDate: '2021-04-12' },
-  { wecomUserId: 'gu.qinghe', employeeNo: 'BD0021', name: '顾清和', dept: '市场部', title: '品牌经理', role: 'employee', birthday: '1992-09-08', hireDate: '2022-02-21' },
-  { wecomUserId: 'xu.nian', employeeNo: 'BD0022', name: '许念', dept: '研发中心', title: '前端工程师', role: 'employee', birthday: '1996-12-03', hireDate: '2023-07-10' },
-  { wecomUserId: 'zhou.jing', employeeNo: 'BD0023', name: '周景', dept: '研发中心', title: '后端工程师', role: 'employee', hireDate: '2022-11-01' },
-  { wecomUserId: 'he.wanqing', employeeNo: 'BD0024', name: '何晚晴', dept: '设计部', title: '视觉设计师', role: 'employee', birthday: '1995-01-16', hireDate: '2023-03-06' },
-  { wecomUserId: 'song.chi', employeeNo: 'BD0025', name: '宋迟', dept: '客户成功部', title: '客户成功经理', role: 'employee', birthday: '1993-11-25', hireDate: '2021-09-13' },
+  { wecomUserId: 'chen.yu', username: 'cy', password: '123456', employeeNo: 'BD0002', name: '陈屿', dept: '总办', title: '首席执行官', role: 'ceo', hireDate: '2019-06-18' },
+  { wecomUserId: 'su.wan', username: 'sw', password: '123456', employeeNo: 'BD0011', name: '苏晚', dept: '人力资源部', title: '文化运营', role: 'reviewer', birthday: '1994-05-20', hireDate: '2021-04-12' },
+  { wecomUserId: 'gu.qinghe', username: 'gqh', password: '123456', employeeNo: 'BD0021', name: '顾清和', dept: '市场部', title: '品牌经理', role: 'employee', birthday: '1992-09-08', hireDate: '2022-02-21' },
+  { wecomUserId: 'xu.nian', username: 'xn', password: '123456', employeeNo: 'BD0022', name: '许念', dept: '研发中心', title: '前端工程师', role: 'employee', birthday: '1996-12-03', hireDate: '2023-07-10' },
+  { wecomUserId: 'zhou.jing', username: 'zj', password: '123456', employeeNo: 'BD0023', name: '周景', dept: '研发中心', title: '后端工程师', role: 'employee', hireDate: '2022-11-01' },
+  { wecomUserId: 'he.wanqing', username: 'hwq', password: '123456', employeeNo: 'BD0024', name: '何晚晴', dept: '设计部', title: '视觉设计师', role: 'employee', birthday: '1995-01-16', hireDate: '2023-03-06' },
+  { wecomUserId: 'song.chi', username: 'sc', password: '123456', employeeNo: 'BD0025', name: '宋迟', dept: '客户成功部', title: '客户成功经理', role: 'employee', birthday: '1993-11-25', hireDate: '2021-09-13' },
 ];
 
 const CARD_THEMES = [
@@ -157,7 +157,7 @@ async function seedSettings() {
           title: '让每一次相遇，都成为温暖的开始',
           subtitle: '在这里，看见公司的此刻，也看见彼此。',
           ctaLabel: '走进社区',
-          ctaTo: '/news',
+          ctaTo: '/forum',
         },
         today: { enabled: true, title: '今日岛上' },
         quickKeys: [

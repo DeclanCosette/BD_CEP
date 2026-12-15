@@ -96,16 +96,6 @@ onMounted(load);
             <BaseChip :tone="row.tone">{{ row.label }}</BaseChip>
           </div>
         </div>
-
-        <div class="admin-review-cta">
-          <p class="admin-review-cta__text">
-            审核队列、通过与驳回由内容模块负责，后台只做聚合展示。
-          </p>
-          <router-link class="btn btn--primary" to="/admin/review">
-            进入审核队列
-            <BaseIcon name="arrowRight" :size="15" />
-          </router-link>
-        </div>
       </BaseCard>
 
       <BaseCard pad>
@@ -183,26 +173,9 @@ onMounted(load);
 }
 
 .admin-review-status__value {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 26px;
   color: var(--ink);
-}
-
-.admin-review-cta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.admin-review-cta__text {
-  font-size: 13px;
-  color: var(--ink-2);
-  max-width: 520px;
 }
 
 .admin-pending {

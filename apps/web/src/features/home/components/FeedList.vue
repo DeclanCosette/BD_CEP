@@ -60,7 +60,7 @@ function href(item: HomeFeedItem): string {
 }
 
 .feed-type {
-  font-size: 10.5px;
+  font-size: 12px;
   padding: 2px 7px;
   border-radius: 5px;
   background: var(--sand);
@@ -98,7 +98,7 @@ function href(item: HomeFeedItem): string {
 }
 
 .feed-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   margin-top: 2px;
 }

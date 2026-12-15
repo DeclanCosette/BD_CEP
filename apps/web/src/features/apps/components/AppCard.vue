@@ -82,7 +82,7 @@ const interactive = () => props.app.status === 'mounted' && props.app.canEnter;
   height: 21px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 21px;
   white-space: nowrap;
 }
@@ -122,7 +122,7 @@ const interactive = () => props.app.status === 'mounted' && props.app.canEnter;
 }
 
 .app-type {
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--ink-3);
   text-transform: uppercase;
@@ -147,7 +147,7 @@ const interactive = () => props.app.status === 'mounted' && props.app.canEnter;
 }
 
 .app-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   display: flex;
   gap: 5px;
@@ -155,7 +155,7 @@ const interactive = () => props.app.status === 'mounted' && props.app.canEnter;
 }
 
 .app-offline {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--warn-text);
   background: var(--gold-soft);
   border-radius: 8px;

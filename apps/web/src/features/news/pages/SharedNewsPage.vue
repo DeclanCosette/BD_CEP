@@ -89,7 +89,7 @@ onMounted(() => void load());
 }
 
 .article__title {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 28px;
   font-weight: 600;
   line-height: 1.45;
@@ -133,7 +133,7 @@ onMounted(() => void load());
 }
 
 .article-body :deep(.prose h2) {
-  font-family: var(--serif);
+  font-family: var(--font);
   font-size: 20px;
   margin: 28px 0 12px;
 }

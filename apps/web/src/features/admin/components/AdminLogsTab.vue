@@ -172,7 +172,7 @@ watch([from, to], (next) => {
 }
 
 .admin-logs__req {
-  font-family: var(--serif);
+  font-family: var(--font);
 }
 
 .admin-logs__muted {

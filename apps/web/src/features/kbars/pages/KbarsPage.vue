@@ -230,7 +230,7 @@ onMounted(load);
 }
 
 .kbar-members {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -245,7 +245,7 @@ onMounted(load);
   align-items: center;
   gap: 5px;
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   overflow: hidden;
   text-overflow: ellipsis;

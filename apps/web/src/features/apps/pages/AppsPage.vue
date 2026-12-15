@@ -411,7 +411,7 @@ function pickType(type: string | null) {
 }
 
 .app-type {
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--ink-3);
   text-transform: uppercase;
@@ -527,7 +527,7 @@ function pickType(type: string | null) {
 
 .manage-row__meta {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 

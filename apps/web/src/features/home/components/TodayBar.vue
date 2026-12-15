@@ -37,7 +37,7 @@ defineProps<{ items: HomeTodayItem[] }>();
 
 .today-label {
   flex: 0 0 auto;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   color: var(--accent-d);
   background: var(--accent-soft);
@@ -84,7 +84,7 @@ defineProps<{ items: HomeTodayItem[] }>();
 
 .today-b i {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;

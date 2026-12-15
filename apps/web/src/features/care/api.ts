@@ -55,6 +55,13 @@ export interface CareWish {
   canDelete: boolean;
 }
 
+export interface BirthdayWishPage {
+  items: CareWish[];
+  total: number;
+  readOnly: boolean;
+  canCreate: boolean;
+}
+
 export interface CareTimeWindow {
   start: string;
   end: string;
@@ -229,6 +236,25 @@ export function getCareOverview(params: CareOverviewQuery = {}): Promise<CareOve
 /** 今日关怀卡：生日与入职纪念。 */
 export function getCareCards(): Promise<CareCardsResponse> {
   return api<CareCardsResponse>('/care/cards');
+}
+
+/** 本月寿星生日祝福列表（复用 anniversary_wishes，eventId=birthday:<userId>:<YYYY-MM>）。 */
+export function listBirthdayWishes(userId: string): Promise<BirthdayWishPage> {
+  return api<BirthdayWishPage>(`/care/birthday-wishes/${encodeURIComponent(userId)}`);
+}
+
+/** 发一条生日祝福。 */
+export function createBirthdayWish(userId: string, text: string): Promise<CareWish> {
+  return api<CareWish>(`/care/birthday-wishes/${encodeURIComponent(userId)}`, {
+    method: 'POST',
+    body: { text },
+    headers: { 'Idempotency-Key': idempotencyKey() },
+  });
+}
+
+/** 删除本人祝福（年陈祝福与生日祝福共用）。 */
+export function deleteCareWish(wishId: string): Promise<void> {
+  return api<void>(`/care/wishes/${encodeURIComponent(wishId)}`, { method: 'DELETE' });
 }
 
 /** 当日关怀包与状态。 */

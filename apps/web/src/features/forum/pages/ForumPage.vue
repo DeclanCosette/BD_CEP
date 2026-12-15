@@ -193,17 +193,7 @@ const boardLabel = computed(() => (board.value === 'all' ? '全部板块' : BOAR
     </div>
 
     <div v-else-if="displayItems.length === 0" class="card">
-      <BaseEmpty title="这个板块还没有帖子" icon="forum" desc="不妨由你开个头，写点工作里的求助或生活里的小事。">
-        <BaseButton
-          v-if="can('forum.post.create')"
-          size="sm"
-          variant="primary"
-          style="margin-top: 6px"
-          @click="router.push('/forum/new')"
-        >
-          发第一帖
-        </BaseButton>
-      </BaseEmpty>
+      <BaseEmpty title="这个板块还没有帖子" icon="forum" desc="不妨由你开个头，写点工作里的求助或生活里的小事。" />
     </div>
 
     <div v-else class="forum-list">
@@ -345,7 +335,7 @@ const boardLabel = computed(() => (board.value === 'all' ? '全部板块' : BOAR
   background: var(--sand);
   border: 1px solid transparent;
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 12px;
   transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
 }
 
@@ -398,7 +388,7 @@ const boardLabel = computed(() => (board.value === 'all' ? '全部板块' : BOAR
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -433,7 +423,7 @@ const boardLabel = computed(() => (board.value === 'all' ? '全部板块' : BOAR
   align-items: center;
   padding: 0 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forum-pill--gold {
@@ -463,7 +453,7 @@ const boardLabel = computed(() => (board.value === 'all' ? '全部板块' : BOAR
 
 .forum-footnote {
   text-align: center;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
   padding: 6px 0 2px;
 }
