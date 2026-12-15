@@ -1,0 +1,35 @@
+{
+  "name": "bd-culture",
+  "private": true,
+  "version": "0.1.0",
+  "description": "桃花岛社区 · 半岛医疗文化交流平台",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @bd/api",
+    "dev:web": "npm run dev -w @bd/web",
+    "build": "npm run build -w @bd/api && npm run build -w @bd/web",
+    "typecheck": "npm run typecheck -w @bd/api && npm run typecheck -w @bd/web",
+    "prisma:generate": "npm run prisma:generate -w @bd/api",
+    "prisma:migrate": "npm run prisma:migrate -w @bd/api",
+    "seed": "npm run seed -w @bd/api",
+    "gen:api-types": "openapi-typescript doc/openapi/openapi.yaml -o apps/web/src/api/types/openapi.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "fastify": "5.12.8"
+  },
+  "allowScripts": {
+    "prisma@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true,
+    "vue-demi@0.14.10": true
+  }
+}

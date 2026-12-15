@@ -1,0 +1,26 @@
+{
+  "name": "@bd/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@bd/design-tokens": "*",
+    "@bd/shared": "*",
+    "@tanstack/vue-query": "5.108.7",
+    "pinia": "2.3.1",
+    "vue": "3.5.24",
+    "vue-router": "4.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vue-tsc": "3.3.1"
+  }
+}

@@ -1,0 +1,58 @@
+/* 设计 token 唯一来源：doc/半岛医疗——文化交流平台.md §2.2—2.4 */
+:root {
+  --bg: #FAF6F0;
+  --card: #FFFFFF;
+  --sand: #F6EEE4;
+  --sand-2: #EFE3D4;
+  --sand-3: #E8D9C7;
+  --ink: #2B2520;
+  --ink-2: #6B6055;
+  --ink-3: #837769;
+  --line: #E9DED0;
+  --line-soft: #F3ECE3;
+  --accent: #C46B45;
+  --accent-d: #A8542F;
+  --accent-soft: #FBEDE4;
+  --olive: #6F7F63;
+  --olive-soft: #EEF1E8;
+  --gold: #B4873F;
+  --gold-soft: #F8EFDD;
+  --r: 14px;
+  --r-lg: 20px;
+  --sh-1: 0 1px 2px rgba(74, 52, 32, .05);
+  --sh-2: 0 14px 34px -20px rgba(74, 52, 32, .38);
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", "Segoe UI", sans-serif;
+  --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC",
+           "Source Han Serif CN", "SimSun", Georgia, serif;
+
+  /* 语义补充色（只允许用于对应场景） */
+  --ok-text: #4F6247;
+  --warn-text: #8A6425;
+  --bad-text: #A8391F;
+  --live: #C0452A;
+  --paper-hero: #F4E8D9;
+  --paper-hero-line: #EAD9C5;
+  --festival-paper: #F4E7D7;
+  --festival-paper-line: #EAD7C1;
+  --selection: #F2D6C4;
+
+  /* 布局 */
+  --sidebar-w: 238px;
+  --topbar-h: 64px;
+  --view-max: 1180px;
+
+  /* 断点（SCSS 变量同值） */
+  --bp-lg: 1180px;
+  --bp-md: 980px;
+  --bp-sm: 700px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

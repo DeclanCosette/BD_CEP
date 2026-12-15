@@ -1,0 +1,579 @@
+# =============================================================================
+# traceability.yaml — 半岛医疗 · 文化交流平台需求追溯矩阵
+# -----------------------------------------------------------------------------
+# 用途：
+#   1. 把业务目标、需求、模块、接口/事件、测试、验收人串成一条可检查的链。
+#   2. 作为 CI 与评审的机器可读来源，阻止孤儿需求、无测试的 P0、无 Owner 的接口。
+#   3. 需求或接口变更时，先改本文件，再改代码与用例。
+#
+# 维护：
+#   - Owner：架构组
+#   - 更新时机：每个里程碑末、RFC 通过后、接口破坏性变更前
+#   - 与主文档第 15 章保持一致；冲突时以主文档评审结论为准，并回写本文件
+# =============================================================================
+
+schema_version: 1
+document: "半岛医疗——文化交流平台.md"
+document_version: "v1.4"
+updated: "2026-12-13"
+owner: "架构组"
+review_cycle: "每个里程碑末；需求、接口、权限模型变更时立即更新"
+
+id_conventions:
+  goal: "G1..G5"
+  requirement: "R-01..R-16"
+  constraint: "C-01..C-12"
+  assumption: "A-01..A-10"
+  test: "E2E-xx / API-xx / SEC-xx / CONC-xx / LOAD-xx / VIS-xx / QAS-xx"
+
+status_values:
+  - planned
+  - in-progress
+  - done
+  - verified
+  - deferred
+
+priority_values:
+  - P0
+  - P1
+  - P2
+
+# -----------------------------------------------------------------------------
+# 业务目标（对应主文档 1.4）
+# -----------------------------------------------------------------------------
+goals:
+  - id: G1
+    title: "建立统一、可运营的内部文化内容阵地，替代分散的群公告与网盘文件"
+    metric: "月活/全员 ≥ 65%；内容互动率 ≥ 25%"
+    owner: "HR / 文化运营"
+
+  - id: G2
+    title: "让提问、回答、采纳、沉淀形成闭环，问答可被搜索和 AI 复用"
+    metric: "问答解决率 ≥ 70%；平均首次回答 ≤ 6 小时；AI 有据回答率 ≥ 80%"
+    owner: "HR / 知识运营"
+
+  - id: G3
+    title: "把点赞卡、年陈、节日、加班关怀做成可执行的日常动作"
+    metric: "点赞卡月均 ≥ 1.5 张/人；关怀动作覆盖率 ≥ 80%"
+    owner: "HR / 文化运营"
+
+  - id: G4
+    title: "首页与后台配置化，运营不改代码即可调整公告、快捷入口和今日条"
+    metric: "配置发布 ≤ 60 秒生效；配置变更 100% 留痕"
+    owner: "产品 / 运营"
+
+  - id: G5
+    title: "全链路可审计：发布、审核、驳回、角色变更、卡片核销、配置修改都有日志"
+    metric: "敏感操作审计覆盖率 100%；日志可追溯 ≥ 180 天"
+    owner: "安全 / 架构组"
+
+# -----------------------------------------------------------------------------
+# 需求追溯（对应主文档 15.2）
+# -----------------------------------------------------------------------------
+requirements:
+  - id: R-01
+    title: "员工用企业微信登录，获得部门、角色、年陈信息"
+    priority: P0
+    goals: [G1, G5]
+    modules: [auth, org]
+    interfaces:
+      - "POST /auth/wecom/exchange"
+      - "POST /auth/refresh"
+      - "GET /me"
+    events: []
+    tests: [E2E-01, SEC-AUTH-01, SEC-AUTH-02]
+    acceptance_owner: "前端 Lead / 安全"
+    adr: [ADR-0004]
+    status: planned
+
+  - id: R-02
+    title: "首页展示公告、Hero、今日条、快捷入口、动态、投票、相册、活动、CEO"
+    priority: P0
+    goals: [G1]
+    modules: [home, news, albums, videos, festival, forum, polls, care]
+    interfaces:
+      - "GET /home/summary"
+    events: []
+    tests: [E2E-02, VIS-HOME-01, API-HOME-01]
+    acceptance_owner: "产品 / 设计"
+    adr: [ADR-0001]
+    status: planned
+
+  - id: R-03
+    title: "运营可配置首页文案、今日条、快捷入口，60 秒内生效"
+    priority: P0
+    goals: [G1, G4]
+    modules: [admin, home]
+    interfaces:
+      - "GET /admin/settings"
+      - "PATCH /admin/settings"
+    events: [search.reindex]
+    tests: [E2E-03, SEC-CONFIG-01, API-CONFIG-01]
+    acceptance_owner: "运营 / 产品"
+    adr: [ADR-0002]
+    status: planned
+
+  - id: R-04
+    title: "员工发帖进入审核，通过后全员可见，驳回有理由"
+    priority: P0
+    goals: [G1, G5]
+    modules: [forum, admin, notifications]
+    interfaces:
+      - "POST /forum/posts"
+      - "POST /admin/reviews/:id/pass"
+      - "POST /admin/reviews/:id/reject"
+    events: [post.submitted, post.published, post.rejected]
+    tests: [E2E-04, API-REVIEW-01, SLA-REVIEW-01]
+    acceptance_owner: "审核员 / 后端 Lead"
+    adr: [ADR-0002]
+    status: planned
+
+  - id: R-05
+    title: "提问、回答、投票、采纳形成闭环"
+    priority: P0
+    goals: [G2]
+    modules: [qa, notifications, search]
+    interfaces:
+      - "POST /qa/questions"
+      - "POST /qa/questions/:id/answers"
+      - "POST /qa/answers/:id/accept"
+      - "POST /qa/answers/:id/vote"
+    events: [answer.accepted, notification.requested]
+    tests: [E2E-05, SEC-QA-01, API-QA-01]
+    acceptance_owner: "知识运营 / 后端 Lead"
+    adr: [ADR-0002]
+    status: planned
+
+  - id: R-06
+    title: "点赞卡可发送、翻卡、核销，兑换码一次性"
+    priority: P0
+    goals: [G3, G5]
+    modules: [cards, notifications, audit]
+    interfaces:
+      - "POST /cards"
+      - "POST /cards/:id/redeem"
+      - "GET /cards/:id"
+    events: [card.issued, card.redeemed, notification.requested]
+    tests: [E2E-06, CONC-CARD-01, SEC-CARD-01]
+    acceptance_owner: "HR / 后端 Lead"
+    adr: [ADR-0002]
+    status: planned
+
+  - id: R-07
+    title: "活动报名不超卖，满员进候补，取消可递补"
+    priority: P0
+    goals: [G3, G5]
+    modules: [clubs, notifications, audit]
+    interfaces:
+      - "POST /clubs/:id/activities/:aid/rsvp"
+      - "DELETE /clubs/:id/activities/:aid/rsvp"
+      - "GET /clubs/:id/activities/:aid/roster"
+    events: [activity.joined, activity.cancelled, notification.requested]
+    tests: [E2E-07, LOAD-RSVP-01, CONC-RSVP-01]
+    acceptance_owner: "俱乐部主理人 / 后端 Lead"
+    adr: [ADR-0002, ADR-0003]
+    status: planned
+
+  - id: R-08
+    title: "投票一人一票、可改票、截止后锁票"
+    priority: P0
+    goals: [G3]
+    modules: [polls, notifications]
+    interfaces:
+      - "POST /polls/:id/votes"
+      - "GET /polls/:id"
+    events: [poll.closed, notification.requested]
+    tests: [E2E-08, CONC-POLL-01, API-POLL-01]
+    acceptance_owner: "运营 / 后端 Lead"
+    adr: [ADR-0003]
+    status: planned
+
+  - id: R-09
+    title: "年陈弹窗、祝福、咖啡券、加班关怀包"
+    priority: P0
+    goals: [G3]
+    modules: [care, notifications, home]
+    interfaces:
+      - "GET /care/overview"
+      - "POST /care/anniversary/:id/wishes"
+      - "POST /care/benefits/:id/claim"
+    events: [anniversary.created, notification.requested, points.earned]
+    tests: [E2E-09, SEC-CARE-01, API-CARE-01]
+    acceptance_owner: "HR / 后端 Lead"
+    adr: [ADR-0003]
+    status: planned
+
+  - id: R-10
+    title: "知识库分类、搜索、按部门可见"
+    priority: P0
+    goals: [G1, G2]
+    modules: [docs, search, auth]
+    interfaces:
+      - "GET /docs"
+      - "GET /docs/:id"
+      - "GET /search"
+    events: [search.reindex]
+    tests: [E2E-10, SEC-DOC-01, API-DOC-01]
+    acceptance_owner: "知识运营 / 安全"
+    adr: [ADR-0003]
+    status: planned
+
+  - id: R-11
+    title: "全站搜索覆盖新闻、帖子、知识、问答、资源、视频"
+    priority: P1
+    goals: [G1, G2]
+    modules: [search, news, forum, docs, resources, videos]
+    interfaces:
+      - "GET /search"
+      - "GET /search/suggest"
+    events: [search.reindex]
+    tests: [E2E-11, SEARCH-REL-01, API-SEARCH-01]
+    acceptance_owner: "产品 / 后端 Lead"
+    adr: [ADR-0003]
+    status: planned
+
+  - id: R-12
+    title: "AI 回答带知识库引用，找不到时拒答并引导提问"
+    priority: P1
+    goals: [G2]
+    modules: [ai, docs, auth]
+    interfaces:
+      - "POST /ai/conversations"
+      - "POST /ai/conversations/:id/messages"
+      - "GET /ai/conversations/:id"
+    events: [search.reindex]
+    tests: [GOLD-AI-01, SEC-AI-01, E2E-14]
+    acceptance_owner: "AI Lead / 知识运营"
+    adr: [ADR-0003]
+    status: planned
+
+  - id: R-13
+    title: "后台成员、角色、权限、操作日志可用"
+    priority: P0
+    goals: [G4, G5]
+    modules: [admin, audit, org]
+    interfaces:
+      - "GET /admin/members"
+      - "PATCH /admin/members/:id/role"
+      - "GET /admin/audit-logs"
+    events: []
+    tests: [E2E-12, SEC-RBAC-01, SEC-RBAC-02]
+    acceptance_owner: "管理员 / 安全"
+    adr: [ADR-0004]
+    status: planned
+
+  - id: R-14
+    title: "通知覆盖审核结果、@提醒、活动候补、卡片"
+    priority: P1
+    goals: [G1, G2, G3]
+    modules: [notifications, forum, qa, clubs, cards]
+    interfaces:
+      - "GET /notifications"
+      - "POST /notifications/:id/read"
+    events: [notification.requested]
+    tests: [E2E-13, API-NOTIFY-01, OPS-NOTIFY-01]
+    acceptance_owner: "后端 Lead / 运维"
+    adr: [ADR-0002]
+    status: planned
+
+  - id: R-15
+    title: "375px 移动端无横向滚动，核心流程可完成"
+    priority: P0
+    goals: [G1, G3]
+    modules: [web]
+    interfaces: []
+    events: []
+    tests: [VIS-MOBILE-01, VIS-MOBILE-02, E2E-15]
+    acceptance_owner: "设计 / 前端 Lead"
+    adr: [ADR-0001]
+    status: planned
+
+  - id: R-16
+    title: "所有敏感操作可审计、可追溯"
+    priority: P0
+    goals: [G5]
+    modules: [audit, auth, admin]
+    interfaces:
+      - "GET /admin/audit-logs"
+    events: []
+    tests: [SEC-AUDIT-01, SEC-AUDIT-02, AUDIT-SAMPLE-01]
+    acceptance_owner: "安全 / 架构组"
+    adr: [ADR-0002, ADR-0004]
+    status: planned
+
+# -----------------------------------------------------------------------------
+# 约束（对应主文档 15.3）
+# -----------------------------------------------------------------------------
+constraints:
+  - id: C-01
+    category: "技术"
+    constraint: "企业微信是主登录方式，必须支持企微 WebView"
+    impact: "认证、Cookie、跳转、JS-SDK 需适配"
+    owner: "架构组 / IT"
+    verification: "W1 测试企业真机走通 OAuth"
+
+  - id: C-02
+    category: "技术"
+    constraint: "视频走腾讯云 CSS / VOD"
+    impact: "需账号、备案、签名、回放兜底"
+    owner: "运维"
+    verification: "W3 测试流与点播回放"
+
+  - id: C-03
+    category: "技术"
+    constraint: "数据默认境内存储，不出境"
+    impact: "云资源与模型供应商受限"
+    owner: "安全 / 运维"
+    verification: "云资源清单与供应商合规审查"
+
+  - id: C-04
+    category: "技术"
+    constraint: "浏览器支持 Chrome / Edge 最近两版、Safari 15+"
+    impact: "不使用过新 API；必要时降级"
+    owner: "前端 Lead"
+    verification: "Browserslist + 真机抽查"
+
+  - id: C-05
+    category: "组织"
+    constraint: "HR / 文化运营是内容 Owner"
+    impact: "运营排班、审核轮值、内容供给需到位"
+    owner: "HR"
+    verification: "上线前 4 周内容日历"
+
+  - id: C-06
+    category: "组织"
+    constraint: "新闻口径由宣传部把关"
+    impact: "新闻发布权限与审核策略独立"
+    owner: "宣传部"
+    verification: "权限矩阵评审"
+
+  - id: C-07
+    category: "法规"
+    constraint: "遵守《个人信息保护法》"
+    impact: "最小必要、告知同意、保留期限、删除权"
+    owner: "法务 / 安全"
+    verification: "PIA 与隐私政策签署"
+
+  - id: C-08
+    category: "法规"
+    constraint: "医疗行业保密要求"
+    impact: "客户信息、临床数据、未公开参数禁止上传"
+    owner: "法务 / 安全"
+    verification: "上传拦截规则与培训"
+
+  - id: C-09
+    category: "预算"
+    constraint: "首年机房与云资源、直播、LLM 有预算上限"
+    impact: "需要成本监控与降级策略"
+    owner: "运维 / 财务"
+    verification: "月度成本看板与阈值告警"
+
+  - id: C-10
+    category: "时间"
+    constraint: "13 周 MVP，年度总结会前上线关键模块"
+    impact: "范围必须可裁剪，P0 优先"
+    owner: "PM"
+    verification: "里程碑评审"
+
+  - id: C-11
+    category: "既有系统"
+    constraint: "OA、考勤、HR 系统只读对接，不替代"
+    impact: "年陈、加班资格依赖外部数据"
+    owner: "IT"
+    verification: "接口与数据抽样"
+
+  - id: C-12
+    category: "设计"
+    constraint: "原型 token、布局、组件状态不可改"
+    impact: "前端还原优先于个人偏好"
+    owner: "设计 Lead / 前端 Lead"
+    verification: "三档视觉回归 ≤ 1% 差异"
+
+# -----------------------------------------------------------------------------
+# 假设（对应主文档 15.4）
+# -----------------------------------------------------------------------------
+assumptions:
+  - id: A-01
+    assumption: "全员有可用企业微信账号"
+    if_false: "登录方案需改"
+    validation: "通讯录抽样"
+    owner: "IT"
+    due: "W1"
+    status: unverified
+
+  - id: A-02
+    assumption: "企微可信域名、回调、JS 安全域名可配"
+    if_false: "无法 OAuth / 分享"
+    validation: "测试企业配置"
+    owner: "IT"
+    due: "W1"
+    status: unverified
+
+  - id: A-03
+    assumption: "腾讯云直播账号、备案、配额可用"
+    if_false: "直播延期"
+    validation: "开通测试流"
+    owner: "运维"
+    due: "W3"
+    status: unverified
+
+  - id: A-04
+    assumption: "LLM 网关合规、支持流式与引用"
+    if_false: "AI 方案调整"
+    validation: "PoC"
+    owner: "AI"
+    due: "W4"
+    status: unverified
+
+  - id: A-05
+    assumption: "全员规模约 2000 人，峰值 200 QPS"
+    if_false: "容量不足"
+    validation: "压测"
+    owner: "运维"
+    due: "W6"
+    status: unverified
+
+  - id: A-06
+    assumption: "审核员每日可处理约 50 条"
+    if_false: "队列积压"
+    validation: "试运行"
+    owner: "HR"
+    due: "W5"
+    status: unverified
+
+  - id: A-07
+    assumption: "原型 token 与组件可直接复用"
+    if_false: "还原偏差"
+    validation: "视觉回归"
+    owner: "设计"
+    due: "W1"
+    status: unverified
+
+  - id: A-08
+    assumption: "运营可提供 4 周种子内容"
+    if_false: "冷启动"
+    validation: "内容计划"
+    owner: "HR"
+    due: "W2"
+    status: unverified
+
+  - id: A-09
+    assumption: "HR 系统可导出花名册与入职日期"
+    if_false: "年陈不准"
+    validation: "数据抽样"
+    owner: "HR / IT"
+    due: "W2"
+    status: unverified
+
+  - id: A-10
+    assumption: "员工照片/视频内部展示已获授权"
+    if_false: "相册受限"
+    validation: "授权模板"
+    owner: "法务"
+    due: "W3"
+    status: unverified
+
+# -----------------------------------------------------------------------------
+# 架构决策记录索引
+# -----------------------------------------------------------------------------
+adrs:
+  - id: ADR-0001
+    title: "前端采用 Vue 3 + TypeScript + Vite"
+    path: "adr/0001-vue3.md"
+    status: accepted
+    requirements: [R-02, R-15]
+  - id: ADR-0002
+    title: "后端采用 NestJS 模块化单体"
+    path: "adr/0002-modular-monolith.md"
+    status: accepted
+    requirements: [R-03, R-04, R-05, R-06, R-07, R-14, R-16]
+  - id: ADR-0003
+    title: "数据库采用 PostgreSQL + pgvector"
+    path: "adr/0003-postgresql-pgvector.md"
+    status: accepted
+    requirements: [R-07, R-08, R-09, R-10, R-11, R-12]
+  - id: ADR-0004
+    title: "登录采用企业微信 OAuth"
+    path: "adr/0004-wecom-oauth.md"
+    status: accepted
+    requirements: [R-01, R-13, R-16]
+
+# -----------------------------------------------------------------------------
+# 模块登记（用于孤儿需求与孤儿模块检查）
+# -----------------------------------------------------------------------------
+modules:
+  auth: [R-01, R-10, R-16]
+  org: [R-01, R-13]
+  home: [R-02, R-03, R-09]
+  admin: [R-03, R-04, R-13, R-16]
+  forum: [R-04, R-14]
+  qa: [R-05, R-14]
+  cards: [R-06, R-14]
+  clubs: [R-07, R-14]
+  polls: [R-08]
+  care: [R-09]
+  docs: [R-10, R-11, R-12]
+  search: [R-10, R-11, R-12]
+  ai: [R-12]
+  notifications: [R-04, R-05, R-06, R-07, R-08, R-09, R-14]
+  audit: [R-06, R-07, R-13, R-16]
+  web: [R-15]
+
+# 内容型模块不单列需求，统一由内容发布、搜索与首页需求覆盖。
+supporting_modules:
+  news: [R-02, R-11]
+  albums: [R-02, R-11]
+  videos: [R-02, R-11]
+  festival: [R-02, R-09]
+  kbars: [R-02, R-11]
+  resources: [R-02, R-11]
+  honor: [R-02, R-09]
+  game: [R-02]
+  apps: [R-02]
+  users: [R-01]
+  files: [R-02]
+  points: [R-06, R-09]
+
+# -----------------------------------------------------------------------------
+# 质量门禁与 CI 检查
+# -----------------------------------------------------------------------------
+quality_gates:
+  - id: QG-01
+    rule: "每个 R-* 至少登记 1 个测试"
+    action: "阻断合并"
+  - id: QG-02
+    rule: "每个 P0 需求必须有 acceptance_owner"
+    action: "阻断合并"
+  - id: QG-03
+    rule: "R-* 引用的接口必须出现在 OpenAPI 或 AsyncAPI 契约中"
+    action: "阻断合并"
+  - id: QG-04
+    rule: "不得存在未映射到任何需求的模块"
+    action: "评审告警"
+  - id: QG-05
+    rule: "不得存在未映射到任何模块的需求"
+    action: "阻断合并"
+  - id: QG-06
+    rule: "P0 需求状态必须为 verified 才允许 GA"
+    action: "阻断发布"
+  - id: QG-07
+    rule: "假设超过 due 仍未验证，必须在 RAID 中升级"
+    action: "评审告警"
+
+ci_checks:
+  - "yaml 语法与 schema 校验"
+  - "ID 唯一性与格式校验"
+  - "requirements.goals 必须存在于 goals"
+  - "requirements.modules 必须存在于 modules 或 supporting_modules"
+  - "requirements.adr 必须存在于 adrs 且 path 可读"
+  - "P0 需求 tests 非空、acceptance_owner 非空"
+  - "OpenAPI operationId 与 interfaces 双向可查"
+  - "变更本文件时，PR 必须附带受影响测试的更新"
+
+# -----------------------------------------------------------------------------
+# 变更记录
+# -----------------------------------------------------------------------------
+change_log:
+  - version: 1
+    date: "2026-12-13"
+    change: "初版：5 个目标、16 条需求、12 条约束、10 条假设、4 个 ADR、模块登记与质量门禁"

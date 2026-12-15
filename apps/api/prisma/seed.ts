@@ -1,0 +1,437 @@
+/**
+ * 开发种子数据：npm run seed -w @bd/api
+ * 幂等：按唯一键 upsert，内容类数据仅在为空时插入。
+ */
+import { PrismaClient } from '@prisma/client';
+import { permissionsForRole, type Role } from '@bd/shared';
+import { hashPassword } from '../src/modules/auth/password';
+
+const prisma = new PrismaClient();
+
+const DEPARTMENTS = [
+  { name: '总办', sort: 1 },
+  { name: '人力资源部', sort: 2 },
+  { name: '市场部', sort: 3 },
+  { name: '研发中心', sort: 4 },
+  { name: '设计部', sort: 5 },
+  { name: '客户成功部', sort: 6 },
+];
+
+const USERS: Array<{
+  wecomUserId: string;
+  username?: string;
+  password?: string;
+  employeeNo: string;
+  name: string;
+  dept: string;
+  title: string;
+  role: Role;
+  birthday?: string;
+  hireDate?: string;
+}> = [
+  { wecomUserId: 'lin.zhiwei', username: 'admin', password: 'admin123', employeeNo: 'BD0001', name: '管理员', dept: '总办', title: '平台管理员', role: 'admin', hireDate: '2020-03-02' },
+  { wecomUserId: 'chen.yu', employeeNo: 'BD0002', name: '陈屿', dept: '总办', title: '首席执行官', role: 'ceo', hireDate: '2019-06-18' },
+  { wecomUserId: 'su.wan', employeeNo: 'BD0011', name: '苏晚', dept: '人力资源部', title: '文化运营', role: 'reviewer', birthday: '1994-05-20', hireDate: '2021-04-12' },
+  { wecomUserId: 'gu.qinghe', employeeNo: 'BD0021', name: '顾清和', dept: '市场部', title: '品牌经理', role: 'employee', birthday: '1992-09-08', hireDate: '2022-02-21' },
+  { wecomUserId: 'xu.nian', employeeNo: 'BD0022', name: '许念', dept: '研发中心', title: '前端工程师', role: 'employee', birthday: '1996-12-03', hireDate: '2023-07-10' },
+  { wecomUserId: 'zhou.jing', employeeNo: 'BD0023', name: '周景', dept: '研发中心', title: '后端工程师', role: 'employee', hireDate: '2022-11-01' },
+  { wecomUserId: 'he.wanqing', employeeNo: 'BD0024', name: '何晚晴', dept: '设计部', title: '视觉设计师', role: 'employee', birthday: '1995-01-16', hireDate: '2023-03-06' },
+  { wecomUserId: 'song.chi', employeeNo: 'BD0025', name: '宋迟', dept: '客户成功部', title: '客户成功经理', role: 'employee', birthday: '1993-11-25', hireDate: '2021-09-13' },
+];
+
+const CARD_THEMES = [
+  { code: 'professional', name: '专业', color: '#F6C445', deep: '#7A5A10', slogan: '专业是半岛的底色', en: 'PROFESSIONAL', sort: 1 },
+  { code: 'innovation', name: '创新', color: '#1F5C8B', deep: '#0E3550', slogan: '把想法变成答案', en: 'INNOVATION', sort: 2 },
+  { code: 'customer', name: '客户', color: '#F49BC0', deep: '#8A2E52', slogan: '以客户之心为心', en: 'CUSTOMER', sort: 3 },
+  { code: 'collaboration', name: '协作', color: '#2FA36B', deep: '#135A38', slogan: '一个人走得快，一群人走得远', en: 'TOGETHER', sort: 4 },
+];
+
+const GAME_QUESTIONS = [
+  { stem: '半岛医疗的使命是什么？', options: ['让医疗更温暖', '让医疗更专业', '为客户创造价值', '让每个人更健康'], answerIndex: 0, explanation: '使命：让医疗更温暖。' },
+  { stem: '提交论坛帖子后，通常需要经过什么流程？', options: ['直接发布', '运营审核后发布', 'CEO 审批', '无需任何流程'], answerIndex: 1, explanation: '论坛内容采用先审后发。' },
+  { stem: '点赞卡送出后，收卡人如何兑现？', options: ['自动到账', '由运营统一发放', '到指定地点出示卡码核销', '联系 HR 领取'], answerIndex: 2, explanation: '凭卡码线下核销。' },
+  { stem: '知识库文档的可见范围可以设置为什么？', options: ['仅自己', '全员或指定部门', '仅管理员', '仅本部门'], answerIndex: 1, explanation: '支持全员可见或按部门授权。' },
+  { stem: '活动名额已满时，报名会进入哪里？', options: ['直接失败', '候选池', '候补队列', '自动扩容'], answerIndex: 2, explanation: '开启候补时进入候补队列。' },
+];
+
+const POINTS_RULES = [
+  { eventType: 'forum_post_published', points: 10, dailyCap: 30 },
+  { eventType: 'forum_comment_created', points: 2, dailyCap: 10 },
+  { eventType: 'qa_answer', points: 5, dailyCap: 20 },
+  { eventType: 'qa_answer_accepted', points: 20, dailyCap: null },
+  { eventType: 'qa_question_created', points: 2, dailyCap: 10 },
+  { eventType: 'card_sent', points: 5, dailyCap: 25 },
+  { eventType: 'card_received', points: 3, dailyCap: null },
+  { eventType: 'activity_attended', points: 15, dailyCap: 30 },
+  { eventType: 'poll_vote_cast', points: 1, dailyCap: 5 },
+  { eventType: 'game_completed', points: 10, dailyCap: 10 },
+  { eventType: 'manual_adjustment', points: 0, dailyCap: null },
+];
+
+const CARE_PACKAGES = [
+  { name: '能量下午茶', type: 'drink', value: '任选一杯', timeWindow: '14:00-17:00', icon: 'coffee', description: '忙碌的下午，给自己一杯咖啡的时间。' },
+  { name: '温暖加班餐', type: 'meal', value: '一份热餐', timeWindow: '19:00-21:00', icon: 'meal', description: '晚归的灯，也有一碗热汤。' },
+  { name: '生日小礼', type: 'gift', value: '生日礼物一份', timeWindow: null, icon: 'gift', description: '属于你的日子，社区与你一起记得。' },
+];
+
+async function seedDepartments() {
+  const map = new Map<string, string>();
+  for (const d of DEPARTMENTS) {
+    let row = await prisma.department.findFirst({ where: { name: d.name } });
+    if (!row) row = await prisma.department.create({ data: { name: d.name, sort: d.sort } });
+    map.set(d.name, row.id);
+  }
+  return map;
+}
+
+async function seedRoles() {
+  for (const code of ['employee', 'reviewer', 'admin', 'ceo'] as Role[]) {
+    await prisma.role.upsert({
+      where: { code },
+      update: { permissions: permissionsForRole(code) as unknown as object },
+      create: { code, name: code, permissions: permissionsForRole(code) as unknown as object },
+    });
+  }
+}
+
+async function seedUsers(deptIds: Map<string, string>) {
+  const map = new Map<string, string>();
+  for (const u of USERS) {
+    const row = await prisma.user.upsert({
+      where: { wecomUserId: u.wecomUserId },
+      update: {
+        name: u.name,
+        deptId: deptIds.get(u.dept) ?? null,
+        title: u.title,
+        role: u.role,
+        birthday: u.birthday ? new Date(u.birthday) : null,
+        hireDate: u.hireDate ? new Date(u.hireDate) : null,
+        ...(u.username
+          ? { username: u.username, passwordHash: hashPassword(u.password ?? '') }
+          : {}),
+      },
+      create: {
+        wecomUserId: u.wecomUserId,
+        username: u.username ?? null,
+        passwordHash: u.password ? hashPassword(u.password) : null,
+        employeeNo: u.employeeNo,
+        name: u.name,
+        deptId: deptIds.get(u.dept) ?? null,
+        title: u.title,
+        role: u.role,
+        birthday: u.birthday ? new Date(u.birthday) : null,
+        hireDate: u.hireDate ? new Date(u.hireDate) : null,
+      },
+    });
+    map.set(u.wecomUserId, row.id);
+    await prisma.userPoints.upsert({
+      where: { userId: row.id },
+      update: {},
+      create: { userId: row.id, total: 0 },
+    });
+  }
+  return map;
+}
+
+async function seedSettings() {
+  const settings: Array<{ key: string; value: unknown }> = [
+    {
+      key: 'ai.config',
+      value: {
+        starters: [
+          '报销单据丢了怎么办',
+          '年假可以跨年结转吗',
+          '客户要检测报告找谁',
+          '最近有什么活动可以报名',
+        ],
+      },
+    },
+    { key: 'home.block.ai.enabled', value: false },
+    { key: 'news.push.enabled', value: false },
+    {
+      key: 'home.config',
+      value: {
+        version: 1,
+        hero: {
+          eyebrow: '半岛医疗 · 桃花岛社区',
+          title: '让每一次相遇，都成为温暖的开始',
+          subtitle: '在这里，看见公司的此刻，也看见彼此。',
+          ctaLabel: '走进社区',
+          ctaTo: '/news',
+        },
+        today: { enabled: true, title: '今日岛上' },
+        quickKeys: [
+          { key: 'news', label: '半岛要闻', to: '/news' },
+          { key: 'albums', label: '光影相册', to: '/albums' },
+          { key: 'videos', label: '视频与直播', to: '/videos' },
+          { key: 'festival', label: '节日关怀', to: '/festival' },
+          { key: 'docs', label: '知识库', to: '/docs' },
+          { key: 'forum', label: '桃花论坛', to: '/forum' },
+        ],
+        feed: { enabled: true, title: '社区新鲜事' },
+        ai: { enabled: false },
+      },
+    },
+    {
+      key: 'community.manifest',
+      value: {
+        name: '桃花岛社区',
+        company: '半岛医疗',
+        slogan: '让医疗更温暖',
+        footerNote: '半岛医疗文化交流平台',
+      },
+    },
+  ];
+  for (const s of settings) {
+    await prisma.adminSetting.upsert({
+      where: { key: s.key },
+      update: {},
+      create: { key: s.key, value: s.value as object },
+    });
+  }
+}
+
+async function seedCardThemes() {
+  for (const t of CARD_THEMES) {
+    await prisma.cardTheme.upsert({ where: { code: t.code }, update: {}, create: t });
+  }
+}
+
+async function seedPointsRules() {
+  for (const r of POINTS_RULES) {
+    await prisma.pointsRule.upsert({ where: { eventType: r.eventType }, update: {}, create: r });
+  }
+}
+
+async function seedGameQuestions() {
+  if ((await prisma.gameQuestion.count()) > 0) return;
+  await prisma.gameQuestion.createMany({ data: GAME_QUESTIONS.map((q, i) => ({ ...q, sort: i + 1, options: q.options })) });
+}
+
+async function seedCarePackages() {
+  if ((await prisma.carePackage.count()) > 0) return;
+  await prisma.carePackage.createMany({ data: CARE_PACKAGES.map((p, i) => ({ ...p, sort: i + 1 })) });
+}
+
+async function seedContent(ids: { admin: string; reviewer: string }) {
+  const now = new Date();
+
+  if ((await prisma.news.count()) === 0) {
+    const news = [
+      {
+        category: 'company',
+        title: '桃花岛社区正式上线：把半岛的故事，写在一起',
+        summary: '从今天起，新闻、相册、视频、知识与活动，都在一个地方相遇。',
+        body: [
+          { type: 'paragraph', text: '经过数月的筹备，桃花岛社区今天正式与大家见面。' },
+          { type: 'paragraph', text: '这里不是又一个工作系统，而是一块属于半岛人的文化自留地：记录值得记住的时刻，也让彼此被看见。' },
+          { type: 'heading', text: '岛上有什么' },
+          { type: 'paragraph', text: '半岛要闻、光影相册、视频与直播、节日关怀、知识库，以及正在生长的论坛与问答。' },
+        ],
+        authorId: ids.reviewer,
+        status: 'published',
+        pinned: true,
+        featured: true,
+        publishedAt: now,
+        tags: ['上线', '社区'],
+        viewCount: 128,
+      },
+      {
+        category: 'culture',
+        title: '一封写给半岛人的信：我们为什么做桃花岛',
+        summary: '技术让距离变短，文化让人心靠近。',
+        body: [
+          { type: 'paragraph', text: '我们相信，一家公司的温度，藏在那些没有被 KPI 记录的时刻里。' },
+          { type: 'paragraph', text: '桃花岛想做的，是给这些时刻一个安放的位置。' },
+        ],
+        authorId: ids.admin,
+        status: 'published',
+        featured: true,
+        publishedAt: new Date(now.getTime() - 86400000),
+        tags: ['文化'],
+        viewCount: 86,
+      },
+      {
+        category: 'company',
+        title: '十二月员工关怀计划：冬日里的一杯热饮',
+        summary: '本月起，关怀中心新增冬日热饮与加班餐。',
+        body: [{ type: 'paragraph', text: '详情请前往「关怀中心」查看并领取。' }],
+        authorId: ids.reviewer,
+        status: 'published',
+        publishedAt: new Date(now.getTime() - 2 * 86400000),
+        tags: ['关怀'],
+        viewCount: 54,
+      },
+    ];
+    for (const n of news) await prisma.news.create({ data: n });
+  }
+
+  if ((await prisma.album.count()) === 0) {
+    const album = await prisma.album.create({
+      data: {
+        title: '2026 年度团建 · 山海之间',
+        description: '把笑声留在海边，把彼此留在心里。',
+        date: new Date('2026-10-18'),
+        visibility: 'all',
+        ownerId: ids.reviewer,
+        photoCount: 3,
+      },
+    });
+    await prisma.photo.createMany({
+      data: [
+        { albumId: album.id, caption: '出发前的合影', sort: 1 },
+        { albumId: album.id, caption: '海边的傍晚', sort: 2 },
+        { albumId: album.id, caption: '篝火旁的故事', sort: 3 },
+      ],
+    });
+  }
+
+  if ((await prisma.video.count()) === 0) {
+    await prisma.video.create({
+      data: {
+        kind: 'recorded',
+        title: '半岛年度回顾 · 2026',
+        description: '这一年，我们一起走过的路。',
+        status: 'published',
+        publishedAt: now,
+        duration: 186,
+        viewers: 240,
+      },
+    });
+  }
+
+  if ((await prisma.festival.count()) === 0) {
+    await prisma.festival.create({
+      data: {
+        name: '元旦',
+        icon: 'sunrise',
+        date: new Date('2027-01-01'),
+        description: '新的一年，愿你所行皆坦途，所愿皆成真。',
+        gift: '新年福袋',
+        status: 'active',
+      },
+    });
+  }
+
+  if ((await prisma.doc.count()) === 0) {
+    await prisma.doc.createMany({
+      data: [
+        {
+          title: '新人入职指南',
+          category: 'onboarding',
+          summary: '入职第一周需要知道的一切。',
+          body: [
+            { type: 'heading', text: '欢迎加入半岛' },
+            { type: 'paragraph', text: '请先完成账号激活，并阅读《半岛文化手册》。' },
+            { type: 'list', items: ['领取工位与设备', '加入部门群', '完成新人闯关'] },
+          ],
+          authorId: ids.reviewer,
+          visibility: 'all',
+          status: 'published',
+          publishedAt: now,
+          viewCount: 312,
+        },
+        {
+          title: '内容发布规范',
+          category: 'operation',
+          summary: '论坛、新闻与相册的发布与审核约定。',
+          body: [{ type: 'paragraph', text: '所有对外可见内容均需经过审核，请勿发布敏感信息。' }],
+          authorId: ids.admin,
+          visibility: 'all',
+          status: 'published',
+          publishedAt: now,
+          viewCount: 97,
+        },
+      ],
+    });
+  }
+
+  if ((await prisma.club.count()) === 0) {
+    const club = await prisma.club.create({
+      data: {
+        name: '半岛跑步俱乐部',
+        icon: 'run',
+        description: '每周三傍晚，一起跑过城市的灯。',
+        ownerId: ids.admin,
+        memberCount: 1,
+      },
+    });
+    await prisma.clubMember.create({ data: { clubId: club.id, userId: ids.admin, role: 'owner' } });
+    await prisma.activity.create({
+      data: {
+        clubId: club.id,
+        title: '周三夜跑 · 滨江线',
+        description: '集合点：公司一楼大堂。',
+        startAt: new Date(now.getTime() + 3 * 86400000),
+        endAt: new Date(now.getTime() + 3 * 86400000 + 5400000),
+        place: '滨江绿道',
+        quota: 20,
+        status: 'published',
+        createdBy: ids.admin,
+        publishedAt: now,
+        rsvpDeadlineAt: new Date(now.getTime() + 2 * 86400000),
+      },
+    });
+  }
+
+  if ((await prisma.poll.count()) === 0) {
+    const poll = await prisma.poll.create({
+      data: {
+        title: '你更喜欢哪种团建形式？',
+        description: '帮助我们把下一次相聚安排得更好。',
+        multi: false,
+        kind: 'poll',
+        status: 'published',
+        authorId: ids.reviewer,
+      },
+    });
+    await prisma.pollOption.createMany({
+      data: [
+        { pollId: poll.id, text: '户外运动', sort: 1 },
+        { pollId: poll.id, text: '手作体验', sort: 2 },
+        { pollId: poll.id, text: 'City Walk', sort: 3 },
+        { pollId: poll.id, text: '主题聚餐', sort: 4 },
+      ],
+    });
+  }
+
+  if ((await prisma.honorPeriod.count()) === 0) {
+    await prisma.honorPeriod.create({
+      data: {
+        code: '2026-q4',
+        label: '2026 Q4',
+        title: '本季度最想感谢的人',
+        deadline: new Date(now.getTime() + 14 * 86400000),
+        status: 'voting',
+        publishedAt: now,
+        rules: { maxVotesPerUser: 1, anonymous: false },
+      },
+    });
+  }
+}
+
+async function main() {
+  console.log('Seeding 桃花岛社区 …');
+  const deptIds = await seedDepartments();
+  await seedRoles();
+  const users = await seedUsers(deptIds);
+  await seedSettings();
+  await seedCardThemes();
+  await seedPointsRules();
+  await seedGameQuestions();
+  await seedCarePackages();
+  await seedContent({
+    admin: users.get('lin.zhiwei')!,
+    reviewer: users.get('su.wan')!,
+  });
+  console.log('Seed done. 本地管理员 admin / admin123；开发身份 wecomUserId: lin.zhiwei / su.wan / gu.qinghe / chen.yu');
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@bd/shared": ["packages/shared/src/index.ts"],
+      "@bd/shared/*": ["packages/shared/src/*"],
+      "@bd/design-tokens": ["packages/design-tokens/src/tokens.ts"],
+      "@bd/design-tokens/*": ["packages/design-tokens/*"]
+    }
+  }
+}

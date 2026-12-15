@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bd-postgres
+    environment:
+      POSTGRES_USER: bd
+      POSTGRES_PASSWORD: bd
+      POSTGRES_DB: bd_culture
+    ports:
+      - '5432:5432'
+    volumes:
+      - bd_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bd -d bd_culture']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: bd-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - bd_redis:/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    container_name: bd-meili
+    environment:
+      MEILI_MASTER_KEY: dev_master_key
+      MEILI_ENV: development
+    ports:
+      - '7700:7700'
+    volumes:
+      - bd_meili:/meili_data
+
+  minio:
+    image: minio/minio:latest
+    container_name: bd-minio
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - bd_minio:/data
+
+volumes:
+  bd_pg:
+  bd_redis:
+  bd_meili:
+  bd_minio:

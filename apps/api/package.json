@@ -1,0 +1,43 @@
+{
+  "name": "@bd/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run build -w @bd/shared && nest start --watch",
+    "dev:fast": "npm run build -w @bd/shared && tsx watch src/main.ts",
+    "build": "npm run build -w @bd/shared && nest build",
+    "start": "node dist/main.js",
+    "typecheck": "npm run build -w @bd/shared && tsc -p tsconfig.json --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:push": "prisma db push",
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/s3-request-presigner": "3.1189.0",
+    "@bd/shared": "*",
+    "@fastify/cookie": "11.1.5",
+    "@fastify/cors": "11.4.3",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/config": "12.1.1",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/jwt": "12.0.5",
+    "@nestjs/platform-fastify": "12.6.3",
+    "@prisma/client": "6.19.3",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "fastify": "5.12.9",
+    "ioredis": "6.1.1",
+    "meilisearch": "0.64.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@types/node": "26.6.12",
+    "prisma": "6.19.3",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

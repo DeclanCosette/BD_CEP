@@ -1,0 +1,5265 @@
+openapi: 3.1.0
+info:
+  title: 半岛医疗文化交流平台 API · M1 骨架
+  version: 0.2.0-m1
+  summary: 桃花岛社区 M1 内容门户 API 契约骨架
+  description: |
+    本文件由 `doc/modules/` 的 M1 端点表抽取，供后端生成 NestJS 契约、前端生成类型。
+    范围依据主文档 12.1「M1 内容门户」：登录、首页、新闻、相册、视频、节日、知识库、搜索。
+    对应模块：17（仅认证）、01、02、03、04、05（仅节日关怀）、09、18。
+    统一约定见 `doc/modules/_shared.md`：前缀 `/api/v1`、camelCase、成功响应不套 data 包络、
+    cursor 分页、错误体 `{code,message,details?,requestId}`、`Idempotency-Key`、`If-Match`、
+    业务时间 `+08:00`、UUID v4、软删除。
+    未从文档推导出的字段不编造，以 `x-todo` 标注；M1 边界见 `doc/M1-scope-freeze.md`。
+  contact:
+    name: 平台架构组
+  license:
+    name: Internal
+    identifier: LicenseRef-Internal
+servers:
+  - url: https://{host}/api/v1
+    description: 生产环境 API 网关；host 由部署配置注入
+    variables:
+      host:
+        default: api.community.example.com
+        description: 生产 API 域名（不含协议与路径）
+  - url: https://{host}/api/v1
+    description: 预发/测试环境 API 网关；host 由部署配置注入
+    variables:
+      host:
+        default: api-staging.community.example.com
+        description: 预发 API 域名（不含协议与路径）
+tags:
+  - name: auth
+    description: 登录与会话（模块 17；M1 仅认证，不含成员/角色/审计后台）
+  - name: home
+    description: 首页聚合（模块 01）
+  - name: news
+    description: 新闻动态（模块 02）
+  - name: albums
+    description: 相册（模块 03）
+  - name: videos
+    description: 视频与回放/预告（模块 04；直播播放与聊天为 v1.2 预留）
+  - name: festival
+    description: 节日关怀（模块 05 的 B 子模块；资源/闯关/应用不在 M1）
+  - name: docs
+    description: 知识库（模块 09）
+  - name: search
+    description: 全站搜索（模块 18；不含管理员重建接口）
+security:
+  - bearerAuth: []
+paths:
+  /auth/wecom/authorize:
+    post:
+      operationId: auth_startWecomAuthorize
+      tags: [auth]
+      summary: 生成企微授权地址与一次性 state
+      description: 公开端点。登录页进入时调用；签发 state 存 Redis 10 分钟，绑定 redirectUri 与浏览器 nonce，返回企微授权地址。见 17 §5.1.1 / §6.1。
+      security: []
+      x-permission: ""
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthAuthorizeRequest'
+      responses:
+        '200':
+          description: 授权地址已生成；同时下发绑定 nonce 的 HttpOnly Cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthAuthorizeResponse'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: "AUTH_WECOM_UNAVAILABLE：企微接口不可用"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/wecom/exchange:
+    post:
+      operationId: auth_exchangeWecomCode
+      tags: [auth]
+      summary: 企微 OAuth code 换平台会话
+      description: 公开端点。校验 state 与一次性 code，成功后返回 access token，并下发 HttpOnly refresh Cookie 与 csrf Cookie。见 17 §5.1。
+      security: []
+      x-permission: ""
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthExchangeRequest'
+      responses:
+        '200':
+          description: 会话创建成功；同时下发 refresh 与 csrf Cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthExchangeResponse'
+        '401':
+          description: "AUTH_CODE_INVALID / AUTH_CODE_USED / AUTH_STATE_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: "AUTH_USER_DISABLED / AUTH_USER_NOT_PROVISIONED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: "AUTH_WECOM_UNAVAILABLE：企微接口不可用"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/refresh:
+    post:
+      operationId: auth_refresh
+      tags: [auth]
+      summary: 刷新并轮换 refresh token
+      description: 使用 refresh Cookie 与 X-CSRF-Token 双提交；不要求 Bearer。轮换旧 refresh，10 秒宽限期处理多标签页并发。见 17 §5.2。
+      security: []
+      x-permission: ""
+      x-todo: "仅依赖 refresh Cookie 与 CSRF，无独立权限码"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: 与 csrf Cookie 相等的双提交令牌
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: 刷新成功；新 refresh 覆盖 Cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshResponse'
+        '401':
+          description: "AUTH_REFRESH_INVALID / AUTH_SESSION_REVOKED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: "AUTH_CSRF_INVALID / AUTH_USER_DISABLED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/logout:
+    post:
+      operationId: auth_logout
+      tags: [auth]
+      summary: 登出当前会话
+      description: 撤销当前会话并清理 Cookie；会话不存在或已撤销仍返回 204。见 17 §5.3。
+      x-permission: ""
+      x-todo: "仅需登录，无独立权限码"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: 无响应体；Set-Cookie 将 refresh 与 csrf 置空
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: "AUTH_CSRF_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me:
+    get:
+      operationId: auth_getMe
+      tags: [auth]
+      summary: 当前用户、角色与权限
+      description: 路由守卫初始化会话；返回用户、权限码集合与权限版本。见 17 §5.4。Cache-Control 为 no-store。
+      x-permission: ""
+      x-todo: "仅需登录，无独立权限码"
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag；可用于条件请求，但不得被 CDN 缓存
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 当前用户与权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: "AUTH_USER_DISABLED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/sessions:
+    get:
+      operationId: auth_listSessions
+      tags: [auth]
+      summary: 本人会话列表
+      description: 返回未撤销且未过期的会话；IP 掩码、UA 摘要，最多 50 条。见 17 §5.5。
+      x-permission: auth.session.read
+      responses:
+        '200':
+          description: 本人会话列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/sessions/{id}/revoke:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 会话 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: auth_revokeSession
+      tags: [auth]
+      summary: 撤销本人指定会话
+      description: 资源级校验会话归属；已撤销返回 204。见 17 §5.6。
+      x-permission: auth.session.revoke
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeSessionRequest'
+      responses:
+        '204':
+          description: 撤销成功（幂等）
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "AUTH_SESSION_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/sessions/revoke-all:
+    post:
+      operationId: auth_revokeAllSessions
+      tags: [auth]
+      summary: 撤销本人全部会话
+      description: 可保留当前会话；见 17 §5.7。
+      x-permission: auth.session.revoke
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeAllRequest'
+      responses:
+        '200':
+          description: 已撤销会话数量
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevokeAllResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /home/summary:
+    get:
+      operationId: home_getSummary
+      tags: [home]
+      summary: 首页首屏聚合
+      description: |
+        首屏唯一聚合请求，服务端并行取数并按区块降级。见 01 §5.1。
+        按 README C-05 与 _shared 4.1，M1 统一直接资源，不使用 `{code,message,requestId,data}` 包络；
+        本 schema 描述原响应中的 `data` 内层对象。降级区块写入 `degraded`，具体原因只写服务端日志。
+      x-permission: home.view
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag；命中返回 304
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 首页聚合结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeSummary'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /news:
+    get:
+      operationId: news_list
+      tags: [news]
+      summary: 新闻列表
+      description: 只返回已发布且到发布时间的可见内容；支持分类/标签/游标。见 02 §5.1。
+      x-permission: news.read
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: "`all` 或四个分类 code；非法值 422 NEWS_INVALID_CATEGORY"
+          schema:
+            type: string
+            enum: [all, company_news, notice, culture, industry]
+            default: all
+        - name: tag
+          in: query
+          required: false
+          description: 标签精确匹配，≤20 字
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/NewsListLimitParam'
+      responses:
+        '200':
+          description: 新闻列表；首次请求可返回 headline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsList'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: "NEWS_INVALID_CATEGORY / VALIDATION_INVALID_CURSOR"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      operationId: news_create
+      tags: [news]
+      summary: 新建新闻草稿或直接发布
+      description: 作者取当前登录用户；status 默认 draft，传 published 时按 publishedAt 立即或定时发布。见 02 §5.7.2。
+      x-permission: news.publish
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsCreateRequest'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsCreateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: "NEWS_VALIDATION_FAILED；details.errors 给出字段与原因"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/categories:
+    get:
+      operationId: news_listCategories
+      tags: [news]
+      summary: 新闻分类与可见条数
+      description: v1 固定四类，顺序固定。见 02 §5.2。
+      x-permission: news.read
+      responses:
+        '200':
+          description: 分类列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsCategoryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/manage:
+    get:
+      operationId: news_listForManage
+      tags: [news]
+      summary: 管理端新闻列表
+      description: 含草稿/定时/归档/删除；status=scheduled 为派生字段。见 02 §5.7.1。
+      x-permission: news.manage
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 状态筛选；默认 all，不含 deleted
+          schema:
+            type: string
+            enum: [all, draft, published, scheduled, archived, deleted]
+            default: all
+        - name: category
+          in: query
+          required: false
+          description: 分类 code 或 all
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: 标题/摘要模糊匹配，≤30 字
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/NewsManageLimitParam'
+      responses:
+        '200':
+          description: 管理端新闻列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsManageList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    get:
+      operationId: news_get
+      tags: [news]
+      summary: 新闻详情
+      description: 返回正文块、相关阅读与本人点赞状态；草稿/定时未到/归档/删除返回 404。见 02 §5.3。
+      x-permission: news.read
+      parameters:
+        - name: previewToken
+          in: query
+          required: false
+          description: 草稿预览 token；需 news.manage 且绑定 newsId + userId
+          schema:
+            type: string
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 新闻详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsDetailResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND：新闻不存在或已下架，不泄露草稿存在性"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    patch:
+      operationId: news_update
+      tags: [news]
+      summary: 更新新闻内容
+      description: 不允许通过 PATCH 改变状态；已发布内容保存后立即生效并更新 updatedAt。见 02 §5.7.3。
+      x-permission: news.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsUpdateRequest'
+      responses:
+        '200':
+          description: 更新成功；只返回状态摘要，不回显正文
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsUpdateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "NEWS_VERSION_CONFLICT：If-Match 与当前 updatedAt 不一致"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "NEWS_VALIDATION_FAILED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: news_delete
+      tags: [news]
+      summary: 软删除新闻
+      description: 仅管理员；默认 HRBP 与指定发布人只能下架。见 02 §5.7.5。
+      x-permission: news.delete
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: 删除成功
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}/views:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_reportView
+      tags: [news]
+      summary: 上报新闻阅读数
+      description: 同用户 30 分钟内去重；失败静默。见 02 §5.4。
+      x-permission: news.read
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsViewRequest'
+      responses:
+        '200':
+          description: 当前阅读数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsViewResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}/like:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_setLike
+      tags: [news]
+      summary: 设置新闻点赞目标状态
+      description: 非 toggle；重复 liked=true/false 均幂等。见 02 §5.5。
+      x-permission: news.read
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsLikeRequest'
+      responses:
+        '200':
+          description: 当前点赞状态与计数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsLikeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND：归档/删除或草稿"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}/share:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_createShare
+      tags: [news]
+      summary: 生成站内或外部分享
+      description: channel=link/forum 返回站内分享元数据；channel=external 需 news.manage，生成签名外链。见 02 §5.6。
+      x-permission: "news.read；channel=external 需 news.manage"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsShareRequest'
+      responses:
+        '200':
+          description: 分享结果；按 channel 返回不同结构
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsShareResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /news/shared/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: 外部分享 token（32 字节随机值）
+        schema:
+          type: string
+    get:
+      operationId: news_getShared
+      tags: [news]
+      summary: 外部分享只读详情
+      description: 免登录；只返回展示字段，不返回内部 id、点赞/阅读数。见 02 §5.6.1。
+      security: []
+      x-permission: ""
+      x-todo: "公开端点；仅签名 token 鉴权"
+      responses:
+        '200':
+          description: 外部分享只读内容
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedNews'
+        '404':
+          description: "SHARE_LINK_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: "SHARE_LINK_EXPIRED / SHARE_LINK_REVOKED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /news/{id}/share-links/{shareId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+      - name: shareId
+        in: path
+        required: true
+        description: 外部分享链接 ID
+        schema:
+          type: string
+    delete:
+      operationId: news_revokeShareLink
+      tags: [news]
+      summary: 撤销外部分享链接
+      description: 创建人或管理员可撤销；立即失效。见 02 §4.2 / §5.6。
+      x-permission: news.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: 撤销成功（幂等）；已撤销的链接再次撤销仍返回 204，链接立即失效
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "SHARE_LINK_NOT_FOUND：分享链接不存在或不属于该新闻；新闻不存在时为 NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /news/{id}/publish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_publish
+      tags: [news]
+      summary: 发布或定时发布新闻
+      description: publishedAt 为 null 立即发布，未来时间定时发布；不新增 scheduled 状态。见 02 §5.7.4。
+      x-permission: news.publish
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsPublishRequest'
+      responses:
+        '200':
+          description: 发布结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsPublishResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: "NEWS_VALIDATION_FAILED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}/cancel-schedule:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_cancelSchedule
+      tags: [news]
+      summary: 取消定时发布
+      description: 仅未到发布时间的已发布内容可取消；结果 status=draft、publishedAt=null。见 02 §5.7.5。
+      x-permission: news.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 已退回草稿
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}/archive:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_archive
+      tags: [news]
+      summary: 下架新闻
+      description: 结果 status=archived，公开 404，可恢复。见 02 §5.7.5。
+      x-permission: news.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 已下架
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}/restore:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_restore
+      tags: [news]
+      summary: 恢复归档或软删除新闻
+      description: 归档恢复用 news.manage；软删除恢复用 news.delete 且限 30 天内；结果 status=draft。见 02 §5.7.5。
+      x-permission: "news.delete / news.manage"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 已恢复为草稿
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}/pin:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_setPinned
+      tags: [news]
+      summary: 置顶或取消置顶新闻
+      description: 最多 3 条；仅 published 且已到发布时间可置顶。见 02 §5.7.6。
+      x-permission: news.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsPinRequest'
+      responses:
+        '200':
+          description: 置顶状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsPinResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "NEWS_PIN_LIMIT / NEWS_INVALID_STATE"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/{id}/preview-token:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 新闻 ID
+        schema:
+          type: string
+    post:
+      operationId: news_createPreviewToken
+      tags: [news]
+      summary: 签发草稿预览 token
+      description: token 绑定 newsId + userId，30 分钟有效。见 02 §5.7.7。
+      x-permission: news.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 预览链接与过期时间
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsPreviewTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: "NEWS_FORBIDDEN：无 news.manage"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: "NEWS_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /news/import:
+    post:
+      operationId: news_import
+      tags: [news]
+      summary: Excel 导入《半岛半月谈》
+      description: 仅创建草稿；dryRun=true 只校验不落库。见 02 §5.7.8。
+      x-permission: news.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: .xlsx，≤5MB、≤200 行
+                dryRun:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: 导入结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsImportResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /albums:
+    get:
+      operationId: albums_list
+      tags: [albums]
+      summary: 相册列表
+      description: 只返回未删除且可见相册；photoTotal 仅首次请求返回。见 03 §5.1。
+      x-permission: albums.read
+      parameters:
+        - name: visibility
+          in: query
+          required: false
+          description: 筛选范围
+          schema:
+            type: string
+            enum: [all, mine, department]
+            default: all
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [latest, oldest]
+            default: latest
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: 相册列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlbumList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      operationId: albums_create
+      tags: [albums]
+      summary: 创建相册
+      description: owner 为当前用户；写 album.created。见 03 §5.4。
+      x-permission: albums.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlbumCreateRequest'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlbumCreateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: "ALBUM_TITLE_INVALID / ALBUM_VISIBILITY_INVALID / ALBUM_DEPARTMENT_REQUIRED / ALBUM_DEPARTMENT_INVALID / VALIDATION_FAILED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /albums/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 相册 ID
+        schema:
+          type: string
+    get:
+      operationId: albums_get
+      tags: [albums]
+      summary: 相册详情
+      description: 不可见同样返回 404；departmentIds 仅可见成员与 owner/admin 返回。见 03 §5.2。
+      x-permission: albums.read
+      responses:
+        '200':
+          description: 相册详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlbumDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "ALBUM_NOT_FOUND：不存在或不可见"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: albums_update
+      tags: [albums]
+      summary: 编辑相册
+      description: owner 只能改自己的，admin 可改全部；version 必填且与 If-Match 一致。见 03 §5.5。
+      x-permission: albums.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlbumUpdateRequest'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlbumUpdateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "ALBUM_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "ALBUM_DELETED / ALBUM_VERSION_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "ALBUM_DEPARTMENT_REQUIRED / ALBUM_DEPARTMENT_INVALID / ALBUM_TITLE_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: albums_delete
+      tags: [albums]
+      summary: 删除相册
+      description: 仅 admin；事务内软删除相册与照片。见 03 §5.6。
+      x-permission: albums.delete
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: 删除成功（幂等）
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "ALBUM_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "ALBUM_VERSION_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /albums/{id}/photos:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 相册 ID
+        schema:
+          type: string
+    get:
+      operationId: albums_listPhotos
+      tags: [albums]
+      summary: 相册照片分页
+      description: 按 sort ASC, id ASC；URL 签名 10 分钟。见 03 §5.3。
+      x-permission: albums.read
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/PhotosLimitParam'
+      responses:
+        '200':
+          description: 照片分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: "ALBUM_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: albums_addPhoto
+      tags: [albums]
+      summary: 绑定照片到相册
+      description: 媒体须 ready 且属于当前用户（admin 可绑未归属）；重复绑定返回已有照片 200。见 03 §5.7。
+      x-permission: albums.upload
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoAddRequest'
+      responses:
+        '200':
+          description: 绑定成功；首次与重复绑定均返回照片
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoAddResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: "FORBIDDEN_ROLE / MEDIA_FORBIDDEN"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: "ALBUM_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "ALBUM_DELETED / ALBUM_PHOTO_LIMIT / PHOTO_MEDIA_NOT_READY / PHOTO_ALREADY_BOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "PHOTO_MEDIA_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /albums/{id}/photos/{photoId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 相册 ID
+        schema:
+          type: string
+      - name: photoId
+        in: path
+        required: true
+        description: 照片 ID
+        schema:
+          type: string
+    delete:
+      operationId: albums_deletePhoto
+      tags: [albums]
+      summary: 删除相册照片
+      description: 软删除；删封面自动取 sort 最小剩余照片。见 03 §5.8。
+      x-permission: albums.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: 删除后的计数与封面
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoDeleteResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "ALBUM_NOT_FOUND / PHOTO_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "ALBUM_DELETED / ALBUM_VERSION_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /albums/{id}/photos/reorder:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 相册 ID
+        schema:
+          type: string
+    post:
+      operationId: albums_reorderPhotos
+      tags: [albums]
+      summary: 批量重排相册照片
+      description: photoIds 必须覆盖全部未删除照片；按 10、20、30 重写 sort。见 03 §5.9。
+      x-permission: albums.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoReorderRequest'
+      responses:
+        '200':
+          description: 排序成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoReorderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "ALBUM_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "ALBUM_DELETED / ALBUM_VERSION_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "PHOTO_ORDER_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /albums/{id}/cover:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 相册 ID
+        schema:
+          type: string
+    post:
+      operationId: albums_setCover
+      tags: [albums]
+      summary: 设置相册封面
+      description: 照片必须属于该相册且未删除。见 03 §5.10。
+      x-permission: albums.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlbumCoverRequest'
+      responses:
+        '200':
+          description: 封面已更新
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlbumCoverResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "ALBUM_NOT_FOUND / PHOTO_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "ALBUM_DELETED / ALBUM_VERSION_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "ALBUM_COVER_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /videos:
+    get:
+      operationId: videos_list
+      tags: [videos]
+      summary: 视频列表
+      description: 只返回 scheduled/live/ended 且已发布内容；列表不返回播放地址。见 04 §5.1。
+      x-permission: videos.read
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, live, replay, upcoming]
+            default: all
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: 视频列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoList'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: "VIDEO_VALIDATION_FAILED / VALIDATION_INVALID_CURSOR"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: videos_create
+      tags: [videos]
+      summary: 管理端创建视频草稿
+      description: v1.0 只接受 status=draft；replay 必须提供 vodFileId。见 04 §5.6。
+      x-permission: videos.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoCreateRequest'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoCreateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: "CONFLICT_DUPLICATE：同 vodFileId 已绑定"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "VIDEO_VALIDATION_FAILED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /videos/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 视频 ID
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: videos_get
+      tags: [videos]
+      summary: 视频详情
+      description: 返回元数据、预约状态与相关视频；永不返回播放地址。见 04 §5.2。该路由为建议路由，待评审。
+      x-permission: videos.read
+      x-todo: "建议路由，待评审：README §3.3 /videos/:id"
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 视频详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoDetail'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: "FORBIDDEN_ROLE：草稿仅 videos.manage"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: "VIDEO_NOT_FOUND：不存在、不可见或已归档"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      operationId: videos_update
+      tags: [videos]
+      summary: 管理端更新视频
+      description: 不改变发布状态；修改 vodFileId 触发重新转码。见 04 §5.7。
+      x-permission: videos.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoUpdateRequest'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoUpdateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "VIDEO_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "CONFLICT_VERSION / VIDEO_INVALID_STATE（已归档）"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "VIDEO_VALIDATION_FAILED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /videos/{id}/reserve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 视频 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: videos_reserve
+      tags: [videos]
+      summary: 预约预告或未来直播
+      description: 重复预约幂等；仅 upcoming/live 且未开始可预约。见 04 §5.3。
+      x-permission: videos.reserve
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoReserveRequest'
+      responses:
+        '200':
+          description: 已存在预约（幂等）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoReserveResponse'
+        '201':
+          description: 首次预约成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoReserveResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "VIDEO_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "VIDEO_RESERVATION_CLOSED / VIDEO_ALREADY_STARTED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "VIDEO_VALIDATION_FAILED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: videos_cancelReserve
+      tags: [videos]
+      summary: 取消视频预约
+      description: 只能取消本人预约；无预约仍返回 204。见 04 §5.4。
+      x-permission: videos.reserve
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: 取消成功（幂等）
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "VIDEO_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "VIDEO_INVALID_STATE：已归档，不允许变更预约"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /videos/{id}/playback-ticket:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 视频 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: videos_createPlaybackTicket
+      tags: [videos]
+      summary: 签发短时效播放票据
+      description: 鉴权通过后签发 10 分钟签名播放 URL；v1.0 只接受 quality=auto。见 04 §5.5。
+      x-permission: videos.read
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaybackTicketRequest'
+      responses:
+        '200':
+          description: 播放票据
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybackTicketResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: "VIDEO_REGION_BLOCKED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: "VIDEO_NOT_FOUND：不存在、不可见或已归档"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "VIDEO_NOT_PLAYABLE：转码中、无播放源、直播未启用或预告未开始"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          description: "VIDEO_SIGN_FAILED：签名服务失败"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: "VIDEO_UPSTREAM_UNAVAILABLE：VOD 不可用"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /videos/{id}/publish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 视频 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: videos_publish
+      tags: [videos]
+      summary: 发布视频
+      description: upcoming 发布为 scheduled，replay 发布为 ended；live 仅 v1.2。见 04 §5.8。
+      x-permission: videos.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoPublishRequest'
+      responses:
+        '200':
+          description: 发布结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoPublishResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "VIDEO_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "VIDEO_INVALID_STATE / VIDEO_TRANSCODING / VIDEO_NOT_PLAYABLE"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "VIDEO_VALIDATION_FAILED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /videos/{id}/archive:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 视频 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: videos_archive
+      tags: [videos]
+      summary: 归档视频
+      description: 下架后公开列表与详情立即 404；草稿不能归档。见 04 §5.9。
+      x-permission: videos.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoArchiveRequest'
+      responses:
+        '200':
+          description: 已归档
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoArchiveResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "VIDEO_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "VIDEO_INVALID_STATE：草稿不能归档"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "VIDEO_VALIDATION_FAILED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /festival/current:
+    get:
+      operationId: festival_getCurrent
+      tags: [festival]
+      summary: 当前节日聚合
+      description: 一次返回 Hero、领取状态、祝福首页、今年节日列表与往年回顾。见 05 §5.B.1。
+      x-permission: festival.read
+      parameters:
+        - name: festival
+          in: query
+          required: false
+          description: 指定今年节日 UUID；非法/未发布 404
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: 当前节日聚合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FestivalCurrent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "FESTIVAL_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /festival/{id}/claim:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 节日 ID
+        schema:
+          type: string
+    post:
+      operationId: festival_claim
+      tags: [festival]
+      summary: 领取节日福利
+      description: 仅 active 节日可领取一次；唯一约束 festival_id + user_id。见 05 §5.B.2。
+      x-permission: festival.claim
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FestivalClaimRequest'
+      responses:
+        '201':
+          description: 领取成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FestivalClaimResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "FESTIVAL_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "FESTIVAL_ALREADY_CLAIMED / FESTIVAL_NOT_ACTIVE / CONFLICT_IDEMPOTENCY_KEY_REUSED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /festival/{id}/blessings:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 节日 ID
+        schema:
+          type: string
+    get:
+      operationId: festival_listBlessings
+      tags: [festival]
+      summary: 节日祝福列表
+      description: 仅 published，按 createdAt DESC, id DESC。见 05 §5.B.4。
+      x-permission: festival.read
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: 祝福分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FestivalBlessingList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "FESTIVAL_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    post:
+      operationId: festival_createBlessing
+      tags: [festival]
+      summary: 发表节日祝福
+      description: 实名；节日 active 且 blessingReadOnly=false。见 05 §5.B.3。
+      x-permission: festival.blessing.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FestivalBlessingCreateRequest'
+      responses:
+        '201':
+          description: 祝福已发布
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FestivalBlessing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: "FORBIDDEN_ROLE / FESTIVAL_BLESSING_READONLY"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: "FESTIVAL_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "FESTIVAL_NOT_ACTIVE / CONFLICT_IDEMPOTENCY_KEY_REUSED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /festival/blessings/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 祝福 ID
+        schema:
+          type: string
+    delete:
+      operationId: festival_deleteBlessing
+      tags: [festival]
+      summary: 删除节日祝福
+      description: 作者删除本人祝福，或管理员/节日管理员删除违规祝福；软删除。见 05 §5.B.5。
+      x-permission: "festival.blessing.create（本人）/ festival.manage"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: 删除成功（幂等）
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: "FORBIDDEN_ROLE / FESTIVAL_BLESSING_NOT_OWNER"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: "FESTIVAL_BLESSING_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/festivals/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 节日 ID
+        schema:
+          type: string
+    patch:
+      operationId: festival_update
+      tags: [festival]
+      summary: 更新节日状态与祝福墙只读
+      description: 管理员/HR 更新节日状态、祝福墙只读、福利文案与日期。见 05 §5.B.6。
+      x-permission: festival.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FestivalUpdateRequest'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FestivalUpdateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "FESTIVAL_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "CONFLICT_VERSION / CONFLICT_IDEMPOTENCY_KEY_REUSED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /docs:
+    get:
+      operationId: docs_list
+      tags: [docs]
+      summary: 知识库文档列表
+      description: 只返回 published 且当前用户可见文档；支持分类/关键词/标签。见 09 §5.1。
+      x-permission: docs.read
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: DocCategory
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: 1—80 字符；标题/摘要/标签
+          schema:
+            type: string
+        - name: tag
+          in: query
+          required: false
+          description: 1—20 字符；精确匹配
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: 文档列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocList'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      operationId: docs_create
+      tags: [docs]
+      summary: 新建文档草稿
+      description: 草稿不进入搜索/AI，不对外可见。见 09 §5.6。
+      x-permission: docs.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocCreateRequest'
+      responses:
+        '201':
+          description: 草稿创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: "CONFLICT_IDEMPOTENCY_KEY_REUSED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/categories:
+    get:
+      operationId: docs_listCategories
+      tags: [docs]
+      summary: 知识库分类与计数
+      description: 六个分类，顺序固定；只统计 published 且可见文档。见 09 §5.2。
+      x-permission: docs.read
+      responses:
+        '200':
+          description: 分类与计数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocCategoryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/manage:
+    get:
+      operationId: docs_listForManage
+      tags: [docs]
+      summary: 知识库管理列表
+      description: 查看草稿、已发布、已归档文档。见 09 §5.5。该路由为建议路由，待评审。
+      x-permission: docs.update
+      x-todo: "建议路由，待评审：README §3.3 /docs/manage"
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [draft, published, archived]
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: 管理列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocAdminList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 文档 ID
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: docs_get
+      tags: [docs]
+      summary: 文档详情
+      description: 返回正文块、目录、反馈计数、相关文档与可编辑标记。见 09 §5.3。
+      x-permission: docs.read
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 文档详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocDetail'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND：不存在、已删除或无权可见"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    patch:
+      operationId: docs_update
+      tags: [docs]
+      summary: 编辑文档
+      description: 草稿保存版本仍为 0；已发布文档版本 +1 并写 doc_versions。见 09 §5.7。
+      x-permission: docs.update
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocUpdateRequest'
+      responses:
+        '200':
+          description: 更新后的文档详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "CONFLICT_VERSION / DOC_STATUS_INVALID / DOC_ATTACHMENT_SCAN_PENDING"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: docs_delete
+      tags: [docs]
+      summary: 软删除文档
+      description: 仅 admin；30 天后物理删除。见 09 §5.10。
+      x-permission: docs.delete
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: 删除成功（幂等）
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "DOC_STATUS_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/{id}/feedback:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 文档 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: docs_submitFeedback
+      tags: [docs]
+      summary: 提交文档有用/无用反馈
+      description: 同一用户对同一文档唯一；helpful=null 表示取消。见 09 §5.4。
+      x-permission: docs.feedback.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocFeedbackRequest'
+      responses:
+        '200':
+          description: 反馈计数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocFeedbackResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "DOC_STATUS_INVALID：非已发布"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/{id}/publish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 文档 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: docs_publish
+      tags: [docs]
+      summary: 发布或恢复发布文档
+      description: 将草稿发布，或将已归档文档恢复发布；发布前全量校验。见 09 §5.8。
+      x-permission: docs.publish
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocPublishRequest'
+      responses:
+        '200':
+          description: 发布后的文档详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "CONFLICT_VERSION / DOC_STATUS_INVALID / DOC_ATTACHMENT_SCAN_PENDING"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/{id}/archive:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 文档 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: docs_archive
+      tags: [docs]
+      summary: 归档文档
+      description: 从列表、搜索与 AI 语料移除，保留记录与版本。见 09 §5.9。
+      x-permission: docs.publish
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocArchiveRequest'
+      responses:
+        '200':
+          description: 归档后的文档详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "CONFLICT_VERSION / DOC_STATUS_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/{id}/versions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 文档 ID
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: docs_listVersions
+      tags: [docs]
+      summary: 文档版本列表
+      description: 按 version DESC，游标分页。见 09 §5.11。
+      x-permission: docs.update
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: 版本列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocVersionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/{id}/versions/{version}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 文档 ID
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: path
+        required: true
+        description: 历史版本号，≥1
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      operationId: docs_getVersion
+      tags: [docs]
+      summary: 查看文档历史版本快照
+      description: 只读；返回 DocDetail 快照，canEdit=false。见 09 §5.12。
+      x-permission: docs.update
+      responses:
+        '200':
+          description: 历史版本快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND / DOC_VERSION_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/{id}/versions/{version}/rollback:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 文档 ID
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: path
+        required: true
+        description: 目标历史版本号
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      operationId: docs_rollback
+      tags: [docs]
+      summary: 回滚到历史版本
+      description: 把指定历史版本复制为新版本并发布；旧版本全部保留。见 09 §5.13。
+      x-permission: docs.publish
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocRollbackRequest'
+      responses:
+        '200':
+          description: 回滚后的文档详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND / DOC_VERSION_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "CONFLICT_VERSION / DOC_STATUS_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /docs/import:
+    post:
+      operationId: docs_import
+      tags: [docs]
+      summary: 导入 Markdown/Word 为草稿
+      description: 建议纳入 v1.0，待评审；同步处理，超时 503。见 09 §5.14。
+      x-permission: docs.create
+      x-todo: "端点标注“建议纳入 v1.0，待评审”"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, category]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: .md/.markdown/.docx，≤10MB
+                category:
+                  type: string
+                  description: DocCategory
+                visibility:
+                  type: string
+                  description: JSON 字符串，缺省 {"type":"all"}
+                tags:
+                  type: string
+                  description: JSON 字符串数组，≤5 个
+      responses:
+        '201':
+          description: 导入成功，返回草稿与警告
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocImportResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: "CONFLICT_IDEMPOTENCY_KEY_REUSED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: "DOC_IMPORT_TOO_LARGE"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: "DOC_IMPORT_UNSUPPORTED"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: "UPSTREAM_UNAVAILABLE：同步处理超时"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /docs/{id}/export:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 文档 ID
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: docs_export
+      tags: [docs]
+      summary: 导出文档
+      description: 建议纳入 v1.0，待评审；返回 Markdown/PDF 二进制流。见 09 §5.15。
+      x-permission: docs.read
+      x-todo: "端点标注“建议纳入 v1.0，待评审”"
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [markdown, pdf]
+      responses:
+        '200':
+          description: 文档二进制流
+          headers:
+            Content-Disposition:
+              description: attachment; filename="doc-{id}-v{version}.{ext}"
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "DOC_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /search:
+    get:
+      operationId: search_query
+      tags: [search]
+      summary: 全站搜索
+      description: 按关键词与类型返回权限内分组结果；type=all 时每组最多 5 条，单类型支持游标。见 18 §5.1。
+      x-permission: search.read
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: 去首尾空白后 1—50 字；NFKC 归一化
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, news, forum, docs, qa, resources, videos]
+            default: all
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: 分组搜索结果；降级时 degraded=true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: "SEARCH_QUERY_INVALID / SEARCH_TYPE_INVALID / VALIDATION_INVALID_CURSOR"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: "SEARCH_UNAVAILABLE：索引与数据库兜底均失败"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /search/suggest:
+    get:
+      operationId: search_suggest
+      tags: [search]
+      summary: 搜索建议
+      description: 标题前缀建议与热门搜索，最多 8 条；空 q 只返回热门。见 18 §5.2。
+      x-permission: search.suggest
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: 0—50 字；空返回热门
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 8
+            default: 8
+      responses:
+        '200':
+          description: 搜索建议
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchSuggestResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: "SEARCH_QUERY_INVALID"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: "SEARCH_UNAVAILABLE：建议与热门均不可用"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /search/hot:
+    get:
+      operationId: search_hot
+      tags: [search]
+      summary: 热门搜索
+      description: 近 7 天聚合热门词，只返回排名与趋势。见 18 §5.3。
+      x-permission: search.suggest
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 10
+      responses:
+        '200':
+          description: 热门搜索
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchHotResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: "SEARCH_UNAVAILABLE：热门不可用，前端使用本地兜底"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT access token，有效期 15 分钟（900 秒），见 17 §5.1/§5.2。
+        生产仅使用企业微信 OAuth；禁止前端切换身份与 localStorage 存 access token。
+        refresh token 走 HttpOnly Cookie，不放在 Authorization。
+  parameters:
+    CursorParam:
+      name: cursor
+      in: query
+      required: false
+      description: 不透明游标；非法游标返回 422 VALIDATION_INVALID_CURSOR
+      schema:
+        type: string
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      description: 每页条数；默认 20，最大 100
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    NewsListLimitParam:
+      name: limit
+      in: query
+      required: false
+      description: 新闻列表每页条数；默认 10，最大 20（02 §5.1）
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 20
+        default: 10
+    NewsManageLimitParam:
+      name: limit
+      in: query
+      required: false
+      description: 管理端列表每页条数；默认 20，最大 50（02 §5.7.1）
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    PhotosLimitParam:
+      name: limit
+      in: query
+      required: false
+      description: 照片分页每页条数；默认 60，最大 100（03 §5.3）
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 60
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: |
+        乐观锁版本。格式 W/"<resource>-{id}-{updatedAtEpoch}"（_shared 3.2）。
+        与当前版本不一致返回 409；文档模块使用 "v{version}" 格式。
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        幂等键（UUID）。服务端保存 key + userId + path + bodyHash 24 小时；
+        同 key 同 body 返回首次结果，同 key 不同 body 返回 409 CONFLICT_IDEMPOTENCY_KEY_REUSED。
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Unauthorized:
+      description: 未登录或 token 无效/过期/会话撤销（AUTH_UNAUTHORIZED / AUTH_TOKEN_EXPIRED / AUTH_SESSION_REVOKED）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 无权限码或数据范围不足（FORBIDDEN_ROLE / FORBIDDEN_SCOPE）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationFailed:
+      description: 字段校验失败或游标非法（VALIDATION_FAILED / VALIDATION_INVALID_CURSOR）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: 状态/版本/唯一约束冲突（CONFLICT_VERSION / CONFLICT_DUPLICATE / 模块冲突码）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: 触发限流（RATE_LIMITED）；details.retryAfterSeconds 可选
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: 未预期错误（INTERNAL_ERROR）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotModified:
+      description: ETag 命中，无响应体
+  schemas:
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: string
+          description: 字符串错误码，如 AUTH_UNAUTHORIZED / NEWS_NOT_FOUND
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+          description: 可选；字段级错误或补充信息
+        requestId:
+          type: string
+          description: 同时写入响应头 X-Request-Id
+    Dept:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        path:
+          type: string
+    User:
+      type: object
+      required: [id, name, role, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        employeeNo:
+          type: string
+        dept:
+          $ref: '#/components/schemas/Dept'
+        title:
+          type: string
+        role:
+          type: string
+          enum: [employee, reviewer, admin, ceo]
+        status:
+          type: string
+          enum: [active, disabled]
+        hireDate:
+          type: string
+          format: date
+        yearsOfService:
+          type: integer
+        birthday:
+          type: [string, "null"]
+          format: date
+        avatarUrl:
+          type: [string, "null"]
+    Session:
+      type: object
+      required: [id, issuedAt, expiresAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        issuedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+        ipMasked:
+          type: string
+        uaSummary:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+    AuthAuthorizeRequest:
+      type: object
+      required: [redirectUri]
+      properties:
+        redirectUri:
+          type: string
+          format: uri
+          description: OAuth 回调绝对 URL，必须命中 WECOM_REDIRECT_ALLOWLIST
+        redirect:
+          type: string
+          description: 登录成功后的站内相对路径，默认 `/`；禁止绝对 URL 与协议相对地址
+    AuthAuthorizeResponse:
+      type: object
+      required: [authorizeUrl, state, expiresIn]
+      properties:
+        authorizeUrl:
+          type: string
+          format: uri
+          description: 企微 snsapi_base 授权地址，已带 redirect_uri 与 state
+        state:
+          type: string
+          description: 一次性随机串，32—64 字符，10 分钟有效
+        expiresIn:
+          type: integer
+          description: 秒；600 表示 10 分钟
+    AuthExchangeRequest:
+      type: object
+      required: [code, state, redirectUri]
+      properties:
+        code:
+          type: string
+          description: 企微 OAuth 授权码，1—512 字符，一次性
+        state:
+          type: string
+          description: 服务端签发的一次性随机串，32—64 字符，10 分钟有效
+        redirectUri:
+          type: string
+          format: uri
+          description: 与发起授权一致的绝对 URL，必须命中白名单
+    AuthExchangeResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, user, session]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          description: 秒；900 表示 15 分钟
+        user:
+          $ref: '#/components/schemas/User'
+        session:
+          $ref: '#/components/schemas/Session'
+        redirectTo:
+          type: string
+    RefreshRequest:
+      type: object
+      properties:
+        deviceHint:
+          type: string
+          description: 仅用于审计与 UA 缺失时辅助识别，≤32 字符
+    RefreshResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, session]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          description: 秒；900 表示 15 分钟
+        session:
+          $ref: '#/components/schemas/Session'
+    LogoutRequest:
+      type: object
+      properties:
+        allDevices:
+          type: boolean
+          default: false
+          description: true 等同撤销本人全部会话
+    MeResponse:
+      type: object
+      required: [user, permissions, permVersion, session]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        permissions:
+          type: array
+          items:
+            type: string
+        permVersion:
+          type: integer
+        session:
+          $ref: '#/components/schemas/Session'
+    SessionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+    RevokeSessionRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          description: 0—50 字，仅审计
+    RevokeAllRequest:
+      type: object
+      properties:
+        exceptCurrent:
+          type: boolean
+          default: true
+          description: 保留当前会话，撤销其余
+    RevokeAllResponse:
+      type: object
+      required: [revokedCount, exceptCurrent]
+      properties:
+        revokedCount:
+          type: integer
+        exceptCurrent:
+          type: boolean
+    HomeConfigSection:
+      type: object
+      required: [key, visible]
+      properties:
+        key:
+          type: string
+        visible:
+          type: boolean
+    HomeConfig:
+      type: object
+      properties:
+        notice:
+          type: string
+        ctaText:
+          type: string
+        ctaTarget:
+          type: string
+        askPlaceholder:
+          type: string
+        todayKeys:
+          type: array
+          items:
+            type: string
+        quickKeys:
+          type: array
+          items:
+            type: string
+        sections:
+          type: object
+          properties:
+            main:
+              type: array
+              items:
+                $ref: '#/components/schemas/HomeConfigSection'
+            side:
+              type: array
+              items:
+                $ref: '#/components/schemas/HomeConfigSection'
+        version:
+          type: integer
+    HomeHero:
+      type: object
+      description: M1 只保证 greeting/dateLabel/weekdayLabel/festival；活动、问答、论坛统计属 M2/M3，计数返回 0。
+      properties:
+        greeting:
+          type: string
+        dateLabel:
+          type: string
+        weekdayLabel:
+          type: string
+        festival:
+          type: [object, "null"]
+          additionalProperties: true
+          properties:
+            name:
+              type: string
+            daysLeft:
+              type: integer
+        summary:
+          type: object
+          properties:
+            activityCount:
+              type: integer
+              description: M1 固定返回 0；活动模块（10/M3）接入后填充。
+            openQuestionCount:
+              type: integer
+              description: M1 固定返回 0；问答模块（08/M2）接入后填充。
+        stats:
+          type: object
+          properties:
+            weekNewPosts:
+              type: integer
+              description: M1 固定返回 0；论坛模块（06/M2）接入后填充。
+            upcomingActivities:
+              type: integer
+              description: M1 固定返回 0；活动模块（10/M3）接入后填充。
+            totalQuestions:
+              type: integer
+              description: M1 固定返回 0；问答模块（08/M2）接入后填充。
+    HomeTodayItem:
+      type: object
+      required: [key, icon, title, desc]
+      properties:
+        key:
+          type: string
+        icon:
+          type: string
+        title:
+          type: string
+        desc:
+          type: string
+        coffeeCount:
+          type: [integer, "null"]
+          description: M1 咖啡券模块（13/M3）未接入，固定返回 null；字段保留。
+    HomeQuickItem:
+      type: object
+      required: [key, icon, title, desc]
+      properties:
+        key:
+          type: string
+        icon:
+          type: string
+        title:
+          type: string
+        desc:
+          type: string
+        badge:
+          type: [integer, "null"]
+          description: M1 无通知/投票角标，固定返回 null；字段保留。
+    HomeFeedItem:
+      type: object
+      required: [type, id, title, excerpt, author, publishedAt]
+      properties:
+        type:
+          type: string
+          enum: [news, forum]
+          description: M1 只产出 news；forum 属 M2，保留枚举。
+        id:
+          type: string
+        title:
+          type: string
+        excerpt:
+          type: string
+        category:
+          type: string
+        author:
+          type: object
+          additionalProperties: true
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            avatarUrl:
+              type: [string, "null"]
+        publishedAt:
+          type: string
+          format: date-time
+    HomePollItem:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        totalVotes:
+          type: integer
+        endAt:
+          type: string
+          format: date-time
+        daysLeft:
+          type: integer
+    HomeAlbumItem:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        coverUrl:
+          type: [string, "null"]
+        photoCount:
+          type: integer
+        eventDate:
+          type: string
+          format: date
+    HomeSidebar:
+      type: object
+      description: M1 只保证 birthdays 与 festival；topics/activities/ceoMessage 属 M2/M3，返回空数组或 null，不写入 degraded。
+      properties:
+        festival:
+          type: [object, "null"]
+          additionalProperties: true
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            date:
+              type: string
+              format: date
+            daysLeft:
+              type: integer
+            icon:
+              type: string
+            description:
+              type: string
+        birthdays:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              user:
+                type: object
+                additionalProperties: true
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  avatarUrl:
+                    type: [string, "null"]
+              dept:
+                type: string
+              date:
+                type: string
+        topics:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              tag:
+                type: string
+              count:
+                type: integer
+        activities:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              id:
+                type: string
+              clubId:
+                type: string
+              clubName:
+                type: string
+              title:
+                type: string
+              date:
+                type: string
+                format: date
+              place:
+                type: string
+        ceoMessage:
+          type: [object, "null"]
+          additionalProperties: true
+          properties:
+            id:
+              type: string
+            authorName:
+              type: string
+            text:
+              type: string
+            reply:
+              type: string
+            repliedAt:
+              type: string
+              format: date
+    HomeSummary:
+      type: object
+      description: |
+        M1 只保证八个 M1 模块可产出的字段：serverTime、notificationUnread、degraded、
+        config、hero、today、quick、feed、albums、sidebar。跨阶段区块按空数组/空值返回，
+        不写入 degraded，不阻断首屏（见《M1 范围冻结单》§3）。
+      required: [serverTime, notificationUnread, degraded, config, hero, today, quick, feed, albums, sidebar]
+      properties:
+        serverTime:
+          type: string
+          format: date-time
+        notificationUnread:
+          type: integer
+          description: M1 固定返回 0；19 通知模块 M2 接入后替换数据来源，字段与类型不变。
+        degraded:
+          type: array
+          items:
+            type: string
+          description: 降级的区块 key；权限隐藏的区块不算降级。M1 只可能出现 news/today/quick/feed/albums/sidebar；polls 不请求、不算降级
+        config:
+          $ref: '#/components/schemas/HomeConfig'
+        hero:
+          $ref: '#/components/schemas/HomeHero'
+        today:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeTodayItem'
+        quick:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeQuickItem'
+        feed:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeFeedItem'
+        polls:
+          type: array
+          description: M1 不返回投票内容，固定为空数组；字段保留到 M3 投票模块接入。
+          items:
+            $ref: '#/components/schemas/HomePollItem'
+        albums:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeAlbumItem'
+        sidebar:
+          $ref: '#/components/schemas/HomeSidebar'
+    NewsAuthor:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        dept:
+          type: string
+        avatarUrl:
+          type: [string, "null"]
+    NewsSummary:
+      type: object
+      required: [id, title, category, author, publishedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        category:
+          type: string
+          enum: [company_news, notice, culture, industry]
+        tags:
+          type: array
+          items:
+            type: string
+        author:
+          $ref: '#/components/schemas/NewsAuthor'
+        publishedAt:
+          type: string
+          format: date-time
+        viewCount:
+          type: integer
+        likeCount:
+          type: integer
+        pinned:
+          type: boolean
+        featured:
+          type: boolean
+        coverUrl:
+          type: [string, "null"]
+    NewsList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsSummary'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+        headline:
+          oneOf:
+            - $ref: '#/components/schemas/NewsSummary'
+            - type: "null"
+    NewsCategory:
+      type: object
+      required: [code, name, count]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        count:
+          type: integer
+    NewsCategoryList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsCategory'
+        total:
+          type: integer
+    NewsBlock:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [paragraph, image, heading]
+        text:
+          type: string
+        level:
+          type: integer
+        mediaId:
+          type: string
+        url:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+        alt:
+          type: string
+      additionalProperties: true
+    NewsDetail:
+      allOf:
+        - $ref: '#/components/schemas/NewsSummary'
+        - type: object
+          required: [body, likedByMe, updatedAt]
+          properties:
+            body:
+              type: array
+              items:
+                $ref: '#/components/schemas/NewsBlock'
+            likedByMe:
+              type: boolean
+            updatedAt:
+              type: string
+              format: date-time
+    NewsDetailResponse:
+      type: object
+      required: [news, related]
+      properties:
+        news:
+          $ref: '#/components/schemas/NewsDetail'
+        related:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsSummary'
+    NewsViewRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: 阅读会话标识，用于前端去重
+    NewsViewResponse:
+      type: object
+      required: [viewCount]
+      properties:
+        viewCount:
+          type: integer
+    NewsLikeRequest:
+      type: object
+      required: [liked]
+      properties:
+        liked:
+          type: boolean
+    NewsLikeResponse:
+      type: object
+      required: [liked, likeCount]
+      properties:
+        liked:
+          type: boolean
+        likeCount:
+          type: integer
+    NewsShareRequest:
+      type: object
+      required: [channel]
+      properties:
+        channel:
+          type: string
+          enum: [link, forum, external]
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+          default: 7
+          description: 仅 channel=external 使用
+    NewsShareLinkResponse:
+      type: object
+      required: [shareUrl, title]
+      properties:
+        shareUrl:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        coverUrl:
+          type: [string, "null"]
+    NewsShareExternalResponse:
+      type: object
+      required: [shareId, shareUrl, expiresAt]
+      properties:
+        shareId:
+          type: string
+        shareUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    NewsShareResponse:
+      oneOf:
+        - $ref: '#/components/schemas/NewsShareLinkResponse'
+        - $ref: '#/components/schemas/NewsShareExternalResponse'
+    SharedNews:
+      type: object
+      required: [title, summary, body, author, publishedAt, expiresAt]
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        body:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsBlock'
+        coverUrl:
+          type: [string, "null"]
+        author:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+            dept:
+              type: string
+        publishedAt:
+          type: string
+          format: date-time
+        issueNo:
+          type: [integer, "null"]
+        expiresAt:
+          type: string
+          format: date-time
+    NewsManageItem:
+      allOf:
+        - $ref: '#/components/schemas/NewsSummary'
+        - type: object
+          properties:
+            status:
+              type: string
+              enum: [draft, published, archived]
+            scheduled:
+              type: boolean
+              description: 派生字段：status=published 且 publishedAt 在未来
+            coverKey:
+              type: [string, "null"]
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    NewsManageList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsManageItem'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+        statusCounts:
+          type: object
+          properties:
+            draft:
+              type: integer
+            published:
+              type: integer
+            scheduled:
+              type: integer
+            archived:
+              type: integer
+            deleted:
+              type: integer
+    NewsCreateRequest:
+      type: object
+      required: [title, category, body]
+      properties:
+        title:
+          type: string
+          description: 5—80 字
+        summary:
+          type: [string, "null"]
+          description: ≤120 字；空则由服务端生成
+        category:
+          type: string
+          enum: [company_news, notice, culture, industry]
+        tags:
+          type: array
+          items:
+            type: string
+          description: 最多 5 个
+        coverKey:
+          type: [string, "null"]
+        body:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsBlock'
+        status:
+          type: string
+          enum: [draft, published]
+          default: draft
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+    NewsCreateResponse:
+      type: object
+      required: [id, status, updatedAt]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NewsUpdateResponse:
+      type: object
+      required: [id, status, publishedAt, updatedAt]
+      description: 02 §5.7.3 的更新响应；只返回状态摘要，正文由客户端保存后重新拉取详情。
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NewsUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        summary:
+          type: [string, "null"]
+        category:
+          type: string
+          enum: [company_news, notice, culture, industry]
+        tags:
+          type: array
+          items:
+            type: string
+        coverKey:
+          type: [string, "null"]
+        body:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsBlock'
+    NewsPublishRequest:
+      type: object
+      properties:
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+          description: null 立即发布；未来时间定时发布
+    NewsPublishResponse:
+      type: object
+      required: [id, status, publishedAt, scheduled]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        scheduled:
+          type: boolean
+    NewsStatusResponse:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        archivedAt:
+          type: string
+          format: date-time
+    NewsPinRequest:
+      type: object
+      required: [pinned]
+      properties:
+        pinned:
+          type: boolean
+    NewsPinResponse:
+      type: object
+      required: [id, pinned]
+      properties:
+        id:
+          type: string
+        pinned:
+          type: boolean
+    NewsPreviewTokenResponse:
+      type: object
+      required: [previewUrl, expiresAt]
+      properties:
+        previewUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    NewsImportResponse:
+      type: object
+      properties:
+        batchId:
+          type: string
+        dryRun:
+          type: boolean
+        created:
+          type: integer
+        skipped:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+              field:
+                type: string
+              message:
+                type: string
+        preview:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    AlbumOwner:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    AlbumSummary:
+      type: object
+      required: [id, title, visibility, owner, version]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        coverUrl:
+          type: [string, "null"]
+        photoCount:
+          type: integer
+        date:
+          type: string
+          format: date
+        visibility:
+          type: string
+          enum: [all, department]
+        owner:
+          $ref: '#/components/schemas/AlbumOwner'
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+    AlbumList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlbumSummary'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+        photoTotal:
+          type: integer
+    AlbumDetail:
+      allOf:
+        - $ref: '#/components/schemas/AlbumSummary'
+        - type: object
+          properties:
+            departmentIds:
+              type: array
+              items:
+                type: string
+            canManage:
+              type: boolean
+            canDelete:
+              type: boolean
+            createdAt:
+              type: string
+              format: date-time
+    AlbumCreateRequest:
+      type: object
+      required: [title, date, visibility]
+      properties:
+        title:
+          type: string
+          description: 2—40 字
+        description:
+          type: string
+          description: 0—300 字
+        date:
+          type: string
+          format: date
+          description: 不晚于今天 +1 天
+        visibility:
+          type: string
+          enum: [all, department]
+        departmentIds:
+          type: array
+          items:
+            type: string
+          description: department 时 1—20 个；all 时为空
+    AlbumCreateResponse:
+      type: object
+      required: [id, title, visibility, photoCount, owner, version, createdAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        visibility:
+          type: string
+        photoCount:
+          type: integer
+        owner:
+          $ref: '#/components/schemas/AlbumOwner'
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    AlbumUpdateRequest:
+      type: object
+      required: [version]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        date:
+          type: string
+          format: date
+        visibility:
+          type: string
+          enum: [all, department]
+        departmentIds:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+    AlbumUpdateResponse:
+      type: object
+      required: [id, title, visibility, version, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        visibility:
+          type: string
+        departmentIds:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+    Photo:
+      type: object
+      required: [id, albumId, urls]
+      properties:
+        id:
+          type: string
+        albumId:
+          type: string
+        caption:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+        urls:
+          type: object
+          required: [thumb, card, full]
+          properties:
+            thumb:
+              type: string
+            card:
+              type: string
+            full:
+              type: string
+        sort:
+          type: integer
+        uploadedBy:
+          type: object
+          additionalProperties: true
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+    PhotoList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Photo'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+    PhotoAddRequest:
+      type: object
+      required: [mediaId]
+      properties:
+        mediaId:
+          type: string
+        caption:
+          type: string
+          description: 0—100 字
+        albumUploadSource:
+          type: string
+          enum: [web, wecom]
+          default: web
+    PhotoAddResponse:
+      type: object
+      required: [id, albumId, mediaId, sort, photoCount, createdAt]
+      properties:
+        id:
+          type: string
+        albumId:
+          type: string
+        mediaId:
+          type: string
+        caption:
+          type: string
+        sort:
+          type: integer
+        width:
+          type: integer
+        height:
+          type: integer
+        photoCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    PhotoDeleteResponse:
+      type: object
+      required: [photoId, photoCount]
+      properties:
+        photoId:
+          type: string
+        photoCount:
+          type: integer
+        coverPhotoId:
+          type: [string, "null"]
+        deletedAt:
+          type: string
+          format: date-time
+    PhotoReorderRequest:
+      type: object
+      required: [photoIds, version]
+      properties:
+        photoIds:
+          type: array
+          items:
+            type: string
+          description: 必须覆盖全部未删除照片，≤500
+        version:
+          type: integer
+    PhotoReorderResponse:
+      type: object
+      required: [albumId, photoCount, version, updatedAt]
+      properties:
+        albumId:
+          type: string
+        photoCount:
+          type: integer
+        version:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+    AlbumCoverRequest:
+      type: object
+      required: [photoId, version]
+      properties:
+        photoId:
+          type: string
+        version:
+          type: integer
+    AlbumCoverResponse:
+      type: object
+      required: [albumId, coverPhotoId, coverUrl, version]
+      properties:
+        albumId:
+          type: string
+        coverPhotoId:
+          type: string
+        coverUrl:
+          type: string
+        version:
+          type: integer
+    VideoHost:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        dept:
+          type: string
+        avatarUrl:
+          type: [string, "null"]
+    VideoSummary:
+      type: object
+      required: [id, kind, status, title, host, playable, playbackStatus]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [live, replay, upcoming]
+        status:
+          type: string
+          enum: [draft, scheduled, live, ended, archived]
+        title:
+          type: string
+        description:
+          type: string
+        host:
+          $ref: '#/components/schemas/VideoHost'
+        coverUrl:
+          type: [string, "null"]
+        durationSeconds:
+          type: [integer, "null"]
+        startAt:
+          type: [string, "null"]
+          format: date-time
+        viewerCount:
+          type: integer
+        reservationCount:
+          type: integer
+        playable:
+          type: boolean
+        playbackStatus:
+          type: string
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+    VideoList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VideoSummary'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+    VideoDetail:
+      allOf:
+        - $ref: '#/components/schemas/VideoSummary'
+        - type: object
+          properties:
+            reservedByMe:
+              type: boolean
+            reservationClosed:
+              type: boolean
+            updatedAt:
+              type: string
+              format: date-time
+            related:
+              type: array
+              items:
+                $ref: '#/components/schemas/VideoSummary'
+    VideoReserveRequest:
+      type: object
+      properties:
+        source:
+          type: string
+          enum: [detail, list, notification]
+          default: detail
+          description: 仅埋点
+    VideoReserveResponse:
+      type: object
+      required: [videoId, reserved, reservationCount]
+      properties:
+        videoId:
+          type: string
+        reserved:
+          type: boolean
+        reservationCount:
+          type: integer
+        reservedAt:
+          type: string
+          format: date-time
+    PlaybackTicketRequest:
+      type: object
+      properties:
+        quality:
+          type: string
+          enum: [auto]
+          default: auto
+          description: v1.0 只接受 auto；720p/1080p 返回 422
+    PlaybackTicketResponse:
+      type: object
+      required: [ticketId, videoId, playbackUrl, expiresAt, expiresInSeconds, quality]
+      properties:
+        ticketId:
+          type: string
+        videoId:
+          type: string
+        playbackUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        expiresInSeconds:
+          type: integer
+        quality:
+          type: string
+    VideoCreateRequest:
+      type: object
+      required: [kind, title, status]
+      properties:
+        kind:
+          type: string
+          enum: [live, replay, upcoming]
+        title:
+          type: string
+          description: 2—80 字
+        description:
+          type: string
+          description: 0—500 字
+        hostId:
+          type: string
+          format: uuid
+        coverKey:
+          type: [string, "null"]
+        vodFileId:
+          type: [string, "null"]
+          description: replay 必填
+        streamUrl:
+          type: [string, "null"]
+          description: 仅 v1.2 直播推流；加密存储，不返回
+        startAt:
+          type: [string, "null"]
+          format: date-time
+        durationSeconds:
+          type: [integer, "null"]
+          description: 0—86400
+        status:
+          type: string
+          enum: [draft]
+          description: v1.0 只接受 draft
+    VideoCreateResponse:
+      type: object
+      required: [id, kind, status, title, playbackStatus, transcodeStatus, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        status:
+          type: string
+        title:
+          type: string
+        playbackStatus:
+          type: string
+        transcodeStatus:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    VideoUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        hostId:
+          type: string
+          format: uuid
+        coverKey:
+          type: [string, "null"]
+        vodFileId:
+          type: [string, "null"]
+        startAt:
+          type: [string, "null"]
+          format: date-time
+        durationSeconds:
+          type: [integer, "null"]
+    VideoUpdateResponse:
+      type: object
+      required: [id, kind, status, title, playbackStatus, transcodeStatus, updatedAt]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        status:
+          type: string
+        title:
+          type: string
+        playbackStatus:
+          type: string
+        transcodeStatus:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    VideoPublishRequest:
+      type: object
+      properties:
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+          description: null 立即发布；未来时间定时；不得早于当前
+    VideoPublishResponse:
+      type: object
+      required: [id, kind, status, publishedAt, playbackStatus, scheduled]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        status:
+          type: string
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        playbackStatus:
+          type: string
+        scheduled:
+          type: boolean
+    VideoArchiveRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          description: 2—120 字；写入审计，不公开展示
+    VideoArchiveResponse:
+      type: object
+      required: [id, status, archivedAt]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        archivedAt:
+          type: string
+          format: date-time
+    FestivalInfo:
+      type: object
+      required: [id, name, date, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        icon:
+          type: string
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+        gift:
+          type: string
+        status:
+          type: string
+          enum: [draft, active, ended]
+        blessingReadOnly:
+          type: boolean
+        daysLeft:
+          type: integer
+    FestivalClaimStatus:
+      type: object
+      required: [claimed, canClaim]
+      properties:
+        claimed:
+          type: boolean
+        claimedAt:
+          type: [string, "null"]
+          format: date-time
+        canClaim:
+          type: boolean
+    FestivalBlessing:
+      type: object
+      required: [id, festivalId, author, text, status, createdAt, canDelete]
+      properties:
+        id:
+          type: string
+        festivalId:
+          type: string
+        author:
+          type: object
+          additionalProperties: true
+          properties:
+            id:
+              type: string
+            displayName:
+              type: string
+            avatarUrl:
+              type: [string, "null"]
+        text:
+          type: string
+        status:
+          type: string
+          enum: [published, hidden]
+        createdAt:
+          type: string
+          format: date-time
+        canDelete:
+          type: boolean
+    FestivalBlessingList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FestivalBlessing'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+        readOnly:
+          type: boolean
+    FestivalYearItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        icon:
+          type: string
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+        daysLeft:
+          type: integer
+        isCurrent:
+          type: boolean
+    FestivalPastItem:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+        url:
+          type: string
+    FestivalCurrent:
+      type: object
+      required: [festival, claim, blessings, yearList, past]
+      properties:
+        festival:
+          oneOf:
+            - $ref: '#/components/schemas/FestivalInfo'
+            - type: "null"
+        claim:
+          $ref: '#/components/schemas/FestivalClaimStatus'
+        blessings:
+          $ref: '#/components/schemas/FestivalBlessingList'
+        yearList:
+          type: array
+          items:
+            $ref: '#/components/schemas/FestivalYearItem'
+        past:
+          type: array
+          items:
+            $ref: '#/components/schemas/FestivalPastItem'
+    FestivalClaimRequest:
+      type: object
+      required: [festivalId]
+      properties:
+        festivalId:
+          type: string
+          description: 必须与 path 一致
+    FestivalClaimResponse:
+      type: object
+      required: [id, festivalId, userId, claimedAt, gift]
+      properties:
+        id:
+          type: string
+        festivalId:
+          type: string
+        userId:
+          type: string
+        claimedAt:
+          type: string
+          format: date-time
+        gift:
+          type: string
+    FestivalBlessingCreateRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: 去空白后 1—120 字；最多 3 段
+    FestivalUpdateRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [draft, active, ended]
+        blessingReadOnly:
+          type: boolean
+        gift:
+          type: string
+          description: 1—80 字
+        date:
+          type: string
+          format: date
+    FestivalUpdateResponse:
+      type: object
+      required: [id, status, blessingReadOnly, gift, updatedAt, etag]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        blessingReadOnly:
+          type: boolean
+        gift:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        etag:
+          type: string
+    DocAuthor:
+      type: object
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        departmentName:
+          type: string
+    DocSummary:
+      type: object
+      required: [id, title, category, author, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        summary:
+          type: [string, "null"]
+        category:
+          type: string
+        categoryLabel:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        author:
+          $ref: '#/components/schemas/DocAuthor'
+        updatedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        viewCount:
+          type: integer
+    DocList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocSummary'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+    DocCategory:
+      type: object
+      required: [key, label, count]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        count:
+          type: integer
+    DocCategoryList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocCategory'
+        total:
+          type: integer
+    DocBlock:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+        level:
+          type: integer
+        text:
+          type: string
+        ordered:
+          type: boolean
+        items:
+          type: array
+          items:
+            type: string
+        headers:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+      additionalProperties: true
+    DocTocItem:
+      type: object
+      required: [anchor, level, text]
+      properties:
+        anchor:
+          type: string
+        level:
+          type: integer
+        text:
+          type: string
+    DocVisibility:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [all, department, self]
+        departmentIds:
+          type: array
+          items:
+            type: string
+    DocDetail:
+      type: object
+      required: [id, title, category, body, toc, visibility, version, status, author, updatedBy, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        summary:
+          type: [string, "null"]
+        category:
+          type: string
+        categoryLabel:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        body:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocBlock'
+        toc:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocTocItem'
+        visibility:
+          $ref: '#/components/schemas/DocVisibility'
+        version:
+          type: integer
+        status:
+          type: string
+          enum: [draft, published, archived]
+        author:
+          $ref: '#/components/schemas/DocAuthor'
+        updatedBy:
+          $ref: '#/components/schemas/DocAuthor'
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        viewCount:
+          type: integer
+        helpfulCount:
+          type: integer
+        unhelpfulCount:
+          type: integer
+        myFeedback:
+          type: [string, "null"]
+          enum: [helpful, unhelpful, null]
+        canEdit:
+          type: boolean
+        related:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocSummary'
+    DocFeedbackRequest:
+      type: object
+      required: [helpful]
+      properties:
+        helpful:
+          type: [boolean, "null"]
+          description: true 有用；false 没用；null 取消反馈
+    DocFeedbackResponse:
+      type: object
+      required: [docId, myFeedback, helpfulCount, unhelpfulCount, helpfulRate]
+      properties:
+        docId:
+          type: string
+        myFeedback:
+          type: [string, "null"]
+          enum: [helpful, unhelpful, null]
+        helpfulCount:
+          type: integer
+        unhelpfulCount:
+          type: integer
+        helpfulRate:
+          type: number
+    DocAdminSummary:
+      allOf:
+        - $ref: '#/components/schemas/DocSummary'
+        - type: object
+          properties:
+            status:
+              type: string
+              enum: [draft, published, archived]
+            visibility:
+              $ref: '#/components/schemas/DocVisibility'
+            version:
+              type: integer
+            updatedBy:
+              $ref: '#/components/schemas/DocAuthor'
+    DocAdminList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocAdminSummary'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+    DocCreateRequest:
+      type: object
+      required: [title, category, body, visibility]
+      properties:
+        title:
+          type: string
+          description: 1—120 字符
+        category:
+          type: string
+        summary:
+          type: [string, "null"]
+          description: ≤300 字符
+        tags:
+          type: array
+          items:
+            type: string
+          description: ≤5 个，每个 1—20 字符
+        body:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocBlock'
+          description: 1—100 块；纯文本合计 ≤50,000 字符
+        visibility:
+          $ref: '#/components/schemas/DocVisibility'
+        changeNote:
+          type: [string, "null"]
+          description: ≤200 字符
+    DocUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        category:
+          type: string
+        summary:
+          type: [string, "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        body:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocBlock'
+        visibility:
+          $ref: '#/components/schemas/DocVisibility'
+        changeNote:
+          type: [string, "null"]
+    DocPublishRequest:
+      type: object
+      properties:
+        changeNote:
+          type: [string, "null"]
+          description: ≤200 字符
+    DocArchiveRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          description: ≤200 字符
+    DocVersionItem:
+      type: object
+      required: [version, title, editor, createdAt, current]
+      properties:
+        version:
+          type: integer
+        title:
+          type: string
+        editor:
+          $ref: '#/components/schemas/DocAuthor'
+        changeNote:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+    DocVersionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocVersionItem'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+    DocRollbackRequest:
+      type: object
+      properties:
+        changeNote:
+          type: [string, "null"]
+          description: ≤200 字符
+    DocImportResponse:
+      type: object
+      required: [doc]
+      properties:
+        doc:
+          type: object
+          additionalProperties: true
+          required: [id, title, status, version]
+          properties:
+            id:
+              type: string
+            title:
+              type: string
+            status:
+              type: string
+            version:
+              type: integer
+            category:
+              type: string
+            categoryLabel:
+              type: string
+            updatedAt:
+              type: string
+              format: date-time
+        warnings:
+          type: array
+          items:
+            type: string
+    SearchHighlightMap:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          type: array
+          items:
+            type: integer
+    SearchItem:
+      type: object
+      required: [uid, type, id, title, route]
+      properties:
+        uid:
+          type: string
+        type:
+          type: string
+          enum: [news, forum, docs, qa, resources, videos]
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        snippet:
+          type: string
+        highlights:
+          $ref: '#/components/schemas/SearchHighlightMap'
+        category:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        author:
+          type: object
+          additionalProperties: true
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        publishedAt:
+          type: string
+          format: date-time
+        route:
+          type: string
+    SearchGroup:
+      type: object
+      required: [type, label, total, items]
+      properties:
+        type:
+          type: string
+        label:
+          type: string
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchItem'
+        nextCursor:
+          type: [string, "null"]
+    SearchResponse:
+      type: object
+      required: [query, normalizedQuery, type, degraded, groups]
+      properties:
+        query:
+          type: string
+        normalizedQuery:
+          type: string
+        type:
+          type: string
+        degraded:
+          type: boolean
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchGroup'
+        nextCursor:
+          type: [string, "null"]
+        total:
+          type: integer
+    SearchSuggestItem:
+      type: object
+      required: [kind, text]
+      properties:
+        kind:
+          type: string
+          enum: [title, hot]
+        text:
+          type: string
+        type:
+          type: [string, "null"]
+        route:
+          type: [string, "null"]
+        rank:
+          type: [integer, "null"]
+    SearchSuggestResponse:
+      type: object
+      required: [query, items, degraded]
+      properties:
+        query:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchSuggestItem'
+        degraded:
+          type: boolean
+    SearchHotItem:
+      type: object
+      required: [rank, keyword, trend]
+      properties:
+        rank:
+          type: integer
+        keyword:
+          type: string
+        trend:
+          type: string
+          enum: [up, flat, down]
+    SearchHotResponse:
+      type: object
+      required: [window, updatedAt, items]
+      properties:
+        window:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchHotItem'

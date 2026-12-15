@@ -1,0 +1,10 @@
+﻿# videos endpoints (from openapi.yaml)
+DELETE /videos/{id}/reserve  [videos_cancelReserve]
+GET /videos  [videos_list]
+GET /videos/{id}  [videos_get]
+PATCH /videos/{id}  [videos_update]
+POST /videos  [videos_create]
+POST /videos/{id}/archive  [videos_archive]
+POST /videos/{id}/playback-ticket  [videos_createPlaybackTicket]
+POST /videos/{id}/publish  [videos_publish]
+POST /videos/{id}/reserve  [videos_reserve]

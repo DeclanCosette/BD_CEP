@@ -1,0 +1,11 @@
+﻿# albums endpoints (from openapi.yaml)
+DELETE /albums/{id}  [albums_delete]
+DELETE /albums/{id}/photos/{photoId}  [albums_deletePhoto]
+GET /albums  [albums_list]
+GET /albums/{id}  [albums_get]
+GET /albums/{id}/photos  [albums_listPhotos]
+PATCH /albums/{id}  [albums_update]
+POST /albums  [albums_create]
+POST /albums/{id}/cover  [albums_setCover]
+POST /albums/{id}/photos  [albums_addPhoto]
+POST /albums/{id}/photos/reorder  [albums_reorderPhotos]
