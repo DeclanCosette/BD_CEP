@@ -224,6 +224,8 @@ export const REVIEWER_PERMISSIONS: Permission[] = [
   'qa.moderate',
   'kbars.moderate',
   'ceo.moderate',
+  'albums.create',
+  'albums.upload',
 ];
 
 export const ADMIN_PERMISSIONS: Permission[] = PERMISSIONS.filter(

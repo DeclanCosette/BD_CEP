@@ -591,12 +591,15 @@ export class AlbumsService {
   }
 
   private canManage(user: JwtPayload, album: AlbumRow): boolean {
-    return user.role === 'admin' || (user.role === 'ceo' && album.ownerId === user.sub);
+    return (
+      user.role === 'admin' ||
+      ((user.role === 'ceo' || user.role === 'reviewer') && album.ownerId === user.sub)
+    );
   }
 
   private assertManage(user: JwtPayload, album: AlbumRow): void {
     if (this.canManage(user, album)) return;
-    throw new DomainError('ALBUM_FORBIDDEN', '只有管理员或创建者（CEO）可以管理该相册', { albumId: album.id }, 403);
+    throw new DomainError('ALBUM_FORBIDDEN', '只有管理员或相册创建者（审核员/CEO）可以管理该相册', { albumId: album.id }, 403);
   }
 
   private assertVersion(album: AlbumRow, version?: number | null, ifMatch?: string): void {

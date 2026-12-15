@@ -25,7 +25,7 @@
 | 角色 code | 名称 | 定义 | 关键能力 | 数据范围 |
 |---|---|---|---|---|
 | `employee` | 员工 | 所有在职员工，企业微信通讯录同步 | 浏览、发帖、提问、回答、投票、报名、发卡、领关怀 | `self` + 公开内容 |
-| `reviewer` | 审核员 | 由管理员指派的审核岗位 | 审核论坛/问答/K 吧内容、查看审核日志 | `all`（仅内容审核域） |
+| `reviewer` | 审核员 | 由管理员指派的审核岗位 | 审核论坛/问答/K 吧内容、查看审核日志、创建相册与上传照片（仅管理自己创建的相册） | `all`（仅内容审核域） |
 | `admin` | 管理员 | 平台管理员 | 配置、成员与角色、审计、全量内容管理 | `all` |
 | `ceo` | CEO | 管理层账号 | 浏览、点赞、回复“雷总在线” | `all`（只读）+ CEO 回复 |
 
@@ -209,9 +209,9 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | `news.delete` | 删除新闻 | admin | `all` |
 | `news.stats.read` | 查看新闻统计 | admin + 按人授予 | `all` |
 | `albums.read` | 浏览相册 | 全员 | `all` / `department` |
-| `albums.create` | 创建相册 | admin、ceo | `self` |
-| `albums.upload` | 上传照片 | admin、ceo | `self`（CEO 仅自己创建的相册）/ `all`（admin） |
-| `albums.manage` | 编辑相册、排序、删除照片 | 相册 owner（仅 admin、ceo）、admin | `self` / `all` |
+| `albums.create` | 创建相册 | admin、reviewer、ceo | `self` |
+| `albums.upload` | 上传照片 | admin、reviewer、ceo | `self`（reviewer/CEO 仅自己创建的相册）/ `all`（admin） |
+| `albums.manage` | 编辑相册、排序、删除照片 | 相册 owner（仅 admin、reviewer、ceo）、admin | `self` / `all` |
 | `albums.delete` | 删除相册 | admin | `all` |
 | `videos.read` | 浏览视频/回放/预告 | 全员 | `all` |
 | `videos.reserve` | 预约直播/预告 | 全员 | `self` |
@@ -277,7 +277,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | 成员与角色管理 | — | — | ✓ | — |
 | 审计日志 | — | 只读 | ✓ | — |
 | 回复“雷总在线” | — | — | — | ✓ |
-| 创建相册、上传照片（仅管理自己创建的相册） | — | — | ✓（全部相册） | ✓（仅自己创建的相册） |
+| 创建相册、上传照片（仅管理自己创建的相册） | — | ✓（仅自己创建的相册） | ✓（全部相册） | ✓（仅自己创建的相册） |
 | 点赞卡核销 | — | — | ✓（可按人授予） | — |
 
 ### 3.4 资源级校验

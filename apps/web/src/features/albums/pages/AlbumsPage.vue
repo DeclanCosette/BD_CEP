@@ -51,7 +51,7 @@ const uploadableAlbums = computed(() => {
   const user = session.user;
   if (!user) return [];
   if (user.role === 'admin') return items.value;
-  if (user.role === 'ceo') return items.value.filter((album) => album.owner.id === user.id);
+  if (user.role === 'ceo' || user.role === 'reviewer') return items.value.filter((album) => album.owner.id === user.id);
   return [];
 });
 const uploadOptions = computed(() => uploadableAlbums.value.map((album) => ({ value: album.id, label: album.title })));
@@ -143,7 +143,11 @@ async function onCreate(payload: {
 function openUpload() {
   const target = uploadableAlbums.value[0];
   if (!target) {
-    toast.warn(session.user?.role === 'ceo' ? '请先创建自己的相册，再上传照片' : '暂无可上传照片的相册');
+    toast.warn(
+      session.user?.role === 'ceo' || session.user?.role === 'reviewer'
+        ? '请先创建自己的相册，再上传照片'
+        : '暂无可上传照片的相册',
+    );
     return;
   }
   uploadAlbumId.value = target.id;
