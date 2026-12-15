@@ -36,6 +36,14 @@
   --festival-paper: #F4E7D7;
   --festival-paper-line: #EAD7C1;
   --selection: #F2D6C4;
+  --card-hero-paper-1: #FBF1E4;
+  --card-hero-paper-2: #F7E8D8;
+  --card-hero-paper-3: #F3E3D2;
+  --card-hero-line: #EBD8C2;
+  --card-hero-ink: #3B2A1D;
+  --card-hero-sub: #7A6653;
+  --card-meta: #8A7663;
+  --card-stamp-bg: rgba(60, 40, 24, .35);
 
   /* 布局 */
   --sidebar-w: 238px;

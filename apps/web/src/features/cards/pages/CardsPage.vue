@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from '@/stores/session';
 import { usePermission } from '@/composables/usePermission';
 import { useToast } from '@/composables/useToast';
 import { useInfiniteList } from '@/composables/useInfinite';
 import { formatDate, formatDateTime } from '@/lib/date';
 import { ApiError } from '@/api/client';
+import BaseAvatar from '@/components/base/BaseAvatar.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 import BaseChip from '@/components/base/BaseChip.vue';
 import BaseEmpty from '@/components/base/BaseEmpty.vue';
@@ -18,6 +19,8 @@ import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
 import BaseTabs from '@/components/base/BaseTabs.vue';
 import BaseTextarea from '@/components/base/BaseTextarea.vue';
 import CardFace from '../components/CardFace.vue';
+import CardFlip from '../components/CardFlip.vue';
+import { CARD_THEME_FALLBACKS, themeImageUrl } from '../themeImage';
 import {
   CARD_BOXES,
   CARD_TAGS,
@@ -39,6 +42,7 @@ import {
   type CardUser,
   type CardVerification,
   type RedeemPlace,
+  type TopRecipient,
   type VerifyReason,
 } from '../api';
 
@@ -50,9 +54,9 @@ const toast = useToast();
 
 const BOX_TABS: Array<{ key: CardBox; label: string }> = [
   { key: 'received', label: '收到的' },
-  { key: 'sent', label: '送出的' },
+  { key: 'sent', label: '发出的' },
   { key: 'all', label: '全部' },
-  { key: 'pending', label: '待核销' },
+  { key: 'pending', label: '待兑换' },
 ];
 
 function normalizeBox(value: unknown): CardBox {
@@ -63,6 +67,7 @@ function normalizeBox(value: unknown): CardBox {
 
 const box = ref<CardBox>(normalizeBox(route.query.box));
 const stats = ref<CardListResponse['stats'] | null>(null);
+const topRecipients = ref<TopRecipient[] | null>(null);
 const total = ref<number | null>(null);
 
 const boxTab = computed<string>({
@@ -74,6 +79,7 @@ function fetchPage(cursor?: string): Promise<CardListResponse> {
   return listCards({ box: box.value, cursor, limit: 20 }).then((page) => {
     if (!cursor) {
       stats.value = page.stats ?? null;
+      topRecipients.value = page.topRecipients ?? [];
       total.value = page.total ?? null;
     }
     return page;
@@ -109,14 +115,25 @@ const forbidden = computed(
   () => list.error.value instanceof ApiError && list.error.value.status === 403,
 );
 
+const statsLoading = computed(() => list.loading.value && !stats.value);
+
+const heroStats = computed(() => [
+  { label: '本月送出', value: stats.value ? stats.value.sentThisMonth : '—' },
+  { label: '我收到的', value: stats.value ? stats.value.receivedTotal : '—' },
+  { label: '待兑换', value: stats.value ? stats.value.pendingRedeem : '—' },
+  { label: '已兑换', value: stats.value ? stats.value.redeemedTotal : '—' },
+]);
+
+const showRank = computed(() => !(list.error.value && !topRecipients.value));
+
 const emptyCopy = computed(() => {
   switch (box.value) {
     case 'sent':
-      return '还没有送出的卡。写一张给同事，把具体的感谢说出来。';
+      return '还没有发出的卡。写一张给同事，把具体的感谢说出来。';
     case 'all':
       return '这里还没有卡。写一张给同事，或者去「收到的」里等等。';
     case 'pending':
-      return '没有待核销的卡。收到的卡都在这里等你到前台或咖啡吧兑换。';
+      return '没有待兑换的卡。收到的卡都在这里等你到前台或咖啡吧兑换。';
     default:
       return '这里还没有卡。写一张给同事，或者在「收到的」里等等。';
   }
@@ -131,6 +148,28 @@ function errorText(error: unknown): string {
 const themes = ref<CardTheme[]>([]);
 const themesLoading = ref(false);
 const themesError = ref('');
+const brokenThemes = reactive<Record<string, boolean>>({});
+
+const fanBroken = reactive<Record<string, boolean>>({});
+
+const fanThemes = computed(() => {
+  if (themes.value.length) {
+    return themes.value.slice(0, 4).map((theme, index) => ({
+      key: theme.code || `theme-${index}`,
+      name: theme.name,
+      image: themeImageUrl(theme),
+      color: theme.color,
+      deep: theme.deep,
+    }));
+  }
+  return CARD_THEME_FALLBACKS.map((theme) => ({
+    key: theme.code,
+    name: theme.name,
+    image: theme.image as string | null,
+    color: theme.color,
+    deep: theme.deep,
+  }));
+});
 
 async function loadThemes() {
   if (themes.value.length || themesLoading.value) return;
@@ -254,6 +293,7 @@ const detail = ref<CardDetail | null>(null);
 const detailId = ref<string | null>(null);
 const detailLoading = ref(false);
 const detailError = ref('');
+const detailFlipped = ref(false);
 const selfRedeeming = ref(false);
 
 async function openDetail(id: string) {
@@ -261,6 +301,7 @@ async function openDetail(id: string) {
   detailId.value = id;
   detail.value = null;
   detailError.value = '';
+  detailFlipped.value = false;
   detailLoading.value = true;
   try {
     detail.value = await getCard(id);
@@ -270,6 +311,10 @@ async function openDetail(id: string) {
     detailLoading.value = false;
   }
 }
+
+watch(detailOpen, (open) => {
+  if (!open) detailFlipped.value = false;
+});
 
 const detailRevealCode = computed(() => {
   if (!detail.value) return false;
@@ -402,22 +447,53 @@ void loadThemes();
       </div>
     </header>
 
-    <section class="cards-stat" aria-label="点赞卡统计">
-      <div class="cards-stat__cell">
-        <p class="cards-stat__value">{{ stats ? stats.sentThisMonth : '—' }}</p>
-        <p class="cards-stat__label">本月送出</p>
+    <section v-if="!forbidden" class="card-hero" aria-label="点赞卡介绍">
+      <div class="card-hero__left">
+        <span class="card-hero__eyebrow">线上送出 · 线下交换</span>
+        <h1 class="card-hero__title">一句具体的感谢，<br />比十句「辛苦了」有用。</h1>
+        <p class="card-hero__desc">
+          四张卡对应四种被看见的方式：专业、创新、客户、协同。写上 TO 和 FROM，它会变成一张可以递到手里的卡。
+        </p>
+        <div class="card-hero__actions">
+          <BaseButton v-if="can('cards.issue')" variant="primary" @click="openComposer">
+            <BaseIcon name="edit" :size="16" />
+            写一张卡
+          </BaseButton>
+          <RouterLink to="/care" class="btn btn--ghost card-hero__ghost">
+            <BaseIcon name="gift" :size="16" />
+            去关怀中心
+          </RouterLink>
+        </div>
+        <div class="card-hero__stats">
+          <div v-for="item in heroStats" :key="item.label" class="card-hero__stat">
+            <BaseSkeleton v-if="statsLoading" width="42px" height="22px" rounded="6px" />
+            <b v-else>{{ item.value }}</b>
+            <span>{{ item.label }}</span>
+          </div>
+        </div>
       </div>
-      <div class="cards-stat__cell">
-        <p class="cards-stat__value">{{ stats ? stats.receivedTotal : '—' }}</p>
-        <p class="cards-stat__label">我收到的</p>
-      </div>
-      <div class="cards-stat__cell">
-        <p class="cards-stat__value">{{ stats ? stats.pendingRedeem : '—' }}</p>
-        <p class="cards-stat__label">待兑换</p>
-      </div>
-      <div class="cards-stat__cell">
-        <p class="cards-stat__value">{{ stats ? stats.redeemedTotal : '—' }}</p>
-        <p class="cards-stat__label">已兑换</p>
+      <div class="card-fan" aria-label="四张主题卡面">
+        <template v-for="(item, index) in fanThemes" :key="item.key">
+          <img
+            v-if="item.image && !fanBroken[item.key]"
+            class="fan-card"
+            :class="`fan-${index}`"
+            :src="item.image"
+            :alt="`${item.name}卡`"
+            loading="lazy"
+            @error="fanBroken[item.key] = true"
+          />
+          <span
+            v-else
+            class="fan-card fan-card--fallback"
+            :class="`fan-${index}`"
+            :style="{ background: item.color, color: item.deep }"
+            role="img"
+            :aria-label="`${item.name}卡`"
+          >
+            {{ item.name }}
+          </span>
+        </template>
       </div>
     </section>
 
@@ -476,10 +552,65 @@ void loadThemes();
       </div>
     </div>
 
+    <section
+      v-if="!forbidden"
+      class="cards-extra"
+      :class="{ 'cards-extra--single': !showRank }"
+      aria-label="点赞卡辅助信息"
+    >
+      <div v-if="showRank" class="card cards-extra__card">
+        <h3 class="cards-extra__title">收到最多的人</h3>
+        <div v-if="list.loading.value && topRecipients === null" class="card-rank">
+          <div v-for="i in 5" :key="i" class="card-rank__row">
+            <BaseSkeleton width="20px" height="20px" rounded="6px" />
+            <BaseSkeleton width="26px" height="26px" rounded="50%" />
+            <BaseSkeleton width="60%" height="12px" />
+            <BaseSkeleton width="32px" height="12px" />
+          </div>
+        </div>
+        <div v-else-if="topRecipients && topRecipients.length" class="card-rank">
+          <div v-for="(item, index) in topRecipients.slice(0, 5)" :key="item.user.id" class="card-rank__row">
+            <i class="card-rank__rk" :class="{ 'is-top': index < 3 }">{{ index + 1 }}</i>
+            <BaseAvatar :name="item.user.name" :src="item.user.avatarUrl" :seed="item.user.id" size="sm" />
+            <span class="card-rank__who">
+              <b>{{ item.user.name }}</b>
+              <em>{{ item.user.dept || '未填部门' }}</em>
+            </span>
+            <strong>{{ item.receivedCount }} 张</strong>
+          </div>
+        </div>
+        <p v-else class="cards-extra__empty">还没有排行数据</p>
+      </div>
+
+      <div class="card cards-extra__card">
+        <h3 class="cards-extra__title">线下怎么换</h3>
+        <ol class="swap-steps">
+          <li>
+            <i>1</i>
+            <span>收到卡后，凭卡片上的兑换码到前台或咖啡吧</span>
+          </li>
+          <li>
+            <i>2</i>
+            <span>选一张实体卡带走，或者换一杯咖啡</span>
+          </li>
+          <li>
+            <i>3</i>
+            <span>前台核销，卡面留给你，兑换码作废</span>
+          </li>
+        </ol>
+        <div class="swap-note">
+          <BaseIcon name="mapPin" :size="14" />
+          <span>前台 工作日 9:00—18:00 · 咖啡吧 10:00—20:00</span>
+        </div>
+      </div>
+    </section>
+
     <!-- 翻卡详情 -->
     <BaseModal v-model:open="detailOpen" title="这张卡" size="sm" labelled-by="card-detail-title">
       <div v-if="detailLoading" class="detail-loading">
-        <BaseSkeleton height="360px" rounded="var(--r)" />
+        <div class="detail-loading__card">
+          <BaseSkeleton width="100%" height="100%" rounded="14px" />
+        </div>
         <BaseSkeleton width="60%" height="12px" />
       </div>
       <div v-else-if="detailError" class="detail-error">
@@ -487,7 +618,12 @@ void loadThemes();
         <BaseButton size="sm" @click="detailId && openDetail(detailId)">重试</BaseButton>
       </div>
       <div v-else-if="detail" class="detail">
-        <CardFace :card="detail" :reveal-code="detailRevealCode" class="detail__face" />
+        <CardFlip
+          :card="detail"
+          :reveal-code="detailRevealCode"
+          :flipped="detailFlipped"
+          @toggle="detailFlipped = !detailFlipped"
+        />
         <div class="detail__meta">
           <div class="detail__row">
             <span class="detail__label">状态</span>
@@ -508,11 +644,14 @@ void loadThemes();
               {{ PLACE_LABELS[detail.redemption.place] }}
             </span>
           </div>
-          <p class="detail__message">{{ detail.message }}</p>
         </div>
       </div>
       <template #footer>
         <BaseButton variant="ghost" @click="detailOpen = false">关闭</BaseButton>
+        <BaseButton v-if="detail" variant="ghost" @click="detailFlipped = !detailFlipped">
+          <BaseIcon name="refresh" :size="14" />
+          翻面
+        </BaseButton>
         <BaseButton
           v-if="detail && detail.isRecipient && detail.canRedeem"
           variant="primary"
@@ -530,7 +669,9 @@ void loadThemes();
         <div class="send__block">
           <p class="send__label">选一张卡</p>
           <div v-if="themesLoading" class="send__themes">
-            <BaseSkeleton v-for="i in 4" :key="i" height="58px" rounded="10px" />
+            <div v-for="i in 4" :key="i" class="send__theme-skeleton">
+              <BaseSkeleton width="100%" height="100%" rounded="10px" />
+            </div>
           </div>
           <p v-else-if="themesError" class="send__error">{{ themesError }}</p>
           <div v-else class="send__themes">
@@ -541,10 +682,18 @@ void loadThemes();
               class="send__theme"
               :class="{ 'is-active': draft.themeId === theme.id }"
               :style="{ '--swatch': theme.color, '--swatch-deep': theme.deep }"
+              :aria-label="`选择${theme.name}卡`"
+              :aria-pressed="draft.themeId === theme.id"
               @click="draft.themeId = theme.id"
             >
-              <span class="send__swatch" />
-              <span>{{ theme.name }}</span>
+              <img
+                v-if="themeImageUrl(theme) && !brokenThemes[theme.id]"
+                :src="themeImageUrl(theme) ?? ''"
+                :alt="`${theme.name}卡`"
+                @error="brokenThemes[theme.id] = true"
+              />
+              <span v-else class="send__theme-fallback" aria-hidden="true" />
+              <span class="send__theme-name">{{ theme.name }}</span>
             </button>
           </div>
           <p v-if="composerErrors.theme" class="send__error">{{ composerErrors.theme }}</p>
@@ -661,37 +810,165 @@ void loadThemes();
 </template>
 
 <style scoped>
-.cards-stat {
+.cards-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-hero {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--card);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 20px;
+  align-items: center;
   margin-bottom: 18px;
+  padding: 34px 34px 30px;
+  border: 1px solid var(--card-hero-line);
+  border-radius: var(--r-lg);
+  background: linear-gradient(
+    120deg,
+    var(--card-hero-paper-1) 0%,
+    var(--card-hero-paper-2) 55%,
+    var(--card-hero-paper-3) 100%
+  );
+  overflow: hidden;
 }
 
-.cards-stat__cell {
-  padding: 16px 18px;
-  border-left: 1px solid var(--line);
+.card-hero__left {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
 }
 
-.cards-stat__cell:first-child {
-  border-left: 0;
+.card-hero__eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--card-hero-sub);
 }
 
-.cards-stat__value {
+.card-hero__title {
+  margin: 12px 0 10px;
   font-family: var(--serif);
-  font-size: 24px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: 0.01em;
+  color: var(--card-hero-ink);
+}
+
+.card-hero__desc {
+  margin: 0;
+  max-width: 460px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--card-hero-sub);
+}
+
+.card-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.card-hero__ghost {
+  background: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+}
+
+.card-hero__ghost:hover {
+  background: var(--card);
+}
+
+.card-hero__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px;
+  margin-top: 24px;
+}
+
+.card-hero__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.card-hero__stat b {
+  font-family: var(--serif);
+  font-size: 22px;
   font-weight: 600;
   line-height: 1.2;
   color: var(--accent-d);
 }
 
-.cards-stat__label {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--ink-3);
+.card-hero__stat span {
+  font-size: 11.5px;
+  color: var(--card-meta);
+}
+
+.card-fan {
+  position: relative;
+  height: 300px;
+}
+
+.fan-card {
+  position: absolute;
+  top: 6px;
+  left: 15%;
+  width: 40%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 3px solid var(--card);
+  box-shadow: 0 18px 34px -18px rgba(60, 40, 24, 0.55);
+  transition: transform 0.35s ease;
+}
+
+.fan-card--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+.fan-0 {
+  transform: rotate(-12deg);
+  z-index: 1;
+}
+
+.fan-1 {
+  transform: rotate(-4deg) translate(15%, 8px);
+  z-index: 2;
+}
+
+.fan-2 {
+  transform: rotate(5deg) translate(29%, 14px);
+  z-index: 3;
+}
+
+.fan-3 {
+  transform: rotate(13deg) translate(43%, 22px);
+  z-index: 2;
+}
+
+.card-hero:hover .fan-0 {
+  transform: rotate(-15deg) translateY(-5px);
+}
+
+.card-hero:hover .fan-1 {
+  transform: rotate(-6deg) translate(14%, 4px);
+}
+
+.card-hero:hover .fan-2 {
+  transform: rotate(7deg) translate(31%, 9px);
+}
+
+.card-hero:hover .fan-3 {
+  transform: rotate(16deg) translate(46%, 16px);
 }
 
 .cards-box {
@@ -730,6 +1007,7 @@ void loadThemes();
 
 .cards-wall__item {
   display: block;
+  width: 100%;
   min-width: 0;
   padding: 0;
   text-align: left;
@@ -738,7 +1016,11 @@ void loadThemes();
 
 .cards-wall__item:hover :deep(.card-face__art) {
   transform: translateY(-3px);
-  box-shadow: 0 16px 30px -18px rgba(60, 40, 24, 0.62);
+  box-shadow: 0 18px 32px -18px rgba(60, 40, 24, 0.6);
+}
+
+.cards-wall__item:hover :deep(.card-face__img) {
+  transform: scale(1.03);
 }
 
 .cards-wall__item:active :deep(.card-face__art) {
@@ -758,6 +1040,158 @@ void loadThemes();
   padding: 12px 0;
 }
 
+/* ---------------- 辅助两栏 ---------------- */
+.cards-extra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 26px;
+}
+
+.cards-extra--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cards-extra__card {
+  min-width: 0;
+  padding: 22px 24px;
+}
+
+.cards-extra__title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cards-extra__empty {
+  margin: 0;
+  padding: 8px 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.card-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-rank__row {
+  display: grid;
+  grid-template-columns: 20px 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.card-rank__row:last-child {
+  border-bottom: none;
+}
+
+.card-rank__row :deep(.avatar) {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+
+.card-rank__rk {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.card-rank__rk.is-top {
+  background: var(--accent-soft);
+  color: var(--accent-d);
+  font-weight: 600;
+}
+
+.card-rank__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.card-rank__who b {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-rank__who em {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-rank__row strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-d);
+  white-space: nowrap;
+}
+
+.swap-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.swap-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.swap-steps i {
+  flex: 0 0 20px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-d);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.swap-steps span {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+.swap-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
 /* ---------------- 详情 ---------------- */
 .detail-loading,
 .detail-error {
@@ -766,6 +1200,15 @@ void loadThemes();
   align-items: center;
   gap: 12px;
   padding: 8px 0 16px;
+}
+
+.detail-loading__card {
+  width: min(268px, 100%);
+  aspect-ratio: 2 / 3;
+}
+
+.detail-loading__card :deep(.skeleton-wrap) {
+  height: 100%;
 }
 
 .detail-error {
@@ -778,10 +1221,6 @@ void loadThemes();
   flex-direction: column;
   align-items: center;
   gap: 14px;
-}
-
-.detail__face {
-  width: min(268px, 100%);
 }
 
 .detail__meta {
@@ -802,17 +1241,6 @@ void loadThemes();
 
 .detail__label {
   color: var(--ink-3);
-}
-
-.detail__message {
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--line);
-  font-family: var(--serif);
-  font-size: 13.5px;
-  line-height: 1.85;
-  color: var(--ink);
-  white-space: pre-wrap;
 }
 
 /* ---------------- 写卡 ---------------- */
@@ -840,37 +1268,59 @@ void loadThemes();
   gap: 8px;
 }
 
+.send__theme-skeleton {
+  aspect-ratio: 2 / 3;
+}
+
+.send__theme-skeleton :deep(.skeleton-wrap) {
+  height: 100%;
+}
+
 .send__theme {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 4px;
+  position: relative;
+  display: block;
+  padding: 0;
   border: 2px solid transparent;
   border-radius: 10px;
+  overflow: hidden;
   background: var(--sand);
-  color: var(--ink-2);
-  font-size: 12px;
-  opacity: 0.72;
-  transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+  opacity: 0.62;
+  transition: opacity 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
 .send__theme:hover {
-  opacity: 0.92;
+  opacity: 0.88;
   transform: translateY(-1px);
 }
 
 .send__theme.is-active {
   opacity: 1;
   border-color: var(--accent);
-  background: var(--card);
 }
 
-.send__swatch {
-  width: 30px;
-  height: 20px;
-  border-radius: 5px;
+.send__theme img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+.send__theme-fallback {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
   background: linear-gradient(150deg, var(--swatch), var(--swatch-deep));
+}
+
+.send__theme-name {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 14px 4px 5px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--card);
+  text-align: center;
+  background: linear-gradient(to top, rgba(40, 28, 18, 0.72), transparent);
 }
 
 .send__recipient {
@@ -1004,22 +1454,49 @@ void loadThemes();
   gap: 8px;
 }
 
+@media (max-width: 1180px) {
+  .card-hero {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    padding: 28px;
+  }
+
+  .card-fan {
+    height: 250px;
+  }
+}
+
 @media (max-width: 980px) {
-  .cards-stat {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .card-hero {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .cards-stat__cell:nth-child(3) {
-    border-left: 0;
-    border-top: 1px solid var(--line);
+  .card-fan {
+    display: none;
   }
 
-  .cards-stat__cell:nth-child(4) {
-    border-top: 1px solid var(--line);
+  .cards-extra {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 700px) {
+  .card-hero {
+    padding: 22px 20px;
+    border-radius: 18px;
+  }
+
+  .card-hero__title {
+    font-size: 24px;
+  }
+
+  .card-hero__stats {
+    gap: 18px;
+  }
+
+  .card-hero__stat b {
+    font-size: 19px;
+  }
+
   .cards-wall {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -1027,10 +1504,6 @@ void loadThemes();
 
   .send__themes {
     gap: 6px;
-  }
-
-  .cards-stat__value {
-    font-size: 19px;
   }
 }
 </style>

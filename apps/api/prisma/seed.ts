@@ -43,7 +43,7 @@ const CARD_THEMES = [
   { code: 'professional', name: '专业', color: '#F6C445', deep: '#7A5A10', slogan: '专业是半岛的底色', en: 'PROFESSIONAL', sort: 1 },
   { code: 'innovation', name: '创新', color: '#1F5C8B', deep: '#0E3550', slogan: '把想法变成答案', en: 'INNOVATION', sort: 2 },
   { code: 'customer', name: '客户', color: '#F49BC0', deep: '#8A2E52', slogan: '以客户之心为心', en: 'CUSTOMER', sort: 3 },
-  { code: 'collaboration', name: '协作', color: '#2FA36B', deep: '#135A38', slogan: '一个人走得快，一群人走得远', en: 'TOGETHER', sort: 4 },
+  { code: 'collaboration', name: '协同', color: '#2FA36B', deep: '#135A38', slogan: '机构交流，拓展合作网络。', en: 'Institutional Exchange: Expanding Cooperation Networks', sort: 4 },
 ];
 
 const GAME_QUESTIONS = [
@@ -193,7 +193,11 @@ async function seedSettings() {
 
 async function seedCardThemes() {
   for (const t of CARD_THEMES) {
-    await prisma.cardTheme.upsert({ where: { code: t.code }, update: {}, create: t });
+    await prisma.cardTheme.upsert({
+      where: { code: t.code },
+      update: { name: t.name, color: t.color, deep: t.deep, slogan: t.slogan, en: t.en, sort: t.sort },
+      create: t,
+    });
   }
 }
 
@@ -213,7 +217,7 @@ async function seedCarePackages() {
   await prisma.carePackage.createMany({ data: CARE_PACKAGES.map((p, i) => ({ ...p, sort: i + 1 })) });
 }
 
-async function seedContent(ids: { admin: string; reviewer: string }) {
+async function seedContent(ids: { admin: string; reviewer: string; users: Map<string, string> }) {
   const now = new Date();
 
   if ((await prisma.news.count()) === 0) {
@@ -396,17 +400,28 @@ async function seedContent(ids: { admin: string; reviewer: string }) {
   }
 
   if ((await prisma.honorPeriod.count()) === 0) {
-    await prisma.honorPeriod.create({
+    const period = await prisma.honorPeriod.create({
       data: {
-        code: '2026-q4',
+        code: 'q4_2026',
         label: '2026 Q4',
-        title: '本季度最想感谢的人',
+        title: '季度之星 · 评选中',
         deadline: new Date(now.getTime() + 14 * 86400000),
-        status: 'voting',
-        publishedAt: now,
-        rules: { maxVotesPerUser: 1, anonymous: false },
+        status: 'open',
+        rules: '每人一票，可在截止前改投；候选人不能给自己投票。',
       },
     });
+    const candidates = [
+      { wecomUserId: 'gu.qinghe', reason: '把品牌活动做成了一次次有温度的内部沟通，季度传播项目全部按时高质量落地。' },
+      { wecomUserId: 'xu.nian', reason: '主导前端组件库重构，让三个业务模块的开发效率明显提升，并主动补全了无障碍适配。' },
+      { wecomUserId: 'he.wanqing', reason: '用一组系列视觉重新梳理了社区的内容气质，几乎每个重要节点都能看到她的细致打磨。' },
+    ];
+    for (const c of candidates) {
+      const userId = users[c.wecomUserId];
+      if (!userId) continue;
+      await prisma.honorCandidate.create({
+        data: { periodId: period.id, userId, reason: c.reason, status: 'active' },
+      });
+    }
   }
 }
 
@@ -423,6 +438,7 @@ async function main() {
   await seedContent({
     admin: users.get('lin.zhiwei')!,
     reviewer: users.get('su.wan')!,
+    users,
   });
   console.log('Seed done. 本地管理员 admin / admin123；开发身份 wecomUserId: lin.zhiwei / su.wan / gu.qinghe / chen.yu');
 }

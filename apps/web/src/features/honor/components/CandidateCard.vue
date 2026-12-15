@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import BaseAvatar from '@/components/base/BaseAvatar.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 import BaseProgress from '@/components/base/BaseProgress.vue';
-import type { HonorCandidate } from '../api';
+import type { HonorCandidate, HonorPeriodStatus } from '../api';
 
 const props = withDefaults(
   defineProps<{
@@ -12,16 +12,32 @@ const props = withDefaults(
     isSelf?: boolean;
     voting?: boolean;
     highlight?: boolean;
+    periodStatus?: HonorPeriodStatus;
+    manageable?: boolean;
   }>(),
-  { votable: false, isSelf: false, voting: false, highlight: false },
+  {
+    votable: false,
+    isSelf: false,
+    voting: false,
+    highlight: false,
+    periodStatus: 'open',
+    manageable: false,
+  },
 );
 
-const emit = defineEmits<{ vote: [userId: string]; unvote: [userId: string] }>();
+const emit = defineEmits<{
+  vote: [userId: string];
+  unvote: [userId: string];
+  remove: [userId: string];
+}>();
 
 const label = computed(() => {
   if (props.isSelf) return '不能给自己投票';
   if (props.candidate.votedByMe) return '已支持';
-  if (!props.votable) return '投票已结束';
+  if (!props.votable) {
+    if (props.periodStatus === 'draft') return '尚未开始';
+    return '投票已结束';
+  }
   return '支持 TA';
 });
 </script>
@@ -87,6 +103,14 @@ const label = computed(() => {
         @click="emit('unvote', candidate.userId)"
       >
         撤票
+      </button>
+      <button
+        v-if="manageable"
+        type="button"
+        class="cand__remove"
+        @click="emit('remove', candidate.userId)"
+      >
+        移除
       </button>
     </div>
   </article>
@@ -200,6 +224,23 @@ const label = computed(() => {
 
 .cand__revoke:hover {
   color: var(--accent);
+}
+
+.cand__remove {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cand__remove:hover {
+  color: var(--bad-text);
 }
 
 @media (max-width: 700px) {

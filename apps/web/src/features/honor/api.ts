@@ -230,3 +230,69 @@ export function publishHonorPeriod(
     body: input,
   });
 }
+
+/* ---------------------------------------------------------------- 候选人管理 */
+
+export interface HonorMemberOption {
+  id: string;
+  name: string;
+  deptId: string | null;
+  dept: string | null;
+  title: string | null;
+  role: string;
+  status: string;
+  avatarUrl: string | null;
+}
+
+/** 搜索在职成员（复用管理端成员列表接口，需 admin.members.read）。 */
+export function searchHonorMembers(q = '', limit = 50): Promise<Paginated<HonorMemberOption>> {
+  return api<Paginated<HonorMemberOption>>('/admin/members', {
+    query: { q: q.trim() || undefined, status: 'active', limit },
+  });
+}
+
+export interface AddHonorCandidateInput {
+  userId: string;
+  reason: string;
+}
+
+export interface HonorCandidateAdded {
+  periodId: string;
+  userId: string;
+  name: string;
+  dept: string;
+  reason: string;
+  baseVotes: number;
+  status: HonorCandidateStatus;
+  createdAt: string;
+}
+
+export function addHonorCandidate(
+  periodId: string,
+  input: AddHonorCandidateInput,
+): Promise<HonorCandidateAdded> {
+  return api<HonorCandidateAdded>(
+    `/admin/honor/periods/${encodeURIComponent(periodId)}/candidates`,
+    { method: 'POST', body: input },
+  );
+}
+
+export interface HonorCandidateWithdrawn {
+  periodId: string;
+  userId: string;
+  status: HonorCandidateStatus;
+  withdrawnVoteCount: number;
+  totalVotes: number;
+  withdrawnAt: string | null;
+}
+
+export function withdrawHonorCandidate(
+  periodId: string,
+  userId: string,
+  reason = '管理员移除候选人',
+): Promise<HonorCandidateWithdrawn> {
+  return api<HonorCandidateWithdrawn>(
+    `/admin/honor/periods/${encodeURIComponent(periodId)}/candidates/${encodeURIComponent(userId)}`,
+    { method: 'DELETE', body: { reason, confirm: true } },
+  );
+}

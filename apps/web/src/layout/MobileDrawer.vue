@@ -24,7 +24,6 @@ watch(
             <span class="sidebar__mark">桃</span>
             <span class="sidebar__brand-text">
               <span class="sidebar__title">桃花岛社区</span>
-              <span class="sidebar__sub">PENINSULA</span>
             </span>
           </router-link>
           <button class="topbar__icon-btn" type="button" aria-label="关闭导航" @click="ui.closeDrawer()">

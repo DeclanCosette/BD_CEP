@@ -587,6 +587,8 @@ export class HonorService {
             story: winner.story,
             tags: winner.tags,
             featured: winner.rank === 1,
+            // SCHEMA_GAPS: honor_results 无 rank 字段；用递增 createdAt 保证 getResults 按发布名次稳定排序。
+            createdAt: new Date(publishedAt.getTime() + winner.rank),
           },
         });
       }

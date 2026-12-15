@@ -361,21 +361,6 @@ onMounted(async () => {
       </div>
 
       <aside class="game-side">
-        <BaseCard class="side-card" title="为什么做成游戏">
-          <p class="side-copy">
-            新员工培训最大的问题是「听过但记不住」。把高频问题做成闯关，午休 5 分钟，答错当场解释，比发一本手册有效。
-          </p>
-        </BaseCard>
-
-        <BaseCard class="side-card" title="可以复用的场景">
-          <ul class="game-scenes">
-            <li>产品知识闯关（销售新人）</li>
-            <li>安全与合规测验（全员年度）</li>
-            <li>价值观词条小测（文化月）</li>
-            <li>培训营结营测验（AI 孵化营）</li>
-          </ul>
-        </BaseCard>
-
         <BaseCard class="side-card">
           <template #header>
             <div class="side-head">
@@ -523,40 +508,6 @@ onMounted(async () => {
 
 .side-link:hover {
   color: var(--accent);
-}
-
-.side-copy {
-  font-size: 12px;
-  line-height: 1.75;
-  color: var(--ink-2);
-}
-
-.game-scenes {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.game-scenes li {
-  position: relative;
-  padding-left: 16px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--ink-2);
-}
-
-.game-scenes li::before {
-  content: '';
-  position: absolute;
-  left: 3px;
-  top: 8px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 
 .rank-list {

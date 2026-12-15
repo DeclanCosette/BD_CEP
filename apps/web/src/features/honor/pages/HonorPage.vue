@@ -2,30 +2,34 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BaseButton from '@/components/base/BaseButton.vue';
+import BaseChip from '@/components/base/BaseChip.vue';
 import BaseEmpty from '@/components/base/BaseEmpty.vue';
 import BaseIcon from '@/components/base/BaseIcon.vue';
-import BaseInput from '@/components/base/BaseInput.vue';
 import BaseModal from '@/components/base/BaseModal.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
+import AddCandidateModal from '../components/AddCandidateModal.vue';
 import CandidateCard from '../components/CandidateCard.vue';
+import PeriodCreateModal from '../components/PeriodCreateModal.vue';
+import PublishResultModal from '../components/PublishResultModal.vue';
 import { usePermission } from '@/composables/usePermission';
 import { useToast } from '@/composables/useToast';
-import { ApiError } from '@/api/client';
 import {
   closeHonorPeriod,
-  createHonorPeriod,
   getHonorPeriod,
   getHonorResults,
   listHonorPeriods,
   openHonorPeriod,
-  publishHonorPeriod,
   unvoteHonorCandidate,
   voteHonorCandidate,
+  withdrawHonorCandidate,
   type HonorCandidate,
+  type HonorPeriodCreated,
   type HonorPeriodDetail,
   type HonorPeriodSummary,
   type HonorResults,
 } from '../api';
+import { honorErrorText } from '../errors';
+import { formatCountdown, formatDeadlineShort } from '../utils';
 
 const route = useRoute();
 const router = useRouter();
@@ -42,21 +46,58 @@ const error = ref<string | null>(null);
 const votingId = ref('');
 const canManage = computed(() => can('honor.manage'));
 
-const mode = computed<'vote' | 'results'>(() => (results.value ? 'results' : 'vote'));
-
 const candidates = computed<HonorCandidate[]>(() => {
   const list = detail.value?.candidates ?? [];
   return [...list].sort((a, b) => b.voteCount - a.voteCount || a.name.localeCompare(b.name));
 });
 
-const deadlineLabel = computed(() => {
-  const deadline = detail.value?.period.deadline;
-  if (!deadline) return '';
-  const diff = new Date(deadline).getTime() - Date.now();
-  if (diff <= 0) return '已截止';
-  const days = Math.floor(diff / 86400_000);
-  const hours = Math.floor((diff % 86400_000) / 3600_000);
-  return days > 0 ? `还剩 ${days} 天 ${hours} 小时` : `还剩 ${hours} 小时`;
+const deadlineLabel = computed(() => formatCountdown(detail.value?.period.deadline ?? null));
+
+const heroEyebrow = computed(() => {
+  const period = detail.value?.period;
+  if (!period) return '';
+  if (period.status === 'published') return period.label;
+  const dateText = formatDeadlineShort(period.deadline);
+  if (!dateText) return period.label;
+  if (period.status === 'open') {
+    return `${period.label} · ${dateText}${deadlineLabel.value ? ` · ${deadlineLabel.value}` : ''}`;
+  }
+  if (period.status === 'closed') return `${period.label} · ${dateText} · 已截止`;
+  return `${period.label} · ${dateText}`;
+});
+
+const heroTitle = computed(() => detail.value?.period.title ?? '');
+
+const heroDesc = computed(() => {
+  const period = detail.value?.period;
+  if (!period) return '';
+  if (period.status === 'published') {
+    const count = results.value?.winners.length ?? 0;
+    const annual = period.code.includes('annual') || period.title.includes('年度');
+    if (count > 0) {
+      return annual
+        ? `${count} 位同事，在一年里把某件事做到了别人做不到的程度。`
+        : `${count} 位同事，在一个季度里，让某件事变得不一样。`;
+    }
+    return '结果已公布，感谢每一位参与投票的同事。';
+  }
+  if (period.status === 'closed') return '投票已结束，结果待公布。';
+  if (period.status === 'draft') return '评选期筹备中，候选人就位后即可开启投票。';
+  return period.description?.trim() || '由同事提名、部门推荐产生候选人，全员投票。每人一票，可改。';
+});
+
+const eligibilityNotice = computed(() => {
+  if (!detail.value || detail.value.eligibility.eligible) return '';
+  switch (detail.value.eligibility.reason) {
+    case 'self_candidate':
+      return '候选人不参与投票，把选择留给同事。';
+    case 'period_closed':
+      return detail.value.period.status === 'draft' ? '投票尚未开始。' : '投票已结束，结果待公布。';
+    case 'not_employed':
+      return '当前账号无投票资格。';
+    default:
+      return '当前暂不可投票。';
+  }
 });
 
 const votable = computed(
@@ -68,16 +109,19 @@ const votable = computed(
 );
 
 function errorText(e: unknown): string {
-  if (e instanceof ApiError) return e.message;
-  return '加载失败，请稍后重试';
+  return honorErrorText(e, '加载失败，请稍后重试');
+}
+
+async function fetchPeriods(): Promise<void> {
+  const page = await listHonorPeriods({ status: 'all', limit: 50, includeDraft: canManage.value });
+  periods.value = page.items;
 }
 
 async function loadPeriods(): Promise<void> {
   loading.value = true;
   error.value = null;
   try {
-    const page = await listHonorPeriods({ status: 'all', limit: 50, includeDraft: canManage.value });
-    periods.value = page.items;
+    await fetchPeriods();
     const fromQuery = typeof route.query.period === 'string' ? route.query.period : '';
     const target =
       periods.value.find((p) => p.code === fromQuery) ??
@@ -153,51 +197,62 @@ async function refreshDetail(): Promise<void> {
   results.value = r;
   const summary = periods.value.find((p) => p.code === code);
   if (summary) {
+    summary.status = d.period.status;
+    summary.candidateCount = d.period.candidateCount;
     summary.totalVotes = d.period.totalVotes;
     summary.myVote = d.myVote;
     summary.canVote = d.permissions.canVote;
+    summary.resultsPublished = d.period.status === 'published';
+    summary.publishedAt = d.period.publishedAt;
   }
 }
 
 /* ---------------------------------------------------------------- 管理动作 */
 
 const createOpen = ref(false);
-const createBusy = ref(false);
-const createForm = ref({ code: '', label: '', title: '', deadline: '' });
+const addCandidateOpen = ref(false);
+const publishOpen = ref(false);
 const actionBusy = ref('');
 
-async function submitCreate(): Promise<void> {
-  if (!createForm.value.code.trim() || !createForm.value.title.trim() || !createForm.value.deadline) {
-    toast.warn('请填写编码、标题与截止时间');
-    return;
-  }
-  createBusy.value = true;
+async function onPeriodCreated(created: HonorPeriodCreated): Promise<void> {
+  toast.success('评选期已创建');
   try {
-    await createHonorPeriod({
-      code: createForm.value.code.trim(),
-      label: createForm.value.label.trim() || createForm.value.title.trim(),
-      title: createForm.value.title.trim(),
-      deadline: new Date(createForm.value.deadline).toISOString(),
-    });
-    toast.success('评选期已创建');
-    createOpen.value = false;
-    createForm.value = { code: '', label: '', title: '', deadline: '' };
-    await loadPeriods();
+    await fetchPeriods();
+    await selectPeriod(created.code);
   } catch (e) {
     toast.error(errorText(e));
-  } finally {
-    createBusy.value = false;
+  }
+}
+
+async function onCandidateAdded(): Promise<void> {
+  toast.success('候选人已添加');
+  try {
+    await refreshDetail();
+  } catch (e) {
+    toast.error(errorText(e));
+  }
+}
+
+async function onPublished(): Promise<void> {
+  toast.success('结果已发布');
+  try {
+    await refreshDetail();
+  } catch (e) {
+    toast.error(errorText(e));
   }
 }
 
 async function openPeriod(): Promise<void> {
   if (!detail.value) return;
+  if (candidates.value.length < 2) {
+    toast.warn('至少 2 名候选人可开始投票');
+    return;
+  }
   actionBusy.value = 'open';
   try {
     await openHonorPeriod(detail.value.period.id);
     toast.success('评选已开始');
     await refreshDetail();
-    await loadPeriods();
   } catch (e) {
     toast.error(errorText(e));
   } finally {
@@ -219,44 +274,30 @@ async function closePeriod(): Promise<void> {
   }
 }
 
-const publishOpen = ref(false);
-const publishBusy = ref(false);
-const publishSelection = ref<string[]>([]);
+const removeOpen = ref(false);
+const removeTarget = ref<HonorCandidate | null>(null);
+const removeBusy = ref(false);
 
-function togglePublish(id: string): void {
-  publishSelection.value = publishSelection.value.includes(id)
-    ? publishSelection.value.filter((x) => x !== id)
-    : [...publishSelection.value, id];
+function askRemove(userId: string): void {
+  const candidate = detail.value?.candidates.find((c) => c.userId === userId);
+  if (!candidate) return;
+  removeTarget.value = candidate;
+  removeOpen.value = true;
 }
 
-async function submitPublish(): Promise<void> {
-  if (!detail.value) return;
-  if (publishSelection.value.length === 0) {
-    toast.warn('请至少选择一位获奖者');
-    return;
-  }
-  const winners = publishSelection.value.map((userId, index) => {
-    const candidate = detail.value!.candidates.find((c) => c.userId === userId)!;
-    return {
-      userId,
-      rank: index + 1,
-      award: index === 0 ? '年度之星' : '荣誉提名',
-      quote: candidate.reason.slice(0, 80),
-      story: candidate.reason,
-      tags: candidate.tags ?? [],
-    };
-  });
-  publishBusy.value = true;
+async function confirmRemove(): Promise<void> {
+  if (!detail.value || !removeTarget.value) return;
+  removeBusy.value = true;
   try {
-    await publishHonorPeriod(detail.value.period.id, { confirm: true, winners });
-    toast.success('结果已发布');
-    publishOpen.value = false;
-    publishSelection.value = [];
+    await withdrawHonorCandidate(detail.value.period.id, removeTarget.value.userId);
+    toast.success(`已移除 ${removeTarget.value.name}`);
+    removeOpen.value = false;
+    removeTarget.value = null;
     await refreshDetail();
   } catch (e) {
     toast.error(errorText(e));
   } finally {
-    publishBusy.value = false;
+    removeBusy.value = false;
   }
 }
 
@@ -318,11 +359,22 @@ onMounted(() => void loadPeriods());
       </div>
 
       <div v-if="detailLoading" class="stack">
-        <BaseSkeleton height="120px" />
+        <div class="honor-hero honor-hero--skeleton" aria-hidden="true" />
         <BaseSkeleton :count="3" height="140px" />
       </div>
 
       <template v-else-if="detail">
+        <section class="honor-hero" :aria-label="heroTitle">
+          <div class="honor-hero__text">
+            <p class="honor-hero__eyebrow">{{ heroEyebrow }}</p>
+            <h1 class="honor-hero__title">{{ heroTitle }}</h1>
+            <p class="honor-hero__desc">{{ heroDesc }}</p>
+          </div>
+          <div class="honor-hero__trophy" aria-hidden="true">
+            <BaseIcon name="trophy" :size="32" />
+          </div>
+        </section>
+
         <!-- 结果视图 -->
         <section v-if="results && results.winners.length" class="honor-results card card--pad">
           <header class="honor-results__head">
@@ -347,6 +399,10 @@ onMounted(() => void loadPeriods());
                 </p>
                 <p class="honor-winner__dept">{{ winner.dept }}<span v-if="winner.title"> · {{ winner.title }}</span></p>
                 <p v-if="winner.quote" class="honor-winner__quote">「{{ winner.quote }}」</p>
+                <p v-if="winner.story" class="honor-winner__story">{{ winner.story }}</p>
+                <div v-if="winner.tags?.length" class="honor-winner__tags">
+                  <BaseChip v-for="tag in winner.tags" :key="tag" tone="gold">{{ tag }}</BaseChip>
+                </div>
               </div>
               <span class="honor-winner__votes">{{ winner.voteCount }} 票</span>
             </li>
@@ -356,11 +412,6 @@ onMounted(() => void loadPeriods());
         <!-- 评选进行中 -->
         <section v-else class="honor-live card card--pad">
           <div class="honor-live__head">
-            <div>
-              <p class="eyebrow">{{ detail.period.status === 'open' ? '投票进行中' : '等待开始' }}</p>
-              <h2 class="honor-live__title">{{ detail.period.title }}</h2>
-              <p v-if="detail.period.description" class="honor-live__desc">{{ detail.period.description }}</p>
-            </div>
             <div class="honor-live__meta">
               <span class="honor-live__stat">
                 <strong>{{ detail.period.totalVotes }}</strong> 票
@@ -370,40 +421,52 @@ onMounted(() => void loadPeriods());
               </span>
               <span v-if="deadlineLabel" class="honor-live__deadline">{{ deadlineLabel }}</span>
             </div>
+            <div class="honor-live__admin">
+              <div v-if="canManage" class="honor-admin">
+                <template v-if="detail.period.status === 'draft'">
+                  <BaseButton size="sm" variant="soft" @click="addCandidateOpen = true">
+                    <BaseIcon name="plus" :size="15" />添加候选人
+                  </BaseButton>
+                  <BaseButton
+                    size="sm"
+                    variant="primary"
+                    :loading="actionBusy === 'open'"
+                    :disabled="candidates.length < 2"
+                    @click="openPeriod"
+                  >
+                    开始投票
+                  </BaseButton>
+                </template>
+                <BaseButton
+                  v-if="detail.period.status === 'open'"
+                  size="sm"
+                  variant="ghost"
+                  :loading="actionBusy === 'close'"
+                  @click="closePeriod"
+                >
+                  提前结束
+                </BaseButton>
+                <BaseButton
+                  v-if="detail.period.status === 'closed'"
+                  size="sm"
+                  variant="soft"
+                  @click="publishOpen = true"
+                >
+                  发布结果
+                </BaseButton>
+              </div>
+              <p
+                v-if="canManage && detail.period.status === 'draft' && candidates.length < 2"
+                class="honor-admin__hint"
+              >
+                至少 2 名候选人可开始投票（当前 {{ candidates.length }} 名）。
+              </p>
+            </div>
           </div>
 
           <p v-if="!detail.eligibility.eligible" class="honor-live__notice">
-            {{ detail.eligibility.reason }}
+            {{ eligibilityNotice }}
           </p>
-
-          <div v-if="canManage" class="honor-admin">
-            <BaseButton
-              v-if="detail.period.status === 'draft'"
-              size="sm"
-              variant="soft"
-              :loading="actionBusy === 'open'"
-              @click="openPeriod"
-            >
-              开始投票
-            </BaseButton>
-            <BaseButton
-              v-if="detail.period.status === 'open'"
-              size="sm"
-              variant="ghost"
-              :loading="actionBusy === 'close'"
-              @click="closePeriod"
-            >
-              提前结束
-            </BaseButton>
-            <BaseButton
-              v-if="detail.period.status === 'closed'"
-              size="sm"
-              variant="soft"
-              @click="publishOpen = true"
-            >
-              发布结果
-            </BaseButton>
-          </div>
 
           <div v-if="candidates.length === 0" class="honor-live__empty">
             <BaseEmpty title="还没有候选人" desc="管理员添加候选人后，这里会显示名单。" />
@@ -416,8 +479,11 @@ onMounted(() => void loadPeriods());
               :votable="votable"
               :is-self="false"
               :voting="votingId === candidate.userId"
+              :period-status="detail.period.status"
+              :manageable="canManage && detail.period.status === 'draft'"
               @vote="vote"
               @unvote="unvote"
+              @remove="askRemove"
             />
           </div>
         </section>
@@ -430,50 +496,38 @@ onMounted(() => void loadPeriods());
     </template>
 
     <!-- 发起评选 -->
-    <BaseModal v-model:open="createOpen" title="发起荣誉评选" size="sm">
-      <div class="form-stack">
-        <label class="field">
-          <span class="field__label">评选编码</span>
-          <BaseInput v-model="createForm.code" placeholder="如 2026-q4-star" :maxlength="40" />
-        </label>
-        <label class="field">
-          <span class="field__label">展示名称</span>
-          <BaseInput v-model="createForm.label" placeholder="如 2026 年第四季度" :maxlength="40" />
-        </label>
-        <label class="field">
-          <span class="field__label">标题</span>
-          <BaseInput v-model="createForm.title" placeholder="如 季度之星评选" :maxlength="60" />
-        </label>
-        <label class="field">
-          <span class="field__label">截止时间</span>
-          <BaseInput v-model="createForm.deadline" type="datetime-local" />
-        </label>
-      </div>
-      <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">取消</BaseButton>
-        <BaseButton variant="primary" :loading="createBusy" @click="submitCreate">创建</BaseButton>
-      </template>
-    </BaseModal>
+    <PeriodCreateModal
+      v-model:open="createOpen"
+      :existing-codes="periods.map((p) => p.code)"
+      @created="onPeriodCreated"
+    />
+
+    <!-- 添加候选人 -->
+    <AddCandidateModal
+      v-if="detail"
+      v-model:open="addCandidateOpen"
+      :period-id="detail.period.id"
+      :existing-user-ids="candidates.map((c) => c.userId)"
+      @added="onCandidateAdded"
+    />
 
     <!-- 发布结果 -->
-    <BaseModal v-model:open="publishOpen" title="发布评选结果" size="md">
-      <p class="muted">按票数顺序选择获奖者，排名按勾选顺序生成。</p>
-      <ul class="publish-list">
-        <li v-for="candidate in candidates" :key="candidate.userId" class="publish-list__row">
-          <label class="publish-list__label">
-            <input
-              type="checkbox"
-              :checked="publishSelection.includes(candidate.userId)"
-              @change="togglePublish(candidate.userId)"
-            />
-            <span class="publish-list__name">{{ candidate.name }}</span>
-            <span class="publish-list__meta">{{ candidate.dept }} · {{ candidate.voteCount }} 票</span>
-          </label>
-        </li>
-      </ul>
+    <PublishResultModal
+      v-if="detail"
+      v-model:open="publishOpen"
+      :period-id="detail.period.id"
+      :candidates="candidates"
+      @published="onPublished"
+    />
+
+    <!-- 移除候选人确认 -->
+    <BaseModal v-model:open="removeOpen" title="移除候选人" size="sm">
+      <p v-if="removeTarget" class="remove-text">
+        确定将 {{ removeTarget.name }} 从本期候选人名单中移除吗？移除后该候选人不再展示，相关票数不再计入。
+      </p>
       <template #footer>
-        <BaseButton variant="ghost" @click="publishOpen = false">取消</BaseButton>
-        <BaseButton variant="primary" :loading="publishBusy" @click="submitPublish">确认发布</BaseButton>
+        <BaseButton variant="ghost" :disabled="removeBusy" @click="removeOpen = false">取消</BaseButton>
+        <BaseButton variant="danger" :loading="removeBusy" @click="confirmRemove">确认移除</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -517,6 +571,77 @@ onMounted(() => void loadPeriods());
   border-radius: 50%;
   background: var(--olive);
   vertical-align: middle;
+}
+
+.honor-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px 32px;
+  margin-bottom: 18px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(120deg, #2E2822, #4A3A2A 60%, #5B4632);
+  position: relative;
+  overflow: hidden;
+}
+
+.honor-hero::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  top: -60px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(246, 196, 69, 0.22), transparent 70%);
+  pointer-events: none;
+}
+
+.honor-hero--skeleton {
+  min-height: 180px;
+}
+
+.honor-hero__text {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.honor-hero__eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--gold-soft);
+}
+
+.honor-hero__title {
+  margin: 10px 0 6px;
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #FBF3E6;
+}
+
+.honor-hero__desc {
+  max-width: 460px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: rgba(251, 243, 230, 0.72);
+}
+
+.honor-hero__trophy {
+  flex: 0 0 66px;
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  position: relative;
+  z-index: 1;
 }
 
 .honor-results {
@@ -620,6 +745,20 @@ onMounted(() => void loadPeriods());
   color: var(--ink-2);
 }
 
+.honor-winner__story {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+
+.honor-winner__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 .honor-winner__votes {
   flex: 0 0 auto;
   font-family: var(--serif);
@@ -634,24 +773,10 @@ onMounted(() => void loadPeriods());
 .honor-live__head {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 20px;
   flex-wrap: wrap;
   margin-bottom: 18px;
-}
-
-.honor-live__title {
-  margin-top: 4px;
-  font-family: var(--serif);
-  font-size: 24px;
-  color: var(--ink);
-}
-
-.honor-live__desc {
-  margin-top: 6px;
-  max-width: 620px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--ink-2);
 }
 
 .honor-live__meta {
@@ -676,6 +801,24 @@ onMounted(() => void loadPeriods());
   border: 1px solid var(--line);
 }
 
+.honor-live__admin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.honor-admin {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.honor-admin__hint {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
 .honor-live__notice {
   margin-bottom: 14px;
   padding: 10px 14px;
@@ -683,12 +826,6 @@ onMounted(() => void loadPeriods());
   background: var(--sand);
   font-size: 12.5px;
   color: var(--ink-2);
-}
-
-.honor-admin {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
 }
 
 .honor-grid {
@@ -705,44 +842,31 @@ onMounted(() => void loadPeriods());
   white-space: pre-line;
 }
 
-.form-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.publish-list {
-  margin-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  list-style: none;
-}
-
-.publish-list__label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.publish-list__name {
+.remove-text {
   font-size: 13px;
-  color: var(--ink);
-}
-
-.publish-list__meta {
-  margin-left: auto;
-  font-size: 11.5px;
-  color: var(--ink-3);
+  line-height: 1.75;
+  color: var(--ink-2);
 }
 
 @media (max-width: 700px) {
+  .honor-hero {
+    padding: 22px 20px;
+  }
+
+  .honor-hero__title {
+    font-size: 23px;
+  }
+
+  .honor-hero__trophy {
+    display: none;
+  }
+
   .honor-live__head {
     flex-direction: column;
+  }
+
+  .honor-live__admin {
+    align-items: flex-start;
   }
 }
 </style>

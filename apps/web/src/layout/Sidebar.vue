@@ -8,7 +8,6 @@ import SidebarNav from './SidebarNav.vue';
       <span class="sidebar__mark">桃</span>
       <span class="sidebar__brand-text">
         <span class="sidebar__title">桃花岛社区</span>
-        <span class="sidebar__sub">PENINSULA · CULTURE</span>
       </span>
     </router-link>
     <SidebarNav />
