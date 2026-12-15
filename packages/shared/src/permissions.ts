@@ -240,17 +240,21 @@ export const CEO_PERMISSIONS: Permission[] = [
   'albums.upload',
 ];
 
+function uniquePermissions(list: Permission[]): Permission[] {
+  return [...new Set(list)];
+}
+
 export function permissionsForRole(role: Role): Permission[] {
   switch (role) {
     case 'employee':
-      return [...EMPLOYEE_PERMISSIONS];
+      return uniquePermissions([...EMPLOYEE_PERMISSIONS]);
     case 'reviewer':
-      return [...EMPLOYEE_PERMISSIONS, ...REVIEWER_PERMISSIONS];
+      return uniquePermissions([...EMPLOYEE_PERMISSIONS, ...REVIEWER_PERMISSIONS]);
     case 'admin':
-      return [...EMPLOYEE_PERMISSIONS, ...REVIEWER_PERMISSIONS, ...ADMIN_PERMISSIONS];
+      return uniquePermissions([...EMPLOYEE_PERMISSIONS, ...REVIEWER_PERMISSIONS, ...ADMIN_PERMISSIONS]);
     case 'ceo':
-      return [...EMPLOYEE_PERMISSIONS, ...CEO_PERMISSIONS];
+      return uniquePermissions([...EMPLOYEE_PERMISSIONS, ...CEO_PERMISSIONS]);
     default:
-      return [...EMPLOYEE_PERMISSIONS];
+      return uniquePermissions([...EMPLOYEE_PERMISSIONS]);
   }
 }

@@ -15,11 +15,17 @@
     "prisma:generate": "npm run prisma:generate -w @bd/api",
     "prisma:migrate": "npm run prisma:migrate -w @bd/api",
     "seed": "npm run seed -w @bd/api",
-    "gen:api-types": "openapi-typescript doc/openapi/openapi.yaml -o apps/web/src/api/types/openapi.ts"
+    "gen:api-types": "openapi-typescript doc/openapi/openapi.yaml -o apps/web/src/api/types/openapi.ts",
+    "test:unit": "vitest run tests/unit",
+    "test:api": "vitest run tests/api",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:api"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "openapi-typescript": "7.13.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "fastify": "5.12.8"
