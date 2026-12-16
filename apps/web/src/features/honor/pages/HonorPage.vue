@@ -9,8 +9,10 @@ import BaseModal from '@/components/base/BaseModal.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
 import AddCandidateModal from '../components/AddCandidateModal.vue';
 import CandidateCard from '../components/CandidateCard.vue';
+import HonorTabs from '../components/HonorTabs.vue';
 import PeriodCreateModal from '../components/PeriodCreateModal.vue';
 import PublishResultModal from '../components/PublishResultModal.vue';
+import RankingPanel from '../components/RankingPanel.vue';
 import { usePermission } from '@/composables/usePermission';
 import { useToast } from '@/composables/useToast';
 import {
@@ -31,20 +33,27 @@ import {
 import { honorErrorText } from '../errors';
 import { formatCountdown, formatDeadlineShort } from '../utils';
 
+const ACTIVE_RANKING = 'active_ranking';
+
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 const { can } = usePermission();
 
+const initialPeriod = typeof route.query.period === 'string' ? route.query.period : '';
 const periods = ref<HonorPeriodSummary[]>([]);
-const activeCode = ref<string>('');
+const activeCode = ref<string>(
+  initialPeriod === ACTIVE_RANKING ? ACTIVE_RANKING : initialPeriod,
+);
 const detail = ref<HonorPeriodDetail | null>(null);
 const results = ref<HonorResults | null>(null);
-const loading = ref(true);
+const periodsLoading = ref(true);
+const periodsFailed = ref(false);
 const detailLoading = ref(false);
-const error = ref<string | null>(null);
+const periodError = ref<string | null>(null);
 const votingId = ref('');
 const canManage = computed(() => can('honor.manage'));
+const isActiveRanking = computed(() => activeCode.value === ACTIVE_RANKING);
 
 const candidates = computed<HonorCandidate[]>(() => {
   const list = detail.value?.candidates ?? [];
@@ -108,55 +117,152 @@ const votable = computed(
     detail.value.permissions.canVote,
 );
 
+const tabItems = computed<Array<{ code: string; label: string; status?: string }>>(() => {
+  const items = periods.value.map((period) => ({
+    code: period.code,
+    label: period.label,
+    status: period.status as string,
+  }));
+  const current = activeCode.value;
+  if (current && current !== ACTIVE_RANKING && !items.some((item) => item.code === current)) {
+    items.push({
+      code: current,
+      label: detail.value?.period.label ?? current,
+      status: detail.value?.period.status ?? 'closed',
+    });
+  }
+  return items;
+});
+
 function errorText(e: unknown): string {
   return honorErrorText(e, '加载失败，请稍后重试');
 }
 
+function readRoutePeriod(): string {
+  return typeof route.query.period === 'string' ? route.query.period : '';
+}
+
+function writePeriodQuery(code: string): void {
+  if (route.query.period === code) return;
+  void router.replace({ query: { ...route.query, period: code } });
+}
+
 async function fetchPeriods(): Promise<void> {
-  const page = await listHonorPeriods({ status: 'all', limit: 50, includeDraft: canManage.value });
+  const page = await listHonorPeriods({
+    status: 'all',
+    limit: 50,
+    includeDraft: canManage.value,
+  });
   periods.value = page.items;
+  periodsFailed.value = false;
 }
 
-async function loadPeriods(): Promise<void> {
-  loading.value = true;
-  error.value = null;
-  try {
-    await fetchPeriods();
-    const fromQuery = typeof route.query.period === 'string' ? route.query.period : '';
-    const target =
-      periods.value.find((p) => p.code === fromQuery) ??
-      periods.value.find((p) => p.status === 'open') ??
-      periods.value.find((p) => p.status === 'published') ??
-      periods.value[0];
-    if (target) await selectPeriod(target.code);
-  } catch (e) {
-    error.value = errorText(e);
-  } finally {
-    loading.value = false;
+function selectActiveRanking(): void {
+  activeCode.value = ACTIVE_RANKING;
+  detail.value = null;
+  results.value = null;
+  periodError.value = null;
+  detailLoading.value = false;
+  writePeriodQuery(ACTIVE_RANKING);
+}
+
+async function selectPeriod(code: string, force = false): Promise<void> {
+  if (code === ACTIVE_RANKING) {
+    selectActiveRanking();
+    return;
   }
-}
+  if (!force && activeCode.value === code && detail.value) return;
 
-async function selectPeriod(code: string): Promise<void> {
-  if (activeCode.value === code && detail.value) return;
   activeCode.value = code;
+  periodError.value = null;
   detailLoading.value = true;
   results.value = null;
   detail.value = null;
-  if (route.query.period !== code) {
-    void router.replace({ query: { ...route.query, period: code } });
-  }
+  writePeriodQuery(code);
+
   try {
     const [d, r] = await Promise.all([
       getHonorPeriod(code),
       getHonorResults(code).catch(() => null),
     ]);
+    if (activeCode.value !== code) return;
     detail.value = d;
     results.value = r;
   } catch (e) {
-    toast.error(errorText(e));
+    if (activeCode.value !== code) return;
+    periodError.value = errorText(e);
   } finally {
-    detailLoading.value = false;
+    if (activeCode.value === code) detailLoading.value = false;
   }
+}
+
+async function applySelection(requested: string): Promise<void> {
+  if (requested === ACTIVE_RANKING) {
+    selectActiveRanking();
+    return;
+  }
+  if (requested && periods.value.some((period) => period.code === requested)) {
+    await selectPeriod(requested);
+    return;
+  }
+  const fallback =
+    periods.value.find((period) => period.status === 'open') ??
+    periods.value.find((period) => period.status === 'published');
+  if (fallback) {
+    await selectPeriod(fallback.code);
+    return;
+  }
+  selectActiveRanking();
+}
+
+async function loadPeriods(): Promise<void> {
+  periodsLoading.value = true;
+  periodsFailed.value = false;
+  periodError.value = null;
+
+  try {
+    await fetchPeriods();
+    periodsLoading.value = false;
+    await applySelection(readRoutePeriod());
+  } catch (e) {
+    periodsLoading.value = false;
+    periodsFailed.value = true;
+    const requested = readRoutePeriod();
+
+    if (requested === ACTIVE_RANKING) {
+      selectActiveRanking();
+      return;
+    }
+
+    if (requested) {
+      activeCode.value = requested;
+      detail.value = null;
+      results.value = null;
+      periodError.value = errorText(e);
+      return;
+    }
+
+    selectActiveRanking();
+    toast.warn('评选期暂时不可用，已展示活跃排行');
+  }
+}
+
+function retryPeriodBlock(): void {
+  if (periodsFailed.value) {
+    void loadPeriods();
+    return;
+  }
+  if (activeCode.value && activeCode.value !== ACTIVE_RANKING) {
+    void selectPeriod(activeCode.value, true);
+  }
+}
+
+function onTabSelect(code: string): void {
+  if (code === ACTIVE_RANKING) {
+    selectActiveRanking();
+    return;
+  }
+  void selectPeriod(code);
 }
 
 async function vote(userId: string): Promise<void> {
@@ -193,6 +299,7 @@ async function refreshDetail(): Promise<void> {
   if (!detail.value) return;
   const code = detail.value.period.code;
   const [d, r] = await Promise.all([getHonorPeriod(code), getHonorResults(code).catch(() => null)]);
+  if (activeCode.value !== code) return;
   detail.value = d;
   results.value = r;
   const summary = periods.value.find((p) => p.code === code);
@@ -304,7 +411,30 @@ async function confirmRemove(): Promise<void> {
 watch(
   () => route.query.period,
   (value) => {
-    if (typeof value === 'string' && value && value !== activeCode.value) void selectPeriod(value);
+    const code = typeof value === 'string' ? value : '';
+    if (!code) {
+      if (periodsLoading.value) return;
+      if (periodsFailed.value) {
+        selectActiveRanking();
+        return;
+      }
+      void applySelection('');
+      return;
+    }
+    if (code === activeCode.value) return;
+    if (code === ACTIVE_RANKING) {
+      selectActiveRanking();
+      return;
+    }
+    if (periodsLoading.value) {
+      activeCode.value = code;
+      return;
+    }
+    if (!periodsFailed.value && periods.value.length > 0 && !periods.value.some((p) => p.code === code)) {
+      void applySelection(code);
+      return;
+    }
+    void selectPeriod(code);
   },
 );
 
@@ -315,9 +445,8 @@ onMounted(() => void loadPeriods());
   <div>
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">桃花岛 · 荣誉</p>
         <h1 class="page-title">荣誉榜</h1>
-        <p class="page-desc">把值得被看见的人，认真地写下来。</p>
+        <p class="page-desc">季度之星、年度优秀员工、活跃度排行。被看见，是最便宜的激励。</p>
       </div>
       <div class="page-head__actions">
         <BaseButton v-if="canManage" variant="soft" @click="createOpen = true">
@@ -326,173 +455,155 @@ onMounted(() => void loadPeriods());
       </div>
     </header>
 
-    <div v-if="loading" class="stack">
-      <BaseSkeleton height="42px" />
-      <BaseSkeleton :count="4" height="120px" />
-    </div>
-
-    <BaseEmpty v-else-if="error" title="荣誉榜暂时打不开" :desc="error">
-      <BaseButton variant="soft" @click="loadPeriods">重试</BaseButton>
-    </BaseEmpty>
-
-    <BaseEmpty
-      v-else-if="periods.length === 0"
-      title="还没有评选"
-      desc="等下一次荣誉评选开启，这里会亮起来。"
+    <HonorTabs
+      :items="tabItems"
+      :active-code="activeCode"
+      :loading="periodsLoading && periods.length === 0"
+      @select="onTabSelect"
     />
 
-    <template v-else>
-      <div class="honor-tabs" role="tablist" aria-label="评选期">
-        <button
-          v-for="period in periods"
-          :key="period.id"
-          type="button"
-          role="tab"
-          class="honor-tab"
-          :class="{ 'is-active': period.code === activeCode }"
-          :aria-selected="period.code === activeCode"
-          @click="selectPeriod(period.code)"
-        >
-          {{ period.label }}
-          <span v-if="period.status === 'open'" class="honor-tabs__dot" aria-hidden="true" />
-        </button>
-      </div>
+    <RankingPanel v-if="isActiveRanking" />
 
-      <div v-if="detailLoading" class="stack">
-        <div class="honor-hero honor-hero--skeleton" aria-hidden="true" />
-        <BaseSkeleton :count="3" height="140px" />
-      </div>
+    <BaseEmpty v-else-if="periodError" title="荣誉榜暂时打不开" :desc="periodError">
+      <BaseButton variant="soft" @click="retryPeriodBlock">重试</BaseButton>
+    </BaseEmpty>
 
-      <template v-else-if="detail">
-        <section class="honor-hero" :aria-label="heroTitle">
-          <div class="honor-hero__text">
-            <p class="honor-hero__eyebrow">{{ heroEyebrow }}</p>
-            <h1 class="honor-hero__title">{{ heroTitle }}</h1>
-            <p class="honor-hero__desc">{{ heroDesc }}</p>
-          </div>
-          <div class="honor-hero__trophy" aria-hidden="true">
-            <BaseIcon name="trophy" :size="32" />
-          </div>
-        </section>
+    <div v-else-if="periodsLoading || detailLoading" class="stack">
+      <div class="honor-hero honor-hero--skeleton" aria-hidden="true" />
+      <BaseSkeleton :count="3" height="140px" />
+    </div>
 
-        <!-- 结果视图 -->
-        <section v-if="results && results.winners.length" class="honor-results card card--pad">
-          <header class="honor-results__head">
-            <p class="eyebrow">评选结果</p>
-            <h2 class="honor-results__title">{{ results.title }}</h2>
-            <p class="honor-results__meta">
-              {{ results.participantCount }} 位同事参与 · 共 {{ results.totalVotes }} 票
-            </p>
-          </header>
-          <ol class="honor-winners">
-            <li
-              v-for="winner in results.winners"
-              :key="winner.userId"
-              class="honor-winner"
-              :class="`honor-winner--${Math.min(winner.rank, 3)}`"
-            >
-              <span class="honor-winner__rank">{{ winner.rank }}</span>
-              <div class="honor-winner__body">
-                <p class="honor-winner__name">
-                  {{ winner.name }}
-                  <span class="honor-winner__award">{{ winner.award }}</span>
-                </p>
-                <p class="honor-winner__dept">{{ winner.dept }}<span v-if="winner.title"> · {{ winner.title }}</span></p>
-                <p v-if="winner.quote" class="honor-winner__quote">「{{ winner.quote }}」</p>
-                <p v-if="winner.story" class="honor-winner__story">{{ winner.story }}</p>
-                <div v-if="winner.tags?.length" class="honor-winner__tags">
-                  <BaseChip v-for="tag in winner.tags" :key="tag" tone="gold">{{ tag }}</BaseChip>
-                </div>
-              </div>
-              <span class="honor-winner__votes">{{ winner.voteCount }} 票</span>
-            </li>
-          </ol>
-        </section>
+    <template v-else-if="detail">
+      <section class="honor-hero" :aria-label="heroTitle">
+        <div class="honor-hero__text">
+          <p class="honor-hero__eyebrow">{{ heroEyebrow }}</p>
+          <h1 class="honor-hero__title">{{ heroTitle }}</h1>
+          <p class="honor-hero__desc">{{ heroDesc }}</p>
+        </div>
+        <div class="honor-hero__trophy" aria-hidden="true">
+          <BaseIcon name="trophy" :size="32" />
+        </div>
+      </section>
 
-        <!-- 评选进行中 -->
-        <section v-else class="honor-live card card--pad">
-          <div class="honor-live__head">
-            <div class="honor-live__meta">
-              <span class="honor-live__stat">
-                <strong>{{ detail.period.totalVotes }}</strong> 票
-              </span>
-              <span class="honor-live__stat">
-                <strong>{{ detail.period.candidateCount }}</strong> 位候选人
-              </span>
-              <span v-if="deadlineLabel" class="honor-live__deadline">{{ deadlineLabel }}</span>
-            </div>
-            <div class="honor-live__admin">
-              <div v-if="canManage" class="honor-admin">
-                <template v-if="detail.period.status === 'draft'">
-                  <BaseButton size="sm" variant="soft" @click="addCandidateOpen = true">
-                    <BaseIcon name="plus" :size="15" />添加候选人
-                  </BaseButton>
-                  <BaseButton
-                    size="sm"
-                    variant="primary"
-                    :loading="actionBusy === 'open'"
-                    :disabled="candidates.length < 2"
-                    @click="openPeriod"
-                  >
-                    开始投票
-                  </BaseButton>
-                </template>
-                <BaseButton
-                  v-if="detail.period.status === 'open'"
-                  size="sm"
-                  variant="ghost"
-                  :loading="actionBusy === 'close'"
-                  @click="closePeriod"
-                >
-                  提前结束
-                </BaseButton>
-                <BaseButton
-                  v-if="detail.period.status === 'closed'"
-                  size="sm"
-                  variant="soft"
-                  @click="publishOpen = true"
-                >
-                  发布结果
-                </BaseButton>
-              </div>
-              <p
-                v-if="canManage && detail.period.status === 'draft' && candidates.length < 2"
-                class="honor-admin__hint"
-              >
-                至少 2 名候选人可开始投票（当前 {{ candidates.length }} 名）。
-              </p>
-            </div>
-          </div>
-
-          <p v-if="!detail.eligibility.eligible" class="honor-live__notice">
-            {{ eligibilityNotice }}
+      <!-- 结果视图 -->
+      <section v-if="results && results.winners.length" class="honor-results card card--pad">
+        <header class="honor-results__head">
+          <p class="eyebrow">评选结果</p>
+          <h2 class="honor-results__title">{{ results.title }}</h2>
+          <p class="honor-results__meta">
+            {{ results.participantCount }} 位同事参与 · 共 {{ results.totalVotes }} 票
           </p>
+        </header>
+        <ol class="honor-winners">
+          <li
+            v-for="winner in results.winners"
+            :key="winner.userId"
+            class="honor-winner"
+            :class="`honor-winner--${Math.min(winner.rank, 3)}`"
+          >
+            <span class="honor-winner__rank">{{ winner.rank }}</span>
+            <div class="honor-winner__body">
+              <p class="honor-winner__name">
+                {{ winner.name }}
+                <span class="honor-winner__award">{{ winner.award }}</span>
+              </p>
+              <p class="honor-winner__dept">{{ winner.dept }}<span v-if="winner.title"> · {{ winner.title }}</span></p>
+              <p v-if="winner.quote" class="honor-winner__quote">「{{ winner.quote }}」</p>
+              <p v-if="winner.story" class="honor-winner__story">{{ winner.story }}</p>
+              <div v-if="winner.tags?.length" class="honor-winner__tags">
+                <BaseChip v-for="tag in winner.tags" :key="tag" tone="gold">{{ tag }}</BaseChip>
+              </div>
+            </div>
+            <span class="honor-winner__votes">{{ winner.voteCount }} 票</span>
+          </li>
+        </ol>
+      </section>
 
-          <div v-if="candidates.length === 0" class="honor-live__empty">
-            <BaseEmpty title="还没有候选人" desc="管理员添加候选人后，这里会显示名单。" />
+      <!-- 评选进行中 -->
+      <section v-else class="honor-live card card--pad">
+        <div class="honor-live__head">
+          <div class="honor-live__meta">
+            <span class="honor-live__stat">
+              <strong>{{ detail.period.totalVotes }}</strong> 票
+            </span>
+            <span class="honor-live__stat">
+              <strong>{{ detail.period.candidateCount }}</strong> 位候选人
+            </span>
+            <span v-if="deadlineLabel" class="honor-live__deadline">{{ deadlineLabel }}</span>
           </div>
-          <div v-else class="honor-grid">
-            <CandidateCard
-              v-for="candidate in candidates"
-              :key="candidate.userId"
-              :candidate="candidate"
-              :votable="votable"
-              :is-self="false"
-              :voting="votingId === candidate.userId"
-              :period-status="detail.period.status"
-              :manageable="canManage && detail.period.status === 'draft'"
-              @vote="vote"
-              @unvote="unvote"
-              @remove="askRemove"
-            />
+          <div class="honor-live__admin">
+            <div v-if="canManage" class="honor-admin">
+              <template v-if="detail.period.status === 'draft'">
+                <BaseButton size="sm" variant="soft" @click="addCandidateOpen = true">
+                  <BaseIcon name="plus" :size="15" />添加候选人
+                </BaseButton>
+                <BaseButton
+                  size="sm"
+                  variant="primary"
+                  :loading="actionBusy === 'open'"
+                  :disabled="candidates.length < 2"
+                  @click="openPeriod"
+                >
+                  开始投票
+                </BaseButton>
+              </template>
+              <BaseButton
+                v-if="detail.period.status === 'open'"
+                size="sm"
+                variant="ghost"
+                :loading="actionBusy === 'close'"
+                @click="closePeriod"
+              >
+                提前结束
+              </BaseButton>
+              <BaseButton
+                v-if="detail.period.status === 'closed'"
+                size="sm"
+                variant="soft"
+                @click="publishOpen = true"
+              >
+                发布结果
+              </BaseButton>
+            </div>
+            <p
+              v-if="canManage && detail.period.status === 'draft' && candidates.length < 2"
+              class="honor-admin__hint"
+            >
+              至少 2 名候选人可开始投票（当前 {{ candidates.length }} 名）。
+            </p>
           </div>
-        </section>
+        </div>
 
-        <aside v-if="detail.period.rules" class="honor-rules card card--pad">
-          <p class="eyebrow">评选规则</p>
-          <p class="honor-rules__text">{{ detail.period.rules }}</p>
-        </aside>
-      </template>
+        <p v-if="!detail.eligibility.eligible" class="honor-live__notice">
+          {{ eligibilityNotice }}
+        </p>
+
+        <div v-if="candidates.length === 0" class="honor-live__empty">
+          <BaseEmpty title="还没有候选人" desc="管理员添加候选人后，这里会显示名单。" />
+        </div>
+        <div v-else class="honor-grid">
+          <CandidateCard
+            v-for="candidate in candidates"
+            :key="candidate.userId"
+            :candidate="candidate"
+            :votable="votable"
+            :is-self="false"
+            :voting="votingId === candidate.userId"
+            :period-status="detail.period.status"
+            :manageable="canManage && detail.period.status === 'draft'"
+            @vote="vote"
+            @unvote="unvote"
+            @remove="askRemove"
+          />
+        </div>
+      </section>
+
+      <aside v-if="detail.period.rules" class="honor-rules card card--pad">
+        <p class="eyebrow">评选规则</p>
+        <p class="honor-rules__text">{{ detail.period.rules }}</p>
+      </aside>
+
+      <p class="honor-footer">投票只作参考，不作考核；积分仅用于内部激励</p>
     </template>
 
     <!-- 发起评选 -->
@@ -534,45 +645,6 @@ onMounted(() => void loadPeriods());
 </template>
 
 <style scoped>
-.honor-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.honor-tab {
-  padding: 7px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  font-size: 12.5px;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
-}
-
-.honor-tab:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.honor-tab.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-d);
-}
-
-.honor-tabs__dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--olive);
-  vertical-align: middle;
-}
-
 .honor-hero {
   display: flex;
   align-items: center;
@@ -741,7 +813,9 @@ onMounted(() => void loadPeriods());
 
 .honor-winner__quote {
   margin-top: 6px;
-  font-size: 12.5px;
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.7;
   color: var(--ink-2);
 }
 
@@ -840,6 +914,13 @@ onMounted(() => void loadPeriods());
   line-height: 1.8;
   color: var(--ink-2);
   white-space: pre-line;
+}
+
+.honor-footer {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: center;
 }
 
 .remove-text {

@@ -262,7 +262,6 @@ onMounted(async () => {
   <div class="game-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">玩与学 · 新员工</p>
         <h1 class="page-title">新员工入职闯关</h1>
         <p class="page-desc">6 关，答完就知道第一周该找谁。午休五分钟，答错也会告诉你为什么。</p>
       </div>

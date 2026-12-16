@@ -87,7 +87,7 @@ export class SearchService {
     const normalizedQuery = this.normalize(query);
     const type = this.validateType(typeRaw);
     const queryHash = this.sha256(normalizedQuery);
-    const isAdmin = user.role === 'admin' || user.role === 'ceo';
+    const isAdmin = user.role === 'admin';
     const deptScopeIds = await this.directory.deptScopeIds(user.sub);
 
     const limit = type === 'all' ? ALL_LIMIT : parseLimit(limitRaw, 20, 100);
@@ -180,7 +180,7 @@ export class SearchService {
       throw new DomainError('SEARCH_QUERY_INVALID', '关键词不能超过 50 个字符或包含控制字符', undefined, 422);
     }
     const limit = Math.min(Math.max(parseLimit(limitRaw, 8, 8), 1), 8);
-    const isAdmin = user.role === 'admin' || user.role === 'ceo';
+    const isAdmin = user.role === 'admin';
     const deptScopeIds = await this.directory.deptScopeIds(user.sub);
     const items: SuggestItem[] = [];
     let degraded = false;

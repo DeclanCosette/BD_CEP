@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+﻿import { Injectable } from '@nestjs/common';
 import type { Permission } from '@bd/shared';
 import { DomainError } from '../../common/errors';
 import { decodeCursor, encodeCursor, pageResult, parseLimit } from '../../common/pagination';
@@ -14,11 +14,12 @@ import {
   assertPlainText,
 } from './content';
 import type {
-  CreateKbarDto,
+  CreateKbarApplicationDto,
   CreatePostDto,
   KbarListQueryDto,
   LikeDto,
   MemberListQueryDto,
+  MyApplicationsQueryDto,
   PatchMemberDto,
   PatchPostDto,
   PinDto,
@@ -72,6 +73,7 @@ export class KbarsService {
       : null;
 
     const baseWhere = {
+      deletedAt: null,
       ...(joinedIds ? { id: { in: joinedIds } } : {}),
       ...(q
         ? {
@@ -194,57 +196,154 @@ export class KbarsService {
     };
   }
 
-  async create(user: JwtPayload, dto: CreateKbarDto, meta: RequestMeta) {
-    if (user.role !== 'admin' && user.role !== 'reviewer') {
-      throw new DomainError('FORBIDDEN_ROLE', '仅管理员或运营可创建社群', undefined, 403);
-    }
+  async apply(user: JwtPayload, dto: CreateKbarApplicationDto, meta: RequestMeta) {
     const name = dto.name.trim();
     const description = dto.description.trim();
-    if (!name || !description) {
-      throw new DomainError('VALIDATION_FAILED', '名称与简介不能为空', undefined, 422);
+    const reason = dto.reason.trim();
+    if (
+      name.length < 2 ||
+      name.length > 30 ||
+      description.length < 5 ||
+      description.length > 200 ||
+      reason.length < 10 ||
+      reason.length > 300
+    ) {
+      throw new DomainError(
+        'VALIDATION_FAILED',
+        '请填写完整的社群名称、简介与申请理由（名称 2—30 字、简介 5—200 字、理由 10—300 字）',
+        undefined,
+        422,
+      );
     }
-    const existing = await this.prisma.kbar.findFirst({ where: { name } });
-    if (existing) {
+
+    const pending = await this.prisma.kbarApplication.findFirst({
+      where: { applicantId: user.sub, status: 'pending' },
+    });
+    if (pending) {
+      throw new DomainError('KBAR_APPLY_PENDING', '你已有一条正在审核的开吧申请', undefined, 409);
+    }
+
+    const existingKbar = await this.prisma.kbar.findFirst({
+      where: { name, deletedAt: null },
+    });
+    if (existingKbar) {
       throw new DomainError('CONFLICT_DUPLICATE', '已存在同名社群', { name }, 409);
     }
-    const kbar = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.kbar.create({
+    const existingApplication = await this.prisma.kbarApplication.findFirst({
+      where: { name, status: 'pending' },
+    });
+    if (existingApplication) {
+      throw new DomainError('CONFLICT_DUPLICATE', '已有同名的开吧申请在审核', { name }, 409);
+    }
+
+    const app = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.kbarApplication.create({
         data: {
+          applicantId: user.sub,
           name,
-          icon: dto.icon?.trim() || name.slice(0, 1),
           description,
-          ownerId: user.sub,
-          memberCount: 1,
+          reason,
+          status: 'pending',
         },
       });
-      await tx.kbarMember.create({ data: { kbarId: row.id, userId: user.sub, role: 'owner' } });
+      await tx.contentReview.create({
+        data: {
+          targetType: 'kbar_apply',
+          targetId: row.id,
+          status: 'pending',
+          submittedBy: user.sub,
+        },
+      });
       return row;
     });
 
     await this.audit.record({
       actorId: user.sub,
-      action: 'kbar.created',
-      targetType: 'kbar',
-      targetId: kbar.id,
-      after: { name, ownerId: user.sub },
+      action: 'kbar.application.sumbited',
+      targetType: 'kbar_apply',
+      targetId: app.id,
+      after: { name },
       ip: meta.ip,
       ua: meta.ua,
       requestId: meta.requestId,
     });
 
     return {
-      id: kbar.id,
-      name: kbar.name,
-      icon: kbar.icon,
-      description: kbar.description,
-      memberCount: kbar.memberCount,
-      owner: { id: kbar.ownerId, name: (await this.directory.userSummary(user.sub))?.name ?? '我' },
-      joined: true,
-      myRole: 'owner' as const,
-      canPost: true,
-      canModerate: true,
-      createdAt: kbar.createdAt.toISOString(),
+      id: app.id,
+      name: app.name,
+      description: app.description,
+      reason: app.reason,
+      status: app.status,
+      createdAt: app.createdAt.toISOString(),
     };
+  }
+
+  async myApplications(user: JwtPayload, query: MyApplicationsQueryDto) {
+    const limit = parseLimit(query.limit);
+    const rows = await this.prisma.kbarApplication.findMany({
+      where: { applicantId: user.sub },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+    });
+    const items = rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      reason: row.reason,
+      status: row.status,
+      reviewReason: row.status === 'rejected' ? row.reviewReason : null,
+      kbarId: row.status === 'approved' ? row.kbarId : null,
+      reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+      createdAt: row.createdAt.toISOString(),
+    }));
+    return pageResult(items, null);
+  }
+
+  async deleteKbar(user: JwtPayload, id: string, meta: RequestMeta): Promise<void> {
+    if (user.role !== 'admin' && user.role !== 'reviewer') {
+      throw new DomainError('FORBIDDEN_ROLE', '仅管理员或审核员可删除社群', undefined, 403);
+    }
+    const kbar = await this.prisma.kbar.findUnique({ where: { id } });
+    if (!kbar) {
+      throw new DomainError('KBAR_NOT_FOUND', '社群不存在或已被删除', undefined, 404);
+    }
+    if (kbar.deletedAt) return;
+
+    await this.prisma.kbar.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedBy: user.sub },
+    });
+
+    await this.audit.record({
+      actorId: user.sub,
+      action: 'kbar.deleted',
+      targetType: 'kbar',
+      targetId: id,
+      after: { name: kbar.name },
+      ip: meta.ip,
+      ua: meta.ua,
+      requestId: meta.requestId,
+    });
+
+    const members = await this.prisma.kbarMember.findMany({
+      where: { kbarId: id },
+      select: { userId: true },
+    });
+    const userIds = members.map((row) => row.userId);
+    if (userIds.length > 0) {
+      await this.outbox.publish(
+        'notification.requested',
+        {
+          type: 'system.notice',
+          userIds,
+          title: `社群「${kbar.name}」已被管理员删除`,
+          body: '该社群已从 K 吧列表移除，内容不再可见。',
+          link: '/kbars',
+          dedupeKey: `kbar.deleted:${id}`,
+        },
+        user.sub,
+      );
+    }
   }
 
   // ---------------- 成员关系 ----------------
@@ -300,7 +399,7 @@ export class KbarsService {
       if ((error as { code?: string }).code === 'P2002') {
         const [member, current] = await Promise.all([
           this.prisma.kbarMember.findUnique({ where: { kbarId_userId: { kbarId, userId: user.sub } } }),
-          this.prisma.kbar.findUnique({ where: { id: kbarId } }),
+          this.prisma.kbar.findUnique({ where: { id: kbarId, deletedAt: null } }),
         ]);
         return {
           kbarId,
@@ -890,7 +989,7 @@ export class KbarsService {
   // ---------------- 内部 ----------------
 
   private async loadKbar(id: string) {
-    const kbar = await this.prisma.kbar.findUnique({ where: { id } });
+    const kbar = await this.prisma.kbar.findUnique({ where: { id, deletedAt: null } });
     if (!kbar) {
       throw new DomainError('KBAR_NOT_FOUND', '社群不存在或已被删除', undefined, 404);
     }

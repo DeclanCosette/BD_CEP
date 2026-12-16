@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
   <div class="poll-detail">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">
+        <p class="poll-back-row">
           <router-link to="/polls" class="poll-back">
             <BaseIcon name="arrowLeft" :size="13" />
             返回投票
@@ -491,6 +491,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.poll-back-row {
+  margin-bottom: 8px;
+}
+
 .poll-back {
   display: inline-flex;
   align-items: center;

@@ -83,7 +83,7 @@ describe('auth 登录与权限（接口）', () => {
     expect(decodeJwt(helperToken).role, 'loginByWecom(lin.zhiwei) 应返回 admin token').toBe('admin');
   });
 
-  it('JWT 权限矩阵：相册创建/上传、后台权限与删除权限', async () => {
+  it('JWT 权限矩阵：相册创建/上传、荣誉评选管理、后台权限与删除权限', async () => {
     const [adminToken, reviewerToken, ceoToken, employeeToken] = await Promise.all([
       loginAs('admin'),
       loginAs('reviewer'),
@@ -105,6 +105,41 @@ describe('auth 登录与权限（接口）', () => {
       ['admin', admin],
       ['reviewer', reviewer],
       ['ceo', ceo],
+      ['employee', employee],
+    ] as const) {
+      expect(
+        payload.permissions,
+        `${label} 应拥有 clubs.activity.create，实际权限：${JSON.stringify(payload.permissions)}`,
+      ).toContain('clubs.activity.create');
+    }
+    expect(
+      employee.permissions,
+      `employee 不应拥有静态 clubs.activity.manage，实际权限：${JSON.stringify(employee.permissions)}`,
+    ).not.toContain('clubs.activity.manage');
+    expect(
+      admin.permissions,
+      `admin 应拥有 clubs.activity.manage，实际权限：${JSON.stringify(admin.permissions)}`,
+    ).toContain('clubs.activity.manage');
+
+    for (const [label, payload] of [
+      ['admin', admin],
+      ['reviewer', reviewer],
+      ['ceo', ceo],
+    ] as const) {
+      expect(
+        payload.permissions,
+        `${label} 应拥有 videos.live.end，实际权限：${JSON.stringify(payload.permissions)}`,
+      ).toContain('videos.live.end');
+    }
+    expect(
+      employee.permissions,
+      `employee 不应拥有 videos.live.end，实际权限：${JSON.stringify(employee.permissions)}`,
+    ).not.toContain('videos.live.end');
+
+    for (const [label, payload] of [
+      ['admin', admin],
+      ['reviewer', reviewer],
+      ['ceo', ceo],
     ] as const) {
       expect(
         payload.permissions,
@@ -114,6 +149,14 @@ describe('auth 登录与权限（接口）', () => {
         payload.permissions,
         `${label} 应拥有 albums.upload，实际权限：${JSON.stringify(payload.permissions)}`,
       ).toContain('albums.upload');
+      expect(
+        payload.permissions,
+        `${label} 应拥有 albums.manage，实际权限：${JSON.stringify(payload.permissions)}`,
+      ).toContain('albums.manage');
+      expect(
+        payload.permissions,
+        `${label} 应拥有 albums.delete，实际权限：${JSON.stringify(payload.permissions)}`,
+      ).toContain('albums.delete');
     }
 
     expect(
@@ -124,15 +167,46 @@ describe('auth 登录与权限（接口）', () => {
       employee.permissions,
       `employee(gqh) 不应拥有 albums.upload，实际权限：${JSON.stringify(employee.permissions)}`,
     ).not.toContain('albums.upload');
+    expect(
+      employee.permissions,
+      `employee(gqh) 不应拥有 albums.manage，实际权限：${JSON.stringify(employee.permissions)}`,
+    ).not.toContain('albums.manage');
+    expect(
+      employee.permissions,
+      `employee(gqh) 不应拥有 albums.delete，实际权限：${JSON.stringify(employee.permissions)}`,
+    ).not.toContain('albums.delete');
 
     expect(
       reviewer.permissions,
       `reviewer 应拥有 admin.review.read，实际权限：${JSON.stringify(reviewer.permissions)}`,
     ).toContain('admin.review.read');
+
+    for (const [label, payload] of [
+      ['admin', admin],
+      ['reviewer', reviewer],
+      ['ceo', ceo],
+    ] as const) {
+      expect(
+        payload.permissions,
+        `${label} 应拥有 honor.manage，实际权限：${JSON.stringify(payload.permissions)}`,
+      ).toContain('honor.manage');
+    }
+    expect(
+      employee.permissions,
+      `employee(gqh) 不应拥有 honor.manage，实际权限：${JSON.stringify(employee.permissions)}`,
+    ).not.toContain('honor.manage');
     expect(
       ceo.permissions,
-      `ceo 不应拥有 admin.access，实际权限：${JSON.stringify(ceo.permissions)}`,
-    ).not.toContain('admin.access');
+      `ceo 应拥有 admin.access（与审核员对齐），实际权限：${JSON.stringify(ceo.permissions)}`,
+    ).toContain('admin.access');
+    expect(
+      ceo.permissions,
+      `ceo 应拥有 admin.review.read（与审核员对齐），实际权限：${JSON.stringify(ceo.permissions)}`,
+    ).toContain('admin.review.read');
+    expect(
+      ceo.permissions,
+      `ceo 应拥有雷总在线回复权限，实际权限：${JSON.stringify(ceo.permissions)}`,
+    ).toContain('ceo.reply');
     expect(
       admin.permissions,
       `admin 应拥有 albums.delete，实际权限：${JSON.stringify(admin.permissions)}`,

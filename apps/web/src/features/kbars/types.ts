@@ -1,6 +1,7 @@
 export type KbarMemberRole = 'member' | 'owner';
 export type KbarPostStatus = 'published' | 'pending' | 'hidden' | 'deleted';
 export type CeoMessageStatus = 'pending' | 'replied' | 'hidden';
+export type KbarApplicationStatus = 'pending' | 'approved' | 'rejected';
 
 export interface KbarAuthor {
   id: string;
@@ -42,6 +43,23 @@ export interface KbarDetail {
   canPost: boolean;
   canModerate: boolean;
   createdAt: string;
+}
+
+export interface KbarApplication {
+  id: string;
+  name: string;
+  description: string;
+  reason: string;
+  status: KbarApplicationStatus;
+  reviewReason: string | null;
+  kbarId: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface KbarApplicationPage {
+  items: KbarApplication[];
+  nextCursor: string | null;
 }
 
 export interface KbarPost {

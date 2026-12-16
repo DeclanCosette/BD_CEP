@@ -51,12 +51,15 @@ export class FestivalService {
         : Promise.resolve({ items: [], nextCursor: null, total: 0, readOnly: false }),
     ]);
 
+    const configuredPast = selected ? this.toPast(selected) : [];
+    const past = configuredPast.length > 0 ? configuredPast : await this.recentAlbumRecaps(user);
+
     return {
       festival: selected ? this.toInfo(selected) : null,
       claim,
       blessings,
       yearList,
-      past: selected ? this.toPast(selected) : [],
+      past,
     };
   }
 
@@ -455,6 +458,24 @@ export class FestivalService {
       }))
       .filter((item) => item.id && item.url)
       .slice(0, 3);
+  }
+
+  /** 往年回顾：默认取最近 3 个已结束活动的相册（含今年已结束），按活动日期倒序。 */
+  private async recentAlbumRecaps(user: Actor) {
+    if (!user.permissions.includes('albums.read')) return [];
+    const today = this.todayString();
+    const cutoff = new Date(`${today}T23:59:59.999Z`);
+    const albums = await this.prisma.album.findMany({
+      where: { deletedAt: null, date: { not: null, lte: cutoff } },
+      orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      take: 3,
+    });
+    return albums.map((album) => ({
+      id: album.id,
+      title: album.title,
+      type: 'album',
+      url: `/albums/${album.id}`,
+    }));
   }
 
   private daysLeft(festival: Festival): number | null {

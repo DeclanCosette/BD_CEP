@@ -18,6 +18,13 @@ const statusText = computed(() => {
   if (props.video.kind === 'upcoming') {
     return props.video.startAt ? `${formatDate(props.video.startAt)} 开播` : '待定开播';
   }
+  if (props.video.kind === 'live') {
+    if (props.video.status === 'live') return '直播中';
+    if (props.video.status === 'scheduled') {
+      return props.video.startAt ? `${formatDate(props.video.startAt)} 开播` : '待定开播';
+    }
+    return '直播已结束';
+  }
   if (props.video.playbackStatus === 'processing') return '转码中';
   if (props.video.playbackStatus === 'failed') return '暂不可播';
   return `${formatNumber(props.video.viewerCount)} 次播放`;
@@ -38,10 +45,10 @@ const statusText = computed(() => {
       <img v-if="video.coverUrl" :src="video.coverUrl" :alt="video.title" loading="lazy" />
       <div v-else class="video-card__placeholder"><BaseIcon name="video" :size="30" /></div>
       <button
-        v-if="video.playable && video.kind !== 'live'"
+        v-if="video.playable"
         type="button"
         class="video-card__play"
-        :aria-label="`播放 ${video.title}`"
+        :aria-label="video.kind === 'live' ? `观看直播 ${video.title}` : `播放 ${video.title}`"
         @click.stop="emit('play', video)"
       >
         <BaseIcon name="play" :size="17" />

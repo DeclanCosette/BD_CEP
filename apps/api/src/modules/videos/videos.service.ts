@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import type { Permission } from '@bd/shared';
 import { DomainError } from '../../common/errors';
 import { decodeCursor, encodeCursor, pageResult, parseLimit } from '../../common/pagination';
@@ -12,6 +12,7 @@ import { StorageService } from '../../infra/storage.service';
 import type {
   ArchiveVideoDto,
   CreateVideoDto,
+  EndLiveDto,
   PublishVideoDto,
   ReserveVideoDto,
   UpdateVideoDto,
@@ -54,7 +55,25 @@ export interface RequestContext {
 }
 
 const VISIBLE_STATUSES = ['scheduled', 'live', 'ended', 'published'];
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function isValidPlaybackSource(value: string): boolean {
+  if (isHttpUrl(value)) return true;
+  // 对象存储 key 允许含 /，但不接受 javascript: 等其他协议。
+  return !/^[a-z][a-z0-9+.-]*:/i.test(value) && value.includes('/');
+}
 const TICKET_TTL = 600;
+const LIVE_TICKET_MIN_TTL = 600;
+const LIVE_TICKET_MAX_TTL = 6 * 60 * 60;
+const LIVE_TICKET_TAIL = 10 * 60;
 
 @Injectable()
 export class VideosService {
@@ -320,27 +339,51 @@ export class VideosService {
     if (!video) throw this.notFound();
     this.assertVisible(video, manage);
 
-    if (video.kind !== 'recorded') {
-      throw new DomainError(
-        'VIDEO_NOT_PLAYABLE',
-        video.kind === 'live' ? '该直播暂无可播放的回放' : '预告尚未开始，暂无回放',
-        { reason: video.kind === 'live' ? 'live_not_enabled' : 'not_started' },
-        409,
+    const now = Date.now();
+    let exp: number;
+    if (video.kind === 'live') {
+      if (video.status !== 'live') {
+        const ended = video.status === 'ended' || video.status === 'archived';
+        throw new DomainError(
+          'VIDEO_NOT_PLAYABLE',
+          ended ? '直播已结束' : '直播尚未开始',
+          { reason: ended ? 'live_ended' : 'live_not_started' },
+          409,
+        );
+      }
+      if (!video.startAt || video.startAt.getTime() > now) {
+        throw new DomainError('VIDEO_NOT_PLAYABLE', '直播尚未开始', { reason: 'live_not_started' }, 409);
+      }
+      if (!video.endAt || video.endAt.getTime() <= now) {
+        throw new DomainError('VIDEO_NOT_PLAYABLE', '直播已结束', { reason: 'live_ended' }, 409);
+      }
+      if (!video.streamUrl) {
+        throw new DomainError('VIDEO_NOT_PLAYABLE', '直播源暂不可用', { reason: 'live_source_missing' }, 409);
+      }
+      const liveTtl = Math.min(
+        LIVE_TICKET_MAX_TTL,
+        Math.max(LIVE_TICKET_MIN_TTL, Math.ceil((video.endAt.getTime() - now) / 1000) + LIVE_TICKET_TAIL),
       );
-    }
-    if (!['ended', 'published'].includes(video.status)) {
-      throw new DomainError('VIDEO_NOT_PLAYABLE', '视频尚未发布', { reason: 'not_published' }, 409);
-    }
-    if (!video.playbackUrl) {
-      throw new DomainError('VIDEO_NOT_PLAYABLE', '视频正在转码，请稍后再试', { reason: 'no_source' }, 409);
-    }
-    if (video.playbackStatus !== 'ready') {
-      throw new DomainError('VIDEO_NOT_PLAYABLE', '视频正在转码，请稍后再试', {
-        reason: video.playbackStatus === 'failed' ? 'transcode_failed' : 'transcoding',
-      }, 409);
+      exp = now + liveTtl * 1000;
+    } else {
+      if (video.kind !== 'recorded') {
+        throw new DomainError('VIDEO_NOT_PLAYABLE', '预告尚未开始，暂无回放', { reason: 'not_started' }, 409);
+      }
+      if (!['ended', 'published'].includes(video.status)) {
+        throw new DomainError('VIDEO_NOT_PLAYABLE', '视频尚未发布', { reason: 'not_published' }, 409);
+      }
+      if (!video.playbackUrl) {
+        throw new DomainError('VIDEO_NOT_PLAYABLE', '视频正在转码，请稍后再试', { reason: 'no_source' }, 409);
+      }
+      if (video.playbackStatus !== 'ready') {
+        throw new DomainError('VIDEO_NOT_PLAYABLE', '视频正在转码，请稍后再试', {
+          reason: video.playbackStatus === 'failed' ? 'transcode_failed' : 'transcoding',
+        }, 409);
+      }
+      exp = now + TICKET_TTL * 1000;
     }
 
-    const cacheKey = `videos:ticket:${actor.userId}:${id}`;
+    const cacheKey = `videos:ticket:${actor.userId}:${id}:${video.kind}`;
     const cached = await this.redis.get(cacheKey);
     if (cached) {
       try {
@@ -353,16 +396,19 @@ export class VideosService {
       }
     }
 
-    const exp = Date.now() + TICKET_TTL * 1000;
     const ticketId = `tkt_${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
     let url: string;
     try {
-      url = await this.signPlaybackUrl(video, actor.userId, exp);
+      url =
+        video.kind === 'live'
+          ? await this.signLiveUrl(video, actor.userId, exp)
+          : await this.signPlaybackUrl(video.playbackUrl as string, video.id, actor.userId, exp);
     } catch (error) {
       if (error instanceof DomainError) throw error;
       throw new DomainError('UPSTREAM_UNAVAILABLE', '播放签名服务暂不可用', undefined, 503);
     }
-    await this.redis.set(cacheKey, JSON.stringify({ ticketId, url, exp }), TICKET_TTL);
+    const cacheTtl = video.kind === 'live' ? Math.min(60, Math.floor((exp - Date.now()) / 1000)) : TICKET_TTL;
+    await this.redis.set(cacheKey, JSON.stringify({ ticketId, url, exp }), Math.max(1, cacheTtl));
     return this.ticketBody(id, ticketId, url, exp);
   }
 
@@ -377,14 +423,47 @@ export class VideosService {
     };
   }
 
-  private async signPlaybackUrl(video: VideoRow, userId: string, exp: number): Promise<string> {
-    const source = video.playbackUrl as string;
+  private async signPlaybackUrl(
+    source: string,
+    videoId: string,
+    userId: string,
+    exp: number,
+  ): Promise<string> {
     if (!/^https?:\/\//i.test(source)) {
       return this.storage.presignGet(source, TICKET_TTL);
     }
+    return this.appendAppSignature(source, videoId, userId, exp);
+  }
+
+  private async signLiveUrl(video: VideoRow, userId: string, exp: number): Promise<string> {
+    const source = video.streamUrl as string;
+    if (!/^https?:\/\//i.test(source)) {
+      return this.storage.presignGet(source, Math.max(1, Math.floor((exp - Date.now()) / 1000)));
+    }
+    const cssKey = process.env.TENCENT_CSS_KEY;
+    if (cssKey) {
+      const url = new URL(source);
+      // 腾讯云 CSS 的 StreamName 是路径最后一段的流名，不含 live/ 前缀与 .flv 后缀。
+      const segment = url.pathname.split('/').filter(Boolean).pop() ?? '';
+      const streamName = segment.replace(/\.(flv|m3u8|mp4)$/i, '');
+      if (!streamName) {
+        throw new DomainError('VALIDATION_FAILED', '直播播放地址缺少流名称', { field: 'streamUrl' }, 422);
+      }
+      const txTime = Math.floor(exp / 1000).toString(16).toUpperCase();
+      const txSecret = createHash('md5')
+        .update(`${cssKey}${streamName}${txTime}`)
+        .digest('hex');
+      url.searchParams.set('txTime', txTime);
+      url.searchParams.set('txSecret', txSecret);
+      return url.toString();
+    }
+    return this.appendAppSignature(source, video.id, userId, exp);
+  }
+
+  private appendAppSignature(source: string, videoId: string, userId: string, exp: number): string {
     const secret = process.env.VIDEO_SIGN_SECRET ?? process.env.JWT_SECRET ?? 'dev-video-sign';
     const sign = createHmac('sha256', secret)
-      .update(`${video.id}:${userId}:${exp}`)
+      .update(`${videoId}:${userId}:${exp}`)
       .digest('hex')
       .slice(0, 32);
     const joiner = source.includes('?') ? '&' : '?';
@@ -397,13 +476,27 @@ export class VideosService {
     const now = new Date();
     const stored = this.storedKind(dto.kind);
     const startAt = dto.startAt ? new Date(dto.startAt) : null;
+    const endAt = dto.endAt ? new Date(dto.endAt) : null;
 
     if (stored === 'upcoming') {
       if (!startAt || startAt.getTime() <= now.getTime()) {
         throw new DomainError('VALIDATION_FAILED', '预告必须填写未来的开播时间', { field: 'startAt' }, 422);
       }
     }
-    if (dto.playbackUrl && !/^https?:\/\//i.test(dto.playbackUrl) && !dto.playbackUrl.includes('/')) {
+    if (stored === 'live') {
+      if (!startAt || startAt.getTime() <= now.getTime()) {
+        throw new DomainError('VALIDATION_FAILED', '直播必须填写未来的开播时间', { field: 'startAt' }, 422);
+      }
+      if (!endAt || endAt.getTime() <= startAt.getTime()) {
+        throw new DomainError('VALIDATION_FAILED', '直播需要填写晚于开播时间的结束时间', { field: 'endAt' }, 422);
+      }
+      if (dto.streamUrl && !isHttpUrl(dto.streamUrl)) {
+        throw new DomainError('VALIDATION_FAILED', '直播播放地址必须是 HTTP(S) 地址', { field: 'streamUrl' }, 422);
+      }
+    } else if (startAt && endAt && endAt.getTime() <= startAt.getTime()) {
+      throw new DomainError('VALIDATION_FAILED', '结束时间必须晚于开始时间', { field: 'endAt' }, 422);
+    }
+    if (dto.playbackUrl && !isValidPlaybackSource(dto.playbackUrl)) {
       throw new DomainError('VALIDATION_FAILED', '播放地址格式不正确', { field: 'playbackUrl' }, 422);
     }
     if (stored === 'recorded' && !dto.playbackUrl && !dto.vodFileId) {
@@ -427,6 +520,7 @@ export class VideosService {
         playbackUrl: dto.playbackUrl ?? null,
         streamUrl: dto.streamUrl ?? null,
         startAt,
+        endAt,
         duration: dto.durationSeconds ?? null,
         status: 'draft',
         playbackStatus: ready ? 'ready' : dto.vodFileId ? 'processing' : 'none',
@@ -474,6 +568,20 @@ export class VideosService {
     }
     this.assertIfMatch(ifMatch, video);
 
+    const nextStartAt =
+      dto.startAt !== undefined ? (dto.startAt ? new Date(dto.startAt) : null) : video.startAt;
+    const nextEndAt =
+      dto.endAt !== undefined ? (dto.endAt ? new Date(dto.endAt) : null) : video.endAt;
+    if (nextStartAt && nextEndAt && nextEndAt.getTime() <= nextStartAt.getTime()) {
+      throw new DomainError('VALIDATION_FAILED', '结束时间必须晚于开始时间', { field: 'endAt' }, 422);
+    }
+    if (dto.streamUrl && !isHttpUrl(dto.streamUrl)) {
+      throw new DomainError('VALIDATION_FAILED', '直播播放地址必须是 HTTP(S) 地址', { field: 'streamUrl' }, 422);
+    }
+    if (dto.playbackUrl && !isValidPlaybackSource(dto.playbackUrl)) {
+      throw new DomainError('VALIDATION_FAILED', '播放地址格式不正确', { field: 'playbackUrl' }, 422);
+    }
+
     const data: Record<string, unknown> = { version: { increment: 1 } };
     if (dto.title !== undefined) data.title = dto.title.trim();
     if (dto.description !== undefined) data.description = dto.description.trim();
@@ -483,7 +591,9 @@ export class VideosService {
       data.hostId = dto.hostId;
     }
     if (dto.coverKey !== undefined) data.coverKey = dto.coverKey;
-    if (dto.startAt !== undefined) data.startAt = dto.startAt ? new Date(dto.startAt) : null;
+    if (dto.startAt !== undefined) data.startAt = nextStartAt;
+    if (dto.endAt !== undefined) data.endAt = nextEndAt;
+    if (dto.streamUrl !== undefined) data.streamUrl = dto.streamUrl || null;
     if (dto.durationSeconds !== undefined) data.duration = dto.durationSeconds;
     if (dto.playbackUrl !== undefined) {
       data.playbackUrl = dto.playbackUrl;
@@ -548,9 +658,25 @@ export class VideosService {
     const kind = this.outputKind(video.kind);
     let nextStatus: string;
     if (kind === 'live') {
-      throw new DomainError('VIDEO_NOT_PLAYABLE', '当前不支持发布直播内容', { reason: 'live_not_enabled' }, 409);
-    }
-    if (kind === 'upcoming') {
+      if (!video.startAt || !video.endAt || video.endAt.getTime() <= video.startAt.getTime()) {
+        throw new DomainError(
+          'VALIDATION_FAILED',
+          '直播需要完整的开始/结束时间，且结束晚于开始',
+          { field: 'endAt' },
+          422,
+        );
+      }
+      if (video.endAt.getTime() <= now.getTime()) {
+        throw new DomainError('VALIDATION_FAILED', '直播结束时间已过，无法发布', { field: 'endAt' }, 422);
+      }
+      if (!video.streamUrl || !isHttpUrl(video.streamUrl)) {
+        throw new DomainError('VALIDATION_FAILED', '直播需要配置 HTTP(S) FLV 播放地址', { field: 'streamUrl' }, 422);
+      }
+      if (dto.publishedAt && new Date(dto.publishedAt).getTime() > video.startAt.getTime()) {
+        throw new DomainError('VALIDATION_FAILED', '发布时间不能晚于开播时间', { field: 'publishedAt' }, 422);
+      }
+      nextStatus = 'scheduled';
+    } else if (kind === 'upcoming') {
       if (!video.startAt || video.startAt.getTime() <= now.getTime()) {
         throw new DomainError('VALIDATION_FAILED', '预告的开播时间必须晚于当前时间', { field: 'startAt' }, 422);
       }
@@ -567,6 +693,14 @@ export class VideosService {
       publishedAt = new Date(dto.publishedAt as string);
     } else {
       publishedAt = now;
+    }
+    if (
+      kind === 'live' &&
+      publishedAt.getTime() <= now.getTime() &&
+      video.startAt &&
+      video.startAt.getTime() <= now.getTime()
+    ) {
+      nextStatus = 'live';
     }
 
     const updated = (await this.prisma.video.update({
@@ -597,6 +731,87 @@ export class VideosService {
       publishedAt: publishedAt.toISOString(),
       playbackStatus: updated.playbackStatus,
       scheduled: publishedAt.getTime() > now.getTime(),
+    };
+  }
+
+  async endLive(actor: Actor, id: string, dto: EndLiveDto, meta: RequestContext) {
+    const video = (await this.prisma.video.findFirst({ where: { id, deletedAt: null } })) as VideoRow | null;
+    if (!video) throw this.notFound();
+
+    if (video.kind === 'recorded' && video.status === 'ended' && video.endAt) {
+      const playable = video.playbackStatus === 'ready' && !!video.playbackUrl;
+      return {
+        id,
+        kind: 'replay' as const,
+        status: 'ended',
+        endedAt: video.endAt.toISOString(),
+        playable,
+        playbackStatus: video.playbackStatus,
+        durationSeconds: video.duration,
+      };
+    }
+    if (video.kind !== 'live' || video.status !== 'live') {
+      throw new DomainError('VIDEO_INVALID_STATE', '只有进行中的直播可以结束', undefined, 409);
+    }
+
+    const playbackUrl =
+      dto.playbackUrl !== undefined ? dto.playbackUrl?.trim() || null : video.playbackUrl;
+    if (playbackUrl && !isValidPlaybackSource(playbackUrl)) {
+      throw new DomainError('VALIDATION_FAILED', '回放地址格式不正确', { field: 'playbackUrl' }, 422);
+    }
+
+    const endedAt = new Date();
+    const playbackStatus = playbackUrl ? 'ready' : 'processing';
+    const transcodeStatus = playbackUrl ? 'success' : 'processing';
+    const duration = video.startAt
+      ? Math.min(86400, Math.max(1, Math.round((endedAt.getTime() - video.startAt.getTime()) / 1000)))
+      : video.duration;
+    const updated = (await this.prisma.video.update({
+      where: { id },
+      data: {
+        kind: 'recorded',
+        status: 'ended',
+        endAt: endedAt,
+        streamUrl: null,
+        playbackUrl,
+        playbackStatus,
+        transcodeStatus,
+        duration,
+        publishedAt: video.publishedAt ?? endedAt,
+        version: { increment: 1 },
+      },
+    })) as VideoRow;
+
+    await this.outbox.publish(
+      'video.live.ended',
+      { videoId: id, endedAt: endedAt.toISOString(), reason: 'manual', actorId: actor.userId },
+      actor.userId,
+    );
+    await this.outbox.publish('search.reindex', { type: 'videos', id, action: 'upsert' }, actor.userId);
+    await this.audit.record({
+      actorId: actor.userId,
+      action: 'video.live.ended',
+      targetType: 'video',
+      targetId: id,
+      before: { kind: video.kind, status: video.status },
+      after: {
+        kind: 'recorded',
+        status: 'ended',
+        endedAt: endedAt.toISOString(),
+        playbackStatus,
+        reason: 'manual',
+      },
+      ...meta,
+    });
+
+    return {
+      id,
+      kind: 'replay' as const,
+      status: 'ended',
+      endedAt: endedAt.toISOString(),
+      playable: playbackStatus === 'ready',
+      playbackStatus: updated.playbackStatus,
+      durationSeconds: updated.duration,
     };
   }
 
@@ -668,10 +883,19 @@ export class VideosService {
   private toSummary(
     row: VideoRow,
     hosts: Map<string, { name: string; deptName: string | null; avatarKey: string | null }>,
-    _now: Date,
+    now: Date,
   ) {
     const host = row.hostId ? hosts.get(row.hostId) : undefined;
     const kind = this.outputKind(row.kind);
+    const liveNow =
+      kind === 'live' &&
+      row.status === 'live' &&
+      !!row.streamUrl &&
+      !!row.startAt &&
+      row.startAt.getTime() <= now.getTime() &&
+      !!row.endAt &&
+      row.endAt.getTime() > now.getTime() &&
+      (!row.publishedAt || row.publishedAt.getTime() <= now.getTime());
     return {
       id: row.id,
       kind,
@@ -687,14 +911,16 @@ export class VideosService {
       coverUrl: row.coverKey ? this.storage.publicUrl(row.coverKey) : null,
       durationSeconds: row.duration,
       startAt: row.startAt?.toISOString() ?? null,
+      endAt: row.endAt?.toISOString() ?? null,
       viewerCount: row.viewers,
       reservationCount: row.reservationCount,
       playable:
-        kind === 'replay' &&
-        ['ended', 'published'].includes(row.status) &&
-        row.playbackStatus === 'ready' &&
-        !!row.playbackUrl,
-      playbackStatus: kind === 'live' ? 'none' : row.playbackStatus,
+        liveNow ||
+        (kind === 'replay' &&
+          ['ended', 'published'].includes(row.status) &&
+          row.playbackStatus === 'ready' &&
+          !!row.playbackUrl),
+      playbackStatus: kind === 'live' ? (liveNow ? 'ready' : 'none') : row.playbackStatus,
       publishedAt: row.publishedAt?.toISOString() ?? null,
     };
   }

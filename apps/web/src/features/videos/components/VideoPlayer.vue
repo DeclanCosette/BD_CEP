@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import mpegts from 'mpegts.js';
 import BaseIcon from '@/components/base/BaseIcon.vue';
 import { useToast } from '@/composables/useToast';
 import { ApiError } from '@/api/client';
@@ -9,21 +10,30 @@ import type { VideoSummary } from '../types';
 const props = defineProps<{ video: VideoSummary | null }>();
 const toast = useToast();
 
+type FlvPlayer = ReturnType<typeof mpegts.createPlayer>;
+
 const videoEl = ref<HTMLVideoElement | null>(null);
 const playbackUrl = ref('');
 const loading = ref(false);
 const error = ref('');
 const started = ref(false);
+let flvPlayer: FlvPlayer | null = null;
 
 const cover = computed(() => props.video?.coverUrl ?? null);
-const liveStarted = computed(() => {
-  const video = props.video;
-  if (!video || video.kind !== 'live') return false;
-  if (video.status === 'live' || video.status === 'ended') return true;
-  return !!video.startAt && new Date(video.startAt).getTime() <= Date.now();
-});
+const isLive = computed(() => props.video?.kind === 'live');
+
+function destroyFlv(target?: FlvPlayer) {
+  if (!flvPlayer || (target && flvPlayer !== target)) return;
+  try {
+    flvPlayer.destroy();
+  } catch {
+    /* 忽略播放器销毁异常 */
+  }
+  flvPlayer = null;
+}
 
 function release() {
+  destroyFlv();
   playbackUrl.value = '';
   started.value = false;
   error.value = '';
@@ -35,30 +45,57 @@ function release() {
 }
 
 watch(
-  () => props.video?.id,
+  () => [props.video?.id, props.video?.kind, props.video?.status].join('|'),
   () => {
     release();
     loading.value = false;
   },
 );
 
+function startFlv(url: string) {
+  const el = videoEl.value;
+  if (!el) throw new Error('播放器未就绪，请重试');
+  if (!mpegts.getFeatureList().mseLivePlayback) {
+    throw new Error('当前浏览器暂不支持直播播放，请使用 Chrome/Edge');
+  }
+  const player = mpegts.createPlayer(
+    { type: 'flv', isLive: true, url },
+    { enableStashBuffer: false, stashInitialSize: 128, lazyLoad: true },
+  );
+  player.on(mpegts.Events.ERROR, () => {
+    destroyFlv(player);
+    started.value = false;
+    playbackUrl.value = '';
+    error.value = '直播播放失败，请稍后重试';
+    toast.error(error.value);
+  });
+  player.attachMediaElement(el);
+  player.load();
+  flvPlayer = player;
+  void Promise.resolve(player.play()).catch(() => undefined);
+}
+
 async function play() {
-  if (!props.video?.playable) return;
-  if (playbackUrl.value) {
-    started.value = true;
-    await videoEl.value?.play().catch(() => undefined);
+  const video = props.video;
+  if (!video?.playable) return;
+  if (started.value && playbackUrl.value) {
+    if (isLive.value) void Promise.resolve(flvPlayer?.play()).catch(() => undefined);
+    else await videoEl.value?.play().catch(() => undefined);
     return;
   }
   loading.value = true;
   error.value = '';
   try {
-    const ticket = await requestPlaybackTicket(props.video.id);
+    const ticket = await requestPlaybackTicket(video.id);
     playbackUrl.value = ticket.playbackUrl;
     started.value = true;
     await nextTick();
-    await videoEl.value?.play().catch(() => undefined);
+    if (isLive.value) startFlv(ticket.playbackUrl);
+    else await videoEl.value?.play().catch(() => undefined);
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '视频加载失败，请稍后重试';
+    error.value = e instanceof ApiError ? e.message : e instanceof Error ? e.message : '视频加载失败，请稍后重试';
+    started.value = false;
+    playbackUrl.value = '';
     toast.error(error.value);
   } finally {
     loading.value = false;
@@ -72,7 +109,7 @@ async function play() {
       v-if="started && playbackUrl"
       ref="videoEl"
       class="player__video"
-      :src="playbackUrl"
+      :src="isLive ? undefined : playbackUrl"
       controls
       playsinline
       preload="metadata"
@@ -86,17 +123,23 @@ async function play() {
           type="button"
           class="player__play"
           :disabled="loading"
-          :aria-label="loading ? '正在获取播放地址' : `播放 ${video?.title ?? ''}`"
+          :aria-label="loading ? '正在获取播放地址' : video.kind === 'live' ? `观看直播 ${video.title}` : `播放 ${video.title}`"
           @click="play"
         >
           <span v-if="loading" class="player__spin" aria-hidden="true" />
           <BaseIcon v-else name="play" :size="22" />
         </button>
         <p v-if="!video" class="player__hint">选择一段回放，把现场留下来。</p>
-        <p v-else-if="video.kind === 'live' && !video.playable && liveStarted" class="player__hint">直播回放整理中</p>
+        <p v-else-if="video.kind === 'live' && video.status === 'scheduled'" class="player__hint">
+          直播尚未开始，可先预约提醒
+        </p>
+        <p v-else-if="video.kind === 'live' && video.status === 'live' && !video.playable" class="player__hint">
+          直播源暂不可用
+        </p>
+        <p v-else-if="video.kind === 'live'" class="player__hint">直播已结束</p>
         <p v-else-if="video.kind === 'upcoming'" class="player__hint">预告视频，开播后可在这里观看</p>
-        <p v-else-if="video.kind !== 'live' && !video.playable" class="player__hint">
-          {{ video.playbackStatus === 'processing' ? '视频正在转码，预计稍后可看' : '视频暂时无法播放' }}
+        <p v-else-if="!video.playable" class="player__hint">
+          {{ video.playbackStatus === 'processing' ? '直播回放整理中，稍后可看' : '视频暂时无法播放' }}
         </p>
       </div>
       <p v-if="video" class="player__caption">{{ video.title }}</p>

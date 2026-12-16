@@ -1,7 +1,7 @@
 # M1 API OpenAPI 骨架说明
 
 > 文件：`doc/openapi/openapi.yaml`  
-> 版本：0.2.0-m1  
+> 版本：0.2.3-m1  
 > 生成日期：2026-12-14  
 > 状态：M1 契约冻结候选，待产品/架构/前端评审签字；范围见 `../M1-scope-freeze.md`
 
@@ -25,11 +25,11 @@ M1 的模块级范围以**主文档** `../半岛医疗——文化交流平台.m
 | 首页 | `01-首页.md` | `home` | 仅 `GET /home/summary` 聚合；通知/AI/运维开关不纳入 | 1 |
 | 新闻 | `02-新闻动态.md` | `news` | 浏览 + 发布/管理（M1 退出标准含“内容可发布”） | 19 |
 | 相册 | `03-相册.md` | `albums` | 列表/详情/照片/创建/编辑/删除/排序/封面 | 10 |
-| 视频 | `04-视频与直播.md` | `videos` | v1.0 回放与预告；直播播放/聊天为 v1.2 预留 | 9 |
+| 视频 | `04-视频与直播.md` | `videos` | v1.0 回放与预告；v1.1 直播观看与结束转回放 | 10 |
 | 节日 | `05-资源交换与节日关怀等.md` | `festival` | **仅 B 节日关怀子模块**；资源/闯关/应用属 M2/M3 | 6 |
 | 知识库 | `09-知识库.md` | `docs` | 浏览 + 创建/编辑/发布/版本/导入导出 | 15 |
 | 搜索 | `18-搜索.md` | `search` | 搜索/建议/热门；管理员重建接口不纳入 | 3 |
-| **合计** | | | | **71** |
+| **合计** | | | | **72** |
 
 > 01、02 的权威版为 `../首页.md`、`../新闻动态.md`；上表列模块文档路径便于追溯，开发与验收以权威版为准（冲突处理见 `../modules/README.md` §8）。
 
@@ -67,11 +67,11 @@ M1 的模块级范围以**主文档** `../半岛医疗——文化交流平台.m
 | `home` | 01 首页 | 1 |
 | `news` | 02 新闻动态 | 19 |
 | `albums` | 03 相册 | 10 |
-| `videos` | 04 视频与直播 | 9 |
+| `videos` | 04 视频与直播 | 10 |
 | `festival` | 05 节日关怀（B 子模块） | 6 |
 | `docs` | 09 知识库 | 15 |
 | `search` | 18 搜索 | 3 |
-| **合计** | | **71** |
+| **合计** | | **72** |
 
 `operationId` 命名规则为 `模块_动作`（如 `auth_exchangeWecomCode`、`home_getSummary`），全部唯一。
 
@@ -98,9 +98,9 @@ M1 的模块级范围以**主文档** `../半岛医疗——文化交流平台.m
 
 `GET /albums`、`POST /albums`、`GET /albums/{id}`、`PATCH /albums/{id}`、`DELETE /albums/{id}`、`GET /albums/{id}/photos`、`POST /albums/{id}/photos`、`DELETE /albums/{id}/photos/{photoId}`、`POST /albums/{id}/photos/reorder`、`POST /albums/{id}/cover`。
 
-### 3.5 videos（9）
+### 3.5 videos（10）
 
-`GET /videos`、`POST /videos`、`GET /videos/{id}`、`PATCH /videos/{id}`、`POST /videos/{id}/reserve`、`DELETE /videos/{id}/reserve`、`POST /videos/{id}/playback-ticket`、`POST /videos/{id}/publish`、`POST /videos/{id}/archive`。
+`GET /videos`、`POST /videos`、`GET /videos/{id}`、`PATCH /videos/{id}`、`POST /videos/{id}/reserve`、`DELETE /videos/{id}/reserve`、`POST /videos/{id}/playback-ticket`、`POST /videos/{id}/publish`、`POST /videos/{id}/live/end`、`POST /videos/{id}/archive`。
 
 ### 3.6 festival（6）
 
@@ -152,7 +152,7 @@ M1 的模块级范围以**主文档** `../半岛医疗——文化交流平台.m
 ### 4.3 v1.1/v1.2 预留与建议待评审
 
 - 12 的 `approvalId`/202 审批流：v1.1 预留，v1.0 不返回 202（Q-31），未纳入。
-- 04 直播播放、聊天、弹幕：v1.2 预留；本骨架保留 `kind=live` 字段与 `playbackStatus`，但 `playable=false`、不提供直播播放实现。
+- 04 直播观看：v1.1 已纳入，新增 `POST /videos/{id}/live/end`；直播源通过播放票据签发，聊天/弹幕仍为 v1.2 预留、不提供接口。
 - 11 问卷多题：v1.1；11 不在 M1。
 - 16 AI 全量语料与评测闭环：v1.1；16 不在 M1。
 - 标为“建议路由，待评审”的端点（04 `/videos/{id}`、09 `/docs/manage`）已纳入，但在 operation 上用 `x-todo` 标注。
@@ -196,8 +196,8 @@ npx --yes @redocly/cli@latest lint "C:\project\BD_CEP\doc\openapi\openapi.yaml" 
 
 - 本机 `python` 不可用（Windows Store 别名未安装）；`node v26.15.0`、`npx 11.21.3` 可用。
 - 已执行的结构检查：
-  - `operationId:` 计数：**71**；
-  - tag 计数：auth 8 / home 1 / news 19 / albums 10 / videos 9 / festival 6 / docs 15 / search 3；
+  - `operationId:` 计数：**72**；
+  - tag 计数：auth 8 / home 1 / news 19 / albums 10 / videos 10 / festival 6 / docs 15 / search 3；
   - 文件行数：5265；
   - tab 字符：**0**；
   - 奇数缩进行：**0**（所有非空行缩进均为 2 的倍数）；
@@ -221,3 +221,13 @@ npx --yes @redocly/cli@latest lint "C:\project\BD_CEP\doc\openapi\openapi.yaml" 
 |---|---|
 | `doc/openapi/openapi.yaml` | OpenAPI 3.1.0 骨架，71 个 operation，57 个 path |
 | `doc/openapi/README.md` | 本说明 |
+
+---
+
+## 8. 修订记录
+
+| 日期 | 版本 | 变更 | 依据 |
+|---|---|---|---|
+| 2026-12-16 | 0.2.1-m1 | 相册去掉「指定部门可见」：`GET /albums` 的 `visibility` 仅保留 `all`/`mine`；`AlbumSummary`/`AlbumCreateResponse`/`AlbumUpdateResponse` 去掉 `visibility`，`AlbumDetail`/`AlbumCreateRequest`/`AlbumUpdateRequest`/`AlbumUpdateResponse` 去掉 `departmentIds`；相关 `ALBUM_VISIBILITY_*`/`ALBUM_DEPARTMENT_*` 错误说明移除（相册统一全员可见） | `doc/M1-scope-freeze.md` §8；`doc/modules/README.md` §6.5 |
+| 2026-12-16 | 0.2.2-m1 | 相册列表去掉筛选与排序：`GET /albums` 取消 `visibility`、`sort` 查询参数（仅保留 `cursor`、`limit`），固定返回全部未删除相册并按相册日期倒序（`date DESC, id DESC`） | `doc/M1-scope-freeze.md` §8；`doc/modules/README.md` §6.5 |
+| 2026-12-16 | 0.2.3-m1 | 相册权限对齐：admin、reviewer、CEO 三种角色同权，可对任意未删除相册上传、编辑、排序、设封面、删除照片并删除相册（不再按 owner 限制）；更新 `albums_update`、`albums_delete`、`albums_addPhoto` 操作描述 | `doc/M1-scope-freeze.md` §8；`doc/modules/README.md` §6.5 |

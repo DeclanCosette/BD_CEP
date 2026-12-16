@@ -65,7 +65,7 @@
   - `kbars` → `KbarsPage.vue`、`KbarDetailPage.vue`、`CeoPage.vue`
   - `qa` → `QaPage.vue`、`QaDetailPage.vue`、`QaAskPage.vue`
   - `resources` → `ResourcesPage.vue`
-  - `clubs` → `ClubsPage.vue`、`ClubDetailPage.vue`、`ActivityDetailPage.vue`
+  - `clubs` → `ClubsPage.vue`（`/clubs` 与 `/clubs/:id` 共用）、`ActivityDetailPage.vue`
   - `polls` → `PollsPage.vue`、`PollDetailPage.vue`
   - `admin` → `AdminPage.vue`（内部按 `:tab` 切换 7 个页签）
   - `cards` → `CardsPage.vue`
@@ -76,7 +76,7 @@
   - `ai` → `AiPage.vue`
   - `notifications` → `NotificationsPage.vue`
   - `points` → `PointsPage.vue`
-- 页面顶部统一使用 `.page-head`（eyebrow + `.page-title` + `.page-desc` + `.page-head__actions`）。
+- 页面顶部统一使用 `.page-head`（`.page-title` + `.page-desc` + `.page-head__actions`）；页头不带眉题小字（eyebrow），原型页头只有标题与说明。
 - 移动端：≤980px 侧栏收起；内容用 `.grid--2/3/4`、`.split` 自适应；不要写固定宽度。
 - 空态用 `<BaseEmpty>`；加载用 `<BaseSkeleton>`；错误提示用 `useToast().error`。
 - 中文文案，语气克制、有温度；不要英文占位。

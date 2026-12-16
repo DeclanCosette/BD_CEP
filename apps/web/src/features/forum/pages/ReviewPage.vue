@@ -181,7 +181,6 @@ function errorText(error: unknown): string {
   <div class="review-page" :class="{ 'review-page--embedded': props.embedded }">
     <header v-if="!props.embedded" class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">管理 · 内容审核</p>
         <h1 class="page-title">内容审核</h1>
         <p class="page-desc">先审后发，越界的内容在这里拦下。通过前请确认无客户信息与不当言论，驳回时把理由写清楚。</p>
       </div>

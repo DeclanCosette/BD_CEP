@@ -162,7 +162,6 @@ onBeforeUnmount(() => {
   <div class="qa-ask">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">问答 · 提个问题</p>
         <h1 class="page-title">提个问题</h1>
         <p class="page-desc">问得越具体，答得越快。先看看有没有相似的问题，能省下不少时间。</p>
       </div>

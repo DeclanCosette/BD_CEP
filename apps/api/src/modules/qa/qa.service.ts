@@ -149,7 +149,6 @@ export class QaService {
   }
 
   async createQuestion(dto: CreateQuestionDto, user: JwtPayload, meta: RequestMeta) {
-    this.assertCanWrite(user);
     const tags = normalizeTags(dto.tags);
     const preModeration = process.env.QA_PRE_MODERATION === 'true';
     const status = preModeration ? 'pending' : 'published';
@@ -214,7 +213,6 @@ export class QaService {
   }
 
   async updateQuestion(id: string, dto: UpdateQuestionDto, user: JwtPayload, meta: RequestMeta) {
-    this.assertCanWrite(user);
     const question = await this.requireVisibleQuestion(id, user);
     const canModerate = this.can(user, 'qa.moderate');
     if (question.authorId !== user.sub && !canModerate) {
@@ -294,7 +292,6 @@ export class QaService {
   }
 
   async deleteQuestion(id: string, user: JwtPayload, meta: RequestMeta): Promise<void> {
-    this.assertCanWrite(user);
     const question = await this.prisma.question.findUnique({ where: { id } });
     if (!question) return; // 幂等：已删除/不存在均 204
     const canModerate = this.can(user, 'qa.moderate');
@@ -346,7 +343,6 @@ export class QaService {
   }
 
   async reportQuestion(id: string, dto: ReportQuestionDto, user: JwtPayload, meta: RequestMeta) {
-    this.assertCanWrite(user);
     const question = await this.requireVisibleQuestion(id, user);
     await this.prisma.contentReview.upsert({
       where: { targetType_targetId: { targetType: 'qa_question', targetId: question.id } },
@@ -507,7 +503,6 @@ export class QaService {
   }
 
   async createAnswer(questionId: string, dto: CreateAnswerDto, user: JwtPayload, meta: RequestMeta) {
-    this.assertCanWrite(user);
     const question = await this.requireVisibleQuestion(questionId, user);
     if (question.status !== 'published') {
       throw new DomainError('QA_QUESTION_INVALID_STATE', '当前问题状态不允许回答', undefined, 409);
@@ -564,7 +559,6 @@ export class QaService {
   }
 
   async deleteAnswer(id: string, user: JwtPayload, meta: RequestMeta): Promise<void> {
-    this.assertCanWrite(user);
     const answer = await this.prisma.answer.findUnique({ where: { id } });
     if (!answer || answer.deletedAt) return;
     const canModerate = this.can(user, 'qa.moderate');
@@ -601,7 +595,6 @@ export class QaService {
   // ------------------------------------------------------------------- voting
 
   async vote(answerId: string, user: JwtPayload, meta: RequestMeta) {
-    this.assertCanWrite(user);
     const answer = await this.prisma.answer.findUnique({ where: { id: answerId } });
     if (!answer || answer.deletedAt) {
       throw new DomainError('QA_ANSWER_NOT_FOUND', '回答不存在或已被删除', undefined, 404);
@@ -636,7 +629,6 @@ export class QaService {
   }
 
   async unvote(answerId: string, user: JwtPayload, meta: RequestMeta): Promise<void> {
-    this.assertCanWrite(user);
     const answer = await this.prisma.answer.findUnique({ where: { id: answerId } });
     if (!answer || answer.deletedAt) {
       throw new DomainError('QA_ANSWER_NOT_FOUND', '回答不存在或已被删除', undefined, 404);
@@ -666,7 +658,6 @@ export class QaService {
   // ----------------------------------------------------------------- accepting
 
   async acceptAnswer(answerId: string, user: JwtPayload, meta: RequestMeta) {
-    this.assertCanWrite(user);
     const result = await this.prisma.$transaction(async (tx) => {
       const answer = await tx.answer.findUnique({ where: { id: answerId } });
       if (!answer || answer.deletedAt) {
@@ -998,13 +989,6 @@ export class QaService {
 
   private can(user: JwtPayload, permission: Permission): boolean {
     return user.permissions?.includes(permission) ?? false;
-  }
-
-  /** CEO 只读：可浏览，但不提问/回答/投票/采纳。 */
-  private assertCanWrite(user: JwtPayload): void {
-    if (user.role === 'ceo') {
-      throw new DomainError('FORBIDDEN_ROLE', '当前角色仅可浏览问答', undefined, 403);
-    }
   }
 
   private async notify(userId: string, type: string, title: string, body: string, link: string) {

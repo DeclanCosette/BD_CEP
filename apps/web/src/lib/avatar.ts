@@ -3,7 +3,7 @@ const PALETTE = ['#C06A45', '#6F7F63', '#5C7387', '#A9744F', '#8A6D8F', '#B0863F
 export function initials(name?: string | null): string {
   const text = (name ?? '').trim();
   if (!text) return '·';
-  if (/^[一-龥]/.test(text)) return text.slice(-2);
+  if (/^[一-龥]/.test(text)) return text.slice(0, 1);
   return text
     .split(/\s+/)
     .map((part) => part[0])

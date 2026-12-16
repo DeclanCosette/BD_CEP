@@ -3,9 +3,7 @@ import type {
   AlbumCoverResponse,
   AlbumCreateResponse,
   AlbumDetail,
-  AlbumFilter,
   AlbumListResponse,
-  AlbumSort,
   AlbumUpdateResponse,
   CreateAlbumInput,
   PhotoAddResponse,
@@ -16,16 +14,9 @@ import type {
   UpdateAlbumInput,
 } from './types';
 
-export function fetchAlbums(params: {
-  visibility: AlbumFilter;
-  sort: AlbumSort;
-  cursor?: string;
-  limit?: number;
-}): Promise<AlbumListResponse> {
+export function fetchAlbums(params: { cursor?: string; limit?: number }): Promise<AlbumListResponse> {
   return api<AlbumListResponse>('/albums', {
     query: {
-      visibility: params.visibility,
-      sort: params.sort,
       cursor: params.cursor,
       limit: params.limit,
     },

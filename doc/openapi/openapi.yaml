@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 半岛医疗文化交流平台 API · M1 骨架
-  version: 0.2.0-m1
+  version: 0.2.3-m1
   summary: 桃花岛社区 M1 内容门户 API 契约骨架
   description: |
     本文件由 `doc/modules/` 的 M1 端点表抽取，供后端生成 NestJS 契约、前端生成类型。
@@ -39,7 +39,7 @@ tags:
   - name: albums
     description: 相册（模块 03）
   - name: videos
-    description: 视频与回放/预告（模块 04；直播播放与聊天为 v1.2 预留）
+    description: 视频与回放/预告/直播（模块 04；直播观看与结束转回放已实现，聊天/弹幕为 v1.2 预留）
   - name: festival
     description: 节日关怀（模块 05 的 B 子模块；资源/闯关/应用不在 M1）
   - name: docs
@@ -1104,24 +1104,9 @@ paths:
       operationId: albums_list
       tags: [albums]
       summary: 相册列表
-      description: 只返回未删除且可见相册；photoTotal 仅首次请求返回。见 03 §5.1。
+      description: 相册列表（所有登录成员可见全部未删除相册）；photoTotal 仅首次请求返回。见 03 §5.1。
       x-permission: albums.read
       parameters:
-        - name: visibility
-          in: query
-          required: false
-          description: 筛选范围
-          schema:
-            type: string
-            enum: [all, mine, department]
-            default: all
-        - name: sort
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [latest, oldest]
-            default: latest
         - $ref: '#/components/parameters/CursorParam'
         - $ref: '#/components/parameters/LimitParam'
       responses:
@@ -1165,7 +1150,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '422':
-          description: "ALBUM_TITLE_INVALID / ALBUM_VISIBILITY_INVALID / ALBUM_DEPARTMENT_REQUIRED / ALBUM_DEPARTMENT_INVALID / VALIDATION_FAILED"
+          description: "ALBUM_TITLE_INVALID / VALIDATION_FAILED"
           content:
             application/json:
               schema:
@@ -1184,7 +1169,7 @@ paths:
       operationId: albums_get
       tags: [albums]
       summary: 相册详情
-      description: 不可见同样返回 404；departmentIds 仅可见成员与 owner/admin 返回。见 03 §5.2。
+      description: 不存在或已删除返回 404。见 03 §5.2。
       x-permission: albums.read
       responses:
         '200':
@@ -1209,7 +1194,7 @@ paths:
       operationId: albums_update
       tags: [albums]
       summary: 编辑相册
-      description: owner（仅 admin/reviewer/CEO）只能改自己的，admin 可改全部；version 必填且与 If-Match 一致。见 03 §5.5。
+      description: admin、reviewer、CEO 可编辑任意未删除相册（不再限制为 owner）；version 必填且与 If-Match 一致。见 03 §5.5。
       x-permission: albums.manage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1244,7 +1229,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: "ALBUM_DEPARTMENT_REQUIRED / ALBUM_DEPARTMENT_INVALID / ALBUM_TITLE_INVALID"
+          description: "ALBUM_TITLE_INVALID / VALIDATION_FAILED"
           content:
             application/json:
               schema:
@@ -1255,7 +1240,7 @@ paths:
       operationId: albums_delete
       tags: [albums]
       summary: 删除相册
-      description: 仅 admin；事务内软删除相册与照片。见 03 §5.6。
+      description: admin、reviewer、CEO 可删除任意未删除相册；事务内软删除相册与照片。见 03 §5.6。
       x-permission: albums.delete
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1323,7 +1308,7 @@ paths:
       operationId: albums_addPhoto
       tags: [albums]
       summary: 绑定照片到相册
-      description: 媒体须 ready 且属于当前用户（admin 可绑未归属）；仅 admin 可向任意可见相册上传，reviewer/CEO 仅能向自己创建的相册上传；重复绑定返回已有照片 200。见 03 §5.7。
+      description: 媒体须 ready 且属于当前用户（admin 可绑未归属）；admin、reviewer、CEO 可向任意未删除相册上传；重复绑定返回已有照片 200。见 03 §5.7。
       x-permission: albums.upload
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1529,7 +1514,7 @@ paths:
       operationId: videos_list
       tags: [videos]
       summary: 视频列表
-      description: 只返回 scheduled/live/ended 且已发布内容；列表不返回播放地址。见 04 §5.1。
+      description: 只返回 scheduled/live/ended 且已发布内容；列表不返回播放地址。直播 status=live 时 playable=true。见 04 §5.1。
       x-permission: videos.read
       parameters:
         - name: kind
@@ -1562,7 +1547,7 @@ paths:
       operationId: videos_create
       tags: [videos]
       summary: 管理端创建视频草稿
-      description: v1.0 只接受 status=draft；replay 必须提供 vodFileId。见 04 §5.6。
+      description: 当前只接受 status=draft；replay 必须提供 vodFileId 或 playbackUrl；live 需 startAt/endAt，发布时需 streamUrl。见 04 §5.6。
       x-permission: videos.manage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1788,7 +1773,7 @@ paths:
       operationId: videos_createPlaybackTicket
       tags: [videos]
       summary: 签发短时效播放票据
-      description: 鉴权通过后签发 10 分钟签名播放 URL；v1.0 只接受 quality=auto。见 04 §5.5。
+      description: 鉴权通过后签发播放 URL；回放 10 分钟，直播按 endAt 签发、最长 6 小时；只接受 quality=auto。见 04 §5.5。
       x-permission: videos.read
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1820,7 +1805,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: "VIDEO_NOT_PLAYABLE：转码中、无播放源、直播未启用或预告未开始"
+          description: "VIDEO_NOT_PLAYABLE：转码中、无播放源、直播未开始/已结束/直播源缺失或预告未开始"
           content:
             application/json:
               schema:
@@ -1852,7 +1837,7 @@ paths:
       operationId: videos_publish
       tags: [videos]
       summary: 发布视频
-      description: upcoming 发布为 scheduled，replay 发布为 ended；live 仅 v1.2。见 04 §5.8。
+      description: upcoming 发布为 scheduled，replay 发布为 ended；live 发布为 scheduled，到 startAt 自动进入 live。见 04 §5.8。
       x-permission: videos.manage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1893,6 +1878,60 @@ paths:
                 $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /videos/{id}/live/end:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 视频 ID
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: videos_endLive
+      tags: [videos]
+      summary: 手动结束直播并转回放
+      description: 仅 live 且 status=live；同一条记录转 recorded/ended；可选 playbackUrl 立即回放。见 04 §5.9。
+      x-permission: videos.live.end
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoLiveEndRequest'
+      responses:
+        '200':
+          description: 直播已结束
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoLiveEndResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: "VIDEO_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: "VIDEO_INVALID_STATE：非直播或未开始/已结束"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: "VALIDATION_FAILED：播放地址格式错误"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /videos/{id}/archive:
     parameters:
       - name: id
@@ -1906,7 +1945,7 @@ paths:
       operationId: videos_archive
       tags: [videos]
       summary: 归档视频
-      description: 下架后公开列表与详情立即 404；草稿不能归档。见 04 §5.9。
+      description: 下架后公开列表与详情立即 404；草稿不能归档。见 04 §5.10。
       x-permission: videos.manage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -4058,7 +4097,7 @@ components:
           type: string
     AlbumSummary:
       type: object
-      required: [id, title, visibility, owner, version]
+      required: [id, title, owner, version]
       properties:
         id:
           type: string
@@ -4073,9 +4112,6 @@ components:
         date:
           type: string
           format: date
-        visibility:
-          type: string
-          enum: [all, department]
         owner:
           $ref: '#/components/schemas/AlbumOwner'
         updatedAt:
@@ -4102,10 +4138,6 @@ components:
         - $ref: '#/components/schemas/AlbumSummary'
         - type: object
           properties:
-            departmentIds:
-              type: array
-              items:
-                type: string
             canManage:
               type: boolean
             canDelete:
@@ -4115,7 +4147,7 @@ components:
               format: date-time
     AlbumCreateRequest:
       type: object
-      required: [title, date, visibility]
+      required: [title, date]
       properties:
         title:
           type: string
@@ -4127,23 +4159,13 @@ components:
           type: string
           format: date
           description: 不晚于今天 +1 天
-        visibility:
-          type: string
-          enum: [all, department]
-        departmentIds:
-          type: array
-          items:
-            type: string
-          description: department 时 1—20 个；all 时为空
     AlbumCreateResponse:
       type: object
-      required: [id, title, visibility, photoCount, owner, version, createdAt]
+      required: [id, title, photoCount, owner, version, createdAt]
       properties:
         id:
           type: string
         title:
-          type: string
-        visibility:
           type: string
         photoCount:
           type: integer
@@ -4165,29 +4187,16 @@ components:
         date:
           type: string
           format: date
-        visibility:
-          type: string
-          enum: [all, department]
-        departmentIds:
-          type: array
-          items:
-            type: string
         version:
           type: integer
     AlbumUpdateResponse:
       type: object
-      required: [id, title, visibility, version, updatedAt]
+      required: [id, title, version, updatedAt]
       properties:
         id:
           type: string
         title:
           type: string
-        visibility:
-          type: string
-        departmentIds:
-          type: array
-          items:
-            type: string
         version:
           type: integer
         updatedAt:
@@ -4373,6 +4382,9 @@ components:
         startAt:
           type: [string, "null"]
           format: date-time
+        endAt:
+          type: [string, "null"]
+          format: date-time
         viewerCount:
           type: integer
         reservationCount:
@@ -4481,17 +4493,21 @@ components:
           description: replay 必填
         streamUrl:
           type: [string, "null"]
-          description: 仅 v1.2 直播推流；加密存储，不返回
+          description: 仅 live；腾讯云 CSS FLV 播放地址；发布直播时必填；仅服务端存储，不通过接口返回
         startAt:
           type: [string, "null"]
           format: date-time
+        endAt:
+          type: [string, "null"]
+          format: date-time
+          description: live 必填且晚于 startAt
         durationSeconds:
           type: [integer, "null"]
           description: 0—86400
         status:
           type: string
           enum: [draft]
-          description: v1.0 只接受 draft
+          description: 当前只接受 draft
     VideoCreateResponse:
       type: object
       required: [id, kind, status, title, playbackStatus, transcodeStatus, createdAt, updatedAt]
@@ -4528,7 +4544,13 @@ components:
           type: [string, "null"]
         vodFileId:
           type: [string, "null"]
+        streamUrl:
+          type: [string, "null"]
+          description: 仅 live；FLV 播放地址
         startAt:
+          type: [string, "null"]
+          format: date-time
+        endAt:
           type: [string, "null"]
           format: date-time
         durationSeconds:
@@ -4576,6 +4598,33 @@ components:
           type: string
         scheduled:
           type: boolean
+    VideoLiveEndRequest:
+      type: object
+      properties:
+        playbackUrl:
+          type: [string, "null"]
+          description: 可选回放地址；传了立即 ready，未传为 processing
+    VideoLiveEndResponse:
+      type: object
+      required: [id, kind, status, endedAt, playable, playbackStatus]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [replay]
+        status:
+          type: string
+          enum: [ended]
+        endedAt:
+          type: string
+          format: date-time
+        playable:
+          type: boolean
+        playbackStatus:
+          type: string
+        durationSeconds:
+          type: [integer, "null"]
     VideoArchiveRequest:
       type: object
       required: [reason]

@@ -48,6 +48,22 @@ services:
     volumes:
       - bd_minio:/data
 
+  # 一次性初始化：创建相册上传所需的 bucket，并放开本地前端的浏览器直传 CORS。
+  minio-init:
+    image: minio/mc:latest
+    container_name: bd-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 minioadmin minioadmin >/dev/null 2>&1 && mc ls local >/dev/null 2>&1; do echo 'waiting for minio'; sleep 2; done;
+      mc mb --ignore-existing local/bd-culture;
+      mc cors set local/bd-culture /config/cors.xml;
+      echo 'minio init done';
+      "
+    volumes:
+      - ./infra/minio/cors.xml:/config/cors.xml:ro
+
 volumes:
   bd_pg:
   bd_redis:

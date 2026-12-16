@@ -10,8 +10,6 @@ import {
   MinLength,
 } from 'class-validator';
 
-const VISIBILITIES = ['all', 'department'] as const;
-
 export class CreateAlbumDto {
   @IsString()
   @MinLength(1)
@@ -23,16 +21,6 @@ export class CreateAlbumDto {
 
   @IsString()
   date!: string;
-
-  @IsString()
-  @IsIn(VISIBILITIES)
-  visibility!: 'all' | 'department';
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsString({ each: true })
-  departmentIds?: string[];
 }
 
 export class UpdateAlbumDto {
@@ -47,17 +35,6 @@ export class UpdateAlbumDto {
   @IsOptional()
   @IsString()
   date?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsIn(VISIBILITIES)
-  visibility?: 'all' | 'department';
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsString({ each: true })
-  departmentIds?: string[];
 
   @IsInt()
   @Min(1)

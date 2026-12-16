@@ -13,12 +13,13 @@ import { CurrentUser, Permissions, ReqMeta, type RequestMeta } from '../../commo
 import type { JwtPayload } from '../../common/request-types';
 import { KbarsService } from './kbars.service';
 import {
-  CreateKbarDto,
+  CreateKbarApplicationDto,
   CreatePostDto,
   DeletePostQueryDto,
   KbarListQueryDto,
   LikeDto,
   MemberListQueryDto,
+  MyApplicationsQueryDto,
   PatchMemberDto,
   PatchPostDto,
   PinDto,
@@ -35,10 +36,27 @@ export class KbarsController {
     return this.kbars.list(user, query);
   }
 
-  @Post()
+  @Post('applications')
+  @Permissions('kbars.apply')
+  apply(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: CreateKbarApplicationDto,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.kbars.apply(user, dto, meta);
+  }
+
+  @Get('applications/mine')
+  @Permissions('kbars.read')
+  myApplications(@CurrentUser() user: JwtPayload, @Query() query: MyApplicationsQueryDto) {
+    return this.kbars.myApplications(user, query);
+  }
+
+  @Delete(':id')
   @Permissions('kbars.moderate')
-  create(@CurrentUser() user: JwtPayload, @Body() dto: CreateKbarDto, @ReqMeta() meta: RequestMeta) {
-    return this.kbars.create(user, dto, meta);
+  @HttpCode(204)
+  deleteKbar(@CurrentUser() user: JwtPayload, @Param('id') id: string, @ReqMeta() meta: RequestMeta) {
+    return this.kbars.deleteKbar(user, id, meta);
   }
 
   @Get(':id')

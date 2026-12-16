@@ -14,7 +14,6 @@ import BaseEmpty from '@/components/base/BaseEmpty.vue';
 import BaseIcon from '@/components/base/BaseIcon.vue';
 import BaseInput from '@/components/base/BaseInput.vue';
 import BaseModal from '@/components/base/BaseModal.vue';
-import BaseSelect from '@/components/base/BaseSelect.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
 import BaseTabs from '@/components/base/BaseTabs.vue';
 import BaseTextarea from '@/components/base/BaseTextarea.vue';
@@ -32,7 +31,6 @@ import {
   redeemCard,
   searchRecipients,
   tagLabel,
-  verifyCard,
   type Card,
   type CardBox,
   type CardDetail,
@@ -40,10 +38,7 @@ import {
   type CardTag,
   type CardTheme,
   type CardUser,
-  type CardVerification,
-  type RedeemPlace,
   type TopRecipient,
-  type VerifyReason,
 } from '../api';
 
 const route = useRoute();
@@ -343,81 +338,6 @@ async function selfRedeem() {
   }
 }
 
-// -------------------------------------------------------------------- 核销台
-
-const redeemOpen = ref(false);
-const redeemCode = ref('');
-const verifying = ref(false);
-const verifyError = ref('');
-const verification = ref<CardVerification | null>(null);
-const redeemPlace = ref<string>('front_desk');
-const redeeming = ref(false);
-
-const REASON_TEXT: Record<VerifyReason, string> = {
-  ok: '',
-  not_found: '兑换码不存在，请核对后重试',
-  already_redeemed: '这张卡已经兑换过了',
-  expired: '这张卡已过期，请联系 HR',
-  self_not_allowed: '不能核销自己的卡',
-};
-
-const normalizedCode = computed(() => redeemCode.value.replace(/\s+/g, '').toUpperCase());
-const codeReady = computed(() => normalizedCode.value.length >= 6 && normalizedCode.value.length <= 16);
-
-const placeOptions = [
-  { value: 'front_desk', label: PLACE_LABELS.front_desk },
-  { value: 'coffee_bar', label: PLACE_LABELS.coffee_bar },
-];
-
-function openRedeem() {
-  redeemCode.value = '';
-  verification.value = null;
-  verifyError.value = '';
-  redeemPlace.value = 'front_desk';
-  redeemOpen.value = true;
-}
-
-async function verify() {
-  if (!codeReady.value || verifying.value) return;
-  verifying.value = true;
-  verifyError.value = '';
-  verification.value = null;
-  try {
-    const result = await verifyCard(normalizedCode.value);
-    verification.value = result;
-    if (!result.valid) verifyError.value = REASON_TEXT[result.reason] || '这张卡暂不可核销';
-  } catch (error) {
-    verifyError.value = errorText(error);
-  } finally {
-    verifying.value = false;
-  }
-}
-
-async function confirmRedeem() {
-  if (!verification.value?.valid || !verification.value.card || redeeming.value) return;
-  redeeming.value = true;
-  verifyError.value = '';
-  try {
-    const result = await redeemCard(verification.value.card.id, {
-      channel: 'counter',
-      place: redeemPlace.value as RedeemPlace,
-      code: normalizedCode.value,
-    });
-    toast.success(`已标记兑换 · ${result.card.to.name}（${result.card.to.dept || '未填部门'}）`);
-    redeemOpen.value = false;
-    await load(true);
-  } catch (error) {
-    verifyError.value = errorText(error);
-  } finally {
-    redeeming.value = false;
-  }
-}
-
-watch(redeemCode, () => {
-  verification.value = null;
-  verifyError.value = '';
-});
-
 onBeforeUnmount(() => {
   if (searchTimer) clearTimeout(searchTimer);
 });
@@ -429,17 +349,12 @@ void loadThemes();
   <div class="cards-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">文化 · 点赞卡</p>
         <h1 class="page-title">点赞卡</h1>
         <p class="page-desc">
           把一句具体的感谢写在卡上。线上送出，线下到前台或咖啡吧换实体卡。
         </p>
       </div>
       <div class="page-head__actions">
-        <BaseButton v-if="can('cards.redeem')" variant="ghost" @click="openRedeem">
-          <BaseIcon name="card" :size="16" />
-          核销
-        </BaseButton>
         <BaseButton v-if="can('cards.issue')" variant="primary" @click="openComposer">
           <BaseIcon name="plus" :size="16" />
           送出一张卡
@@ -755,57 +670,6 @@ void loadThemes();
         <BaseButton variant="primary" :loading="composerSaving" @click="submitCard">送出</BaseButton>
       </template>
     </BaseModal>
-
-    <!-- 核销 -->
-    <BaseModal v-model:open="redeemOpen" title="核销点赞卡" size="sm" labelled-by="card-redeem-title">
-      <div class="redeem">
-        <p class="redeem__desc">输入或扫描卡面兑换码，核对收卡人后再确认核销。</p>
-        <div class="redeem__input">
-          <BaseInput
-            v-model="redeemCode"
-            placeholder="PEN-XXXX"
-            autocomplete="off"
-            inputmode="text"
-            @keyup.enter="verify"
-          />
-          <BaseButton variant="soft" :loading="verifying" :disabled="!codeReady" @click="verify">
-            校验
-          </BaseButton>
-        </div>
-
-        <p v-if="verifyError" class="redeem__error" role="alert">{{ verifyError }}</p>
-
-        <div v-if="verification?.card" class="redeem__card">
-          <p class="redeem__name">TO {{ verification.card.toName }} · {{ verification.card.toDept || '未填部门' }}</p>
-          <p class="redeem__line">卡面：{{ verification.card.themeName ?? '点赞卡' }}</p>
-          <p class="redeem__line">
-            状态：{{ verification.card.status === 'issued' ? '待兑换' : verification.card.status === 'redeemed' ? '已兑换' : '已过期' }}
-            <template v-if="verification.card.redeemedAt">
-              · {{ formatDateTime(verification.card.redeemedAt) }}
-              <template v-if="verification.card.redeemedPlace">
-                · {{ PLACE_LABELS[verification.card.redeemedPlace] }}
-              </template>
-            </template>
-          </p>
-        </div>
-
-        <div v-if="verification?.valid" class="redeem__place">
-          <p class="send__label">核销地点</p>
-          <BaseSelect v-model="redeemPlace" :options="placeOptions" />
-        </div>
-      </div>
-      <template #footer>
-        <BaseButton variant="ghost" @click="redeemOpen = false">取消</BaseButton>
-        <BaseButton
-          variant="primary"
-          :disabled="!verification?.valid"
-          :loading="redeeming"
-          @click="confirmRedeem"
-        >
-          确认核销
-        </BaseButton>
-      </template>
-    </BaseModal>
   </div>
 </template>
 
@@ -904,7 +768,7 @@ void loadThemes();
 }
 
 .card-hero__stat span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--card-meta);
 }
 
@@ -1093,7 +957,7 @@ void loadThemes();
 .card-rank__row :deep(.avatar) {
   width: 26px;
   height: 26px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .card-rank__rk {
@@ -1104,7 +968,7 @@ void loadThemes();
   border-radius: 6px;
   background: var(--bg);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
 }
 
@@ -1131,7 +995,7 @@ void loadThemes();
 }
 
 .card-rank__who em {
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   color: var(--ink-3);
   white-space: nowrap;
@@ -1171,7 +1035,7 @@ void loadThemes();
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-d);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
 }
 
@@ -1188,7 +1052,7 @@ void loadThemes();
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px dashed var(--line);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -1316,7 +1180,7 @@ void loadThemes();
   position: absolute;
   inset: auto 0 0 0;
   padding: 14px 4px 5px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--card);
   text-align: center;
@@ -1397,61 +1261,6 @@ void loadThemes();
   background: var(--ink);
   border-color: var(--ink);
   color: #FBF7F1;
-}
-
-/* ---------------- 核销 ---------------- */
-.redeem {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.redeem__desc {
-  font-size: 12.5px;
-  color: var(--ink-3);
-  line-height: 1.7;
-}
-
-.redeem__input {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.redeem__input :deep(.field) {
-  flex: 1;
-}
-
-.redeem__error {
-  font-size: 12.5px;
-  color: var(--bad-text);
-}
-
-.redeem__card {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--sand);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.redeem__name {
-  font-family: var(--serif);
-  font-size: 15px;
-  color: var(--ink);
-}
-
-.redeem__line {
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
-.redeem__place {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 @media (max-width: 1180px) {

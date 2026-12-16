@@ -18,6 +18,7 @@ export interface VideoSummary {
   coverUrl: string | null;
   durationSeconds: number | null;
   startAt: string | null;
+  endAt: string | null;
   viewerCount: number;
   reservationCount: number;
   playable: boolean;
@@ -61,8 +62,20 @@ export interface VideoEditorPayload {
   hostId?: string;
   coverKey?: string | null;
   playbackUrl?: string | null;
+  streamUrl?: string | null;
   startAt?: string | null;
+  endAt?: string | null;
   durationSeconds?: number | null;
+}
+
+export interface LiveEndResult {
+  id: string;
+  kind: 'replay';
+  status: 'ended';
+  endedAt: string;
+  playable: boolean;
+  playbackStatus: string;
+  durationSeconds: number | null;
 }
 
 export interface VideoCreateResult {

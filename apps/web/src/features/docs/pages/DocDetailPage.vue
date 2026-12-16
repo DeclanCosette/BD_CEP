@@ -241,7 +241,6 @@ const canDelete = computed(() => !!doc.value?.canDelete && can('docs.delete'));
     <template v-else-if="doc">
       <header class="page-head doc-head">
         <div class="page-head__text">
-          <p class="eyebrow">知识库 · {{ doc.category }}</p>
           <h1 class="page-title">{{ doc.title }}</h1>
           <div class="doc-meta">
             <span class="doc-status" :class="`doc-status--${doc.status}`">{{ statusLabel }}</span>

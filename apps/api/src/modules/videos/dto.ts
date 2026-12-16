@@ -82,6 +82,10 @@ export class CreateVideoDto {
   startAt?: string | null;
 
   @IsOptional()
+  @IsISO8601()
+  endAt?: string | null;
+
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(86400)
@@ -122,8 +126,16 @@ export class UpdateVideoDto {
   playbackUrl?: string | null;
 
   @IsOptional()
+  @IsString()
+  streamUrl?: string | null;
+
+  @IsOptional()
   @IsISO8601()
   startAt?: string | null;
+
+  @IsOptional()
+  @IsISO8601()
+  endAt?: string | null;
 
   @IsOptional()
   @IsInt()
@@ -143,4 +155,10 @@ export class ArchiveVideoDto {
   @MinLength(2)
   @MaxLength(120)
   reason!: string;
+}
+
+export class EndLiveDto {
+  @IsOptional()
+  @IsString()
+  playbackUrl?: string | null;
 }

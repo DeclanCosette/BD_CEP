@@ -32,19 +32,24 @@ export class KbarListQueryDto {
   limit?: number;
 }
 
-export class CreateKbarDto {
+export class CreateKbarApplicationDto {
   @IsString()
-  @Length(1, 30)
   name!: string;
 
-  @IsOptional()
   @IsString()
-  @Length(1, 2)
-  icon?: string;
+  description!: string;
 
   @IsString()
-  @Length(1, 200)
-  description!: string;
+  reason!: string;
+}
+
+export class MyApplicationsQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }
 
 export class PostListQueryDto {

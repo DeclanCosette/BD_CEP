@@ -1,10 +1,8 @@
 import { api } from '@/api/client';
-import type { Paginated } from '@bd/shared';
 
 export type CareTierCode = 'sprout' | 'growth' | 'peer' | 'decade';
 export type CarePackageState = 'locked' | 'available' | 'claimed' | 'expired' | 'unavailable';
 export type CarePackageType = 'dinner' | 'taxi' | 'night_snack';
-export type CareCardKind = 'birthday' | 'anniversary';
 
 export interface CareTier {
   code: CareTierCode;
@@ -20,18 +18,22 @@ export interface CarePerson {
   avatarUrl: string | null;
   department: string;
   position?: string;
-  hireYear?: number;
+  hireYear?: number | null;
   hireDate?: string | null;
   years: number;
   tier: CareTier;
-  eventId?: string;
+  eventId?: string | null;
 }
 
 export interface CareHero extends CarePerson {
+  eventId: string;
   position: string;
+  hireYear: number | null;
   quote: string;
+  coffeeCount: number;
   coffeeRemaining: number;
   canSendCoffee: boolean;
+  sentByMe: boolean;
 }
 
 export interface CareNextAnniversary {
@@ -73,6 +75,8 @@ export interface CarePackageItem {
   type: CarePackageType;
   value: string;
   timeWindow: CareTimeWindow;
+  icon: string | null;
+  description: string | null;
   state: CarePackageState;
   availableAt: string | null;
   expiresAt: string | null;
@@ -126,11 +130,12 @@ export interface CareOverview {
     counts: Record<string, number>;
     items: CarePerson[];
     nextCursor: string | null;
+    total: number;
   };
   packages: CarePackagesResponse;
   sidebar: {
     month: number;
-    monthAnniversaries: CarePerson[];
+    monthAnniversaries: Array<CarePerson & { day: number }>;
     giftSamples: Array<{ years: number; title: string; description: string; imageUrl: string | null }>;
     recentClaims: CareRecentClaim[];
   };
@@ -139,6 +144,36 @@ export interface CareOverview {
     wishWallReadOnly: boolean;
     coffeeCapPerEvent: number;
     overtimeCareEnabled: boolean;
+  };
+}
+
+export interface CareAnniversaryDetail {
+  event: {
+    id: string;
+    userId: string;
+    displayName: string;
+    avatarUrl: string | null;
+    department: string;
+    position: string;
+    hireDate: string | null;
+    years: number;
+    tier: CareTier;
+    quote: string;
+    date: string;
+    wishCount: number;
+    coffeeCount: number;
+  };
+  wishes: {
+    items: CareWish[];
+    nextCursor: string | null;
+    total: number;
+    readOnly: boolean;
+    canCreate: boolean;
+  };
+  coffee: {
+    remaining: number;
+    sentByMe: boolean;
+    cap: number;
   };
 }
 
@@ -153,66 +188,13 @@ export interface CareClaim {
   state: string;
 }
 
-export interface CareCard {
+export interface CareOffeeResult {
   id: string;
-  kind: CareCardKind;
-  title: string;
-  displayName: string;
-  avatarUrl?: string | null;
-  date: string;
-  daysUntil?: number;
-  message?: string;
-}
-
-export interface CareCardsResponse {
-  items: CareCard[];
-}
-
-export interface CarePackageDetail extends CarePackageItem {
-  icon?: string;
-  description?: string;
-  active?: boolean;
-  sort?: number;
-}
-
-export interface CareAdminPackage {
-  id: string;
-  name: string;
-  type: CarePackageType;
-  value: string;
-  timeWindow: CareTimeWindow;
-  icon: string | null;
-  description: string | null;
-  active: boolean;
-  sort: number;
-  createdAt?: string;
-  updatedAt?: string;
-  etag: string;
-}
-
-export interface CarePackageInput {
-  id: string;
-  name: string;
-  type: CarePackageType;
-  value: string;
-  timeWindow: CareTimeWindow;
-  icon?: string;
-  description?: string;
-  active?: boolean;
-  sort?: number;
-}
-
-export type CarePackagePatch = Partial<Omit<CarePackageInput, 'id' | 'type'>>;
-
-export interface AdminCareClaim {
-  id: string;
-  userId: string;
-  displayName: string;
-  packageId: string;
-  packageName: string;
-  date: string;
-  claimedAt: string;
-  attendanceVerified: boolean;
+  eventId: string;
+  fromUserId: string;
+  toUserId: string;
+  createdAt: string;
+  remaining: number;
 }
 
 export interface CareOverviewQuery {
@@ -233,9 +215,32 @@ export function getCareOverview(params: CareOverviewQuery = {}): Promise<CareOve
   });
 }
 
-/** 今日关怀卡：生日与入职纪念。 */
-export function getCareCards(): Promise<CareCardsResponse> {
-  return api<CareCardsResponse>('/care/cards');
+/** 入司日详情与祝福/咖啡状态（弹窗，游标只翻祝福列表）。 */
+export function getAnniversary(
+  eventId: string,
+  params: { cursor?: string; limit?: number } = {},
+): Promise<CareAnniversaryDetail> {
+  return api<CareAnniversaryDetail>(`/care/anniversary/${encodeURIComponent(eventId)}`, {
+    query: { cursor: params.cursor, limit: params.limit },
+  });
+}
+
+/** 发一条入司日祝福。 */
+export function createWish(eventId: string, text: string): Promise<CareWish> {
+  return api<CareWish>(`/care/anniversary/${encodeURIComponent(eventId)}/wishes`, {
+    method: 'POST',
+    body: { text },
+    headers: { 'Idempotency-Key': idempotencyKey() },
+  });
+}
+
+/** 给年陈主角送一杯咖啡（送出即终态，不可撤回）。 */
+export function sendCoffee(eventId: string, toUserId: string): Promise<CareOffeeResult> {
+  return api<CareOffeeResult>(`/care/anniversary/${encodeURIComponent(eventId)}/coffee`, {
+    method: 'POST',
+    body: { toUserId },
+    headers: { 'Idempotency-Key': idempotencyKey() },
+  });
 }
 
 /** 本月寿星生日祝福列表（复用 anniversary_wishes，eventId=birthday:<userId>:<YYYY-MM>）。 */
@@ -262,50 +267,11 @@ export function listCarePackages(): Promise<CarePackagesResponse> {
   return api<CarePackagesResponse>('/care/packages');
 }
 
-/** 单个关怀包详情。 */
-export function getCarePackage(id: string): Promise<CarePackageDetail> {
-  return api<CarePackageDetail>(`/care/packages/${encodeURIComponent(id)}`);
-}
-
 /** 领取当日关怀包。 */
 export function claimCarePackage(id: string, date: string): Promise<CareClaim> {
   return api<CareClaim>(`/care/packages/${encodeURIComponent(id)}/claim`, {
     method: 'POST',
     body: { date },
     headers: { 'Idempotency-Key': idempotencyKey() },
-  });
-}
-
-/** 我的领取记录。 */
-export function listMyClaims(params: { cursor?: string; limit?: number } = {}): Promise<Paginated<CareClaim>> {
-  return api<Paginated<CareClaim>>('/care/claims', {
-    query: { cursor: params.cursor, limit: params.limit ?? 20 },
-  });
-}
-
-/** 管理端：关怀包列表。 */
-export function adminListCarePackages(): Promise<Paginated<CareAdminPackage>> {
-  return api<Paginated<CareAdminPackage>>('/admin/care/packages', { query: { limit: 100 } });
-}
-
-/** 管理端：新建关怀包。 */
-export function adminCreateCarePackage(input: CarePackageInput): Promise<CareAdminPackage> {
-  return api<CareAdminPackage>('/admin/care/packages', {
-    method: 'POST',
-    body: input,
-    headers: { 'Idempotency-Key': idempotencyKey() },
-  });
-}
-
-/** 管理端：更新关怀包（ETag 乐观锁）。 */
-export function adminUpdateCarePackage(
-  id: string,
-  patch: CarePackagePatch,
-  etag: string,
-): Promise<CareAdminPackage> {
-  return api<CareAdminPackage>(`/admin/care/packages/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: patch,
-    headers: { 'Idempotency-Key': idempotencyKey(), 'If-Match': etag },
   });
 }

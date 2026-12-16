@@ -236,7 +236,6 @@ onBeforeUnmount(() => {
   <div class="polls-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">投票 · 小事也值得投一票</p>
         <h1 class="page-title">投票</h1>
         <p class="page-desc">
           发起投票请走「发起投票」，结果默认公开；投票前不展示票数，投完才能看到大家的想法。

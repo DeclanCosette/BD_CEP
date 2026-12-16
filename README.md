@@ -14,13 +14,15 @@ doc/            需求与契约文档
 
 ## 本地启动
 
-1. 启动依赖（PostgreSQL 16；Redis / Meilisearch / MinIO 可选）：
+1. 启动依赖（PostgreSQL 16；Redis / Meilisearch / MinIO 可选；相册/视频上传需要 MinIO）：
 
 ```bash
 docker compose up -d
 ```
 
-无 Docker 时，需自备 PostgreSQL 16，并修改 `.env` 的 `DATABASE_URL`。Redis/Meili/S3 不可用时服务会降级：搜索回退数据库、上传接口返回 503、缓存直读数据库。无 Docker 的完整启动步骤（含便携版 PostgreSQL、BOM/换行坑）见 `doc/dev-runbook.md`。
+`minio-init` 会自动创建 `bd-culture` bucket 并写入本地开发 CORS（允许 `http://localhost:5173` / `http://127.0.0.1:5173` 的直传）。MinIO 控制台：`http://localhost:9001`（`minioadmin` / `minioadmin`）。
+
+无 Docker 时，需自备 PostgreSQL 16，并修改 `.env` 的 `DATABASE_URL`。Redis/Meili 不可用时服务会降级：搜索回退数据库、缓存直读数据库。**S3 未配置**（`S3_BUCKET` 为空）时 presign 返回 503；**S3 已配置但 MinIO/S3 未启动**时 presign 仍会本地签名成功，浏览器直传 `PUT` 会失败（上传面板显示 `Failed to fetch`）。无 Docker 的完整启动步骤（含便携版 PostgreSQL、BOM/换行坑）见 `doc/dev-runbook.md`。
 
 > 后端必须用 `nest start`（tsc）运行；`tsx`/esbuild 不产出装饰器元数据，会导致 DTO 校验与依赖注入失效。
 

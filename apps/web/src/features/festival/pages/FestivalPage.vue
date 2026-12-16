@@ -175,9 +175,8 @@ onMounted(load);
   <div class="festival-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">节日关怀</p>
-        <h1 class="page-title">节气、节日、纪念日</h1>
-        <p class="page-desc">该放假放假，该吃汤圆吃汤圆。</p>
+        <h1 class="page-title">节日关怀</h1>
+        <p class="page-desc">节气、节日、纪念日。该放假放假，该吃汤圆吃汤圆。</p>
       </div>
       <div v-if="canManage && festival" class="page-head__actions">
         <BaseButton variant="ghost" size="sm" @click="editOpen = true">

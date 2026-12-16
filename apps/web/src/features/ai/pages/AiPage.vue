@@ -497,7 +497,6 @@ onBeforeUnmount(abortStream);
   <div class="ai-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">AI · 内部知识助手</p>
         <h1 class="page-title">AI 咨询解答</h1>
         <p class="page-desc">问一句就有答案，并告诉你答案出自哪份文档。找不到时，会建议你去问人。</p>
       </div>

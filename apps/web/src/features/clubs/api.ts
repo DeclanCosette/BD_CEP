@@ -132,6 +132,16 @@ export interface CancelSignupResult {
   alreadyCancelled: boolean;
 }
 
+export interface CancelActivityResult {
+  id: string;
+  status: 'cancelled';
+  cancelledAt: string | null;
+  cancelledReason: string | null;
+  affectedSignups: number;
+  alreadyCancelled: boolean;
+  version: number;
+}
+
 export interface CreateClubInput {
   name: string;
   icon?: string;
@@ -253,6 +263,17 @@ export function rsvpActivity(clubId: string, activityId: string): Promise<Signup
   return api<SignupResult>(`/clubs/${clubId}/activities/${activityId}/rsvp`, {
     method: 'POST',
     body: {},
+  });
+}
+
+export function cancelActivity(
+  clubId: string,
+  activityId: string,
+  reason: string,
+): Promise<CancelActivityResult> {
+  return api<CancelActivityResult>(`/clubs/${clubId}/activities/${activityId}/cancel`, {
+    method: 'POST',
+    body: { reason },
   });
 }
 

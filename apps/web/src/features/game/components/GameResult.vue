@@ -122,6 +122,7 @@ function share() {
 
 .game-done__title {
   margin-top: 4px;
+  font-family: var(--serif);
   font-size: 26px;
 }
 

@@ -205,7 +205,6 @@ onMounted(async () => {
   <div v-else>
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">桃花岛 · 通知</p>
         <h1 class="page-title">通知</h1>
         <p class="page-desc">
           <template v-if="unreadCount > 0">你有 <strong class="accent">{{ unreadCount }}</strong> 条未读通知。</template>

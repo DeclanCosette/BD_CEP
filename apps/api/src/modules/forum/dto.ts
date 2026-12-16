@@ -21,7 +21,7 @@ const toBool = ({ value }: { value: unknown }): unknown =>
 
 export const FORUM_BOARDS = ['chat', 'help', 'share', 'carpool', 'activity'] as const;
 export const FORUM_STATUSES = ['published', 'pending', 'rejected', 'draft', 'all'] as const;
-export const REVIEW_TARGET_TYPES = ['forum_post', 'qa_question', 'kbar_post'] as const;
+export const REVIEW_TARGET_TYPES = ['forum_post', 'qa_question', 'kbar_post', 'kbar_apply'] as const;
 
 export class ForumPostListQueryDto {
   @IsOptional()

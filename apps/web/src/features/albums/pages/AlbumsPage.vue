@@ -1,30 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, onMounted, ref } from 'vue';
 import { ApiError } from '@/api/client';
 import { usePermission } from '@/composables/usePermission';
 import { useToast } from '@/composables/useToast';
-import { useSessionStore } from '@/stores/session';
 import { formatDate } from '@/lib/date';
 import BaseButton from '@/components/base/BaseButton.vue';
 import BaseEmpty from '@/components/base/BaseEmpty.vue';
 import BaseIcon from '@/components/base/BaseIcon.vue';
-import BaseModal from '@/components/base/BaseModal.vue';
-import BaseSelect from '@/components/base/BaseSelect.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
 import AlbumFormModal from '../components/AlbumFormModal.vue';
-import UploadPanel from '../components/UploadPanel.vue';
 import { createAlbum, fetchAlbums } from '../api';
-import type { AlbumFilter, AlbumListItem, AlbumSort, AlbumVisibility } from '../types';
+import type { AlbumListItem } from '../types';
 
-const route = useRoute();
-const router = useRouter();
-const session = useSessionStore();
 const { can } = usePermission();
 const toast = useToast();
-
-const visibility = ref<AlbumFilter>(normalizeFilter(route.query.visibility));
-const sort = ref<AlbumSort>(route.query.sort === 'oldest' ? 'oldest' : 'latest');
 
 const items = ref<AlbumListItem[]>([]);
 const nextCursor = ref<string | null>(null);
@@ -35,58 +24,14 @@ const loadingMore = ref(false);
 const error = ref<string | null>(null);
 const creating = ref(false);
 const formOpen = ref(false);
-const uploadOpen = ref(false);
-const uploadAlbumId = ref<string>('');
 
 const canCreate = computed(() => can('albums.create'));
-const canUpload = computed(() => can('albums.upload'));
 const headerDesc = computed(() => {
   const n = total.value;
   const m = photoTotal.value;
   if (m === null) return `${n} 个相册。活动现场、日常瞬间，都在这里。`;
   return `${n} 个相册，${m} 张照片。活动现场、日常瞬间，都在这里。`;
 });
-
-const uploadableAlbums = computed(() => {
-  const user = session.user;
-  if (!user) return [];
-  if (user.role === 'admin') return items.value;
-  if (user.role === 'ceo' || user.role === 'reviewer') return items.value.filter((album) => album.owner.id === user.id);
-  return [];
-});
-const uploadOptions = computed(() => uploadableAlbums.value.map((album) => ({ value: album.id, label: album.title })));
-const uploadRemaining = computed(() => {
-  const album = uploadableAlbums.value.find((item) => item.id === uploadAlbumId.value);
-  return Math.max(0, 500 - (album?.photoCount ?? 0));
-});
-
-function normalizeFilter(value: unknown): AlbumFilter {
-  return value === 'mine' || value === 'department' ? value : 'all';
-}
-
-function syncQuery() {
-  void router.replace({
-    query: {
-      ...route.query,
-      visibility: visibility.value === 'all' ? undefined : visibility.value,
-      sort: sort.value === 'latest' ? undefined : sort.value,
-    },
-  });
-}
-
-function setFilter(value: AlbumFilter) {
-  if (visibility.value === value) return;
-  visibility.value = value;
-  syncQuery();
-  void load();
-}
-
-function setSort(value: AlbumSort) {
-  if (sort.value === value) return;
-  sort.value = value;
-  syncQuery();
-  void load();
-}
 
 async function load(more = false) {
   if (more) {
@@ -100,8 +45,6 @@ async function load(more = false) {
   error.value = null;
   try {
     const page = await fetchAlbums({
-      visibility: visibility.value,
-      sort: sort.value,
       cursor: more ? nextCursor.value ?? undefined : undefined,
     });
     items.value = more ? [...items.value, ...page.items] : page.items;
@@ -124,8 +67,6 @@ async function onCreate(payload: {
   title: string;
   description: string;
   date: string;
-  visibility: AlbumVisibility;
-  departmentIds: string[];
 }) {
   creating.value = true;
   try {
@@ -140,80 +81,23 @@ async function onCreate(payload: {
   }
 }
 
-function openUpload() {
-  const target = uploadableAlbums.value[0];
-  if (!target) {
-    toast.warn(
-      session.user?.role === 'ceo' || session.user?.role === 'reviewer'
-        ? '请先创建自己的相册，再上传照片'
-        : '暂无可上传照片的相册',
-    );
-    return;
-  }
-  uploadAlbumId.value = target.id;
-  uploadOpen.value = true;
-}
-
-async function onUploaded() {
-  toast.success('照片已加入相册');
-  await load();
-}
-
-function onUploadSelect(value: string | number | null) {
-  if (typeof value === 'string') uploadAlbumId.value = value;
-}
-
 onMounted(() => void load());
-
-watch(
-  () => route.query.visibility,
-  (value) => {
-    const next = normalizeFilter(value);
-    if (next !== visibility.value) {
-      visibility.value = next;
-      void load();
-    }
-  },
-);
 </script>
 
 <template>
   <div class="albums-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">光影 · ALBUMS</p>
         <h1 class="page-title">相册</h1>
         <p class="page-desc">{{ headerDesc }}</p>
       </div>
       <div class="page-head__actions">
-        <BaseButton v-if="canUpload" variant="ghost" @click="openUpload">
-          <BaseIcon name="upload" :size="16" />
-          上传照片
-        </BaseButton>
         <BaseButton v-if="canCreate" variant="primary" @click="openCreate">
           <BaseIcon name="plus" :size="16" />
           新建相册
         </BaseButton>
       </div>
     </header>
-
-    <div class="toolbar">
-      <div class="toolbar__left" role="group" aria-label="筛选相册">
-        <button type="button" class="pill pill--clickable" :class="{ 'pill--active': visibility === 'all' }" @click="setFilter('all')">全部</button>
-        <button type="button" class="pill pill--clickable" :class="{ 'pill--active': visibility === 'mine' }" @click="setFilter('mine')">我的</button>
-        <button type="button" class="pill pill--clickable" :class="{ 'pill--active': visibility === 'department' }" @click="setFilter('department')">本部门</button>
-      </div>
-      <div class="toolbar__right">
-        <div class="segmented" role="group" aria-label="排序">
-          <button type="button" class="segmented__item" :class="{ 'is-active': sort === 'latest' }" @click="setSort('latest')">
-            最新
-          </button>
-          <button type="button" class="segmented__item" :class="{ 'is-active': sort === 'oldest' }" @click="setSort('oldest')">
-            最早
-          </button>
-        </div>
-      </div>
-    </div>
 
     <div v-if="error" class="albums-error" role="alert">
       <span>{{ error }}</span>
@@ -264,7 +148,6 @@ watch(
             <p v-if="album.description" class="album-card__desc clamp-2">{{ album.description }}</p>
             <div class="album-card__meta">
               <span>{{ formatDate(album.date) }}</span>
-              <span class="album-card__vis">{{ album.visibility === 'all' ? '全员可见' : '指定部门可见' }}</span>
             </div>
           </div>
         </router-link>
@@ -278,27 +161,8 @@ watch(
     <AlbumFormModal
       v-model:open="formOpen"
       :loading="creating"
-      :default-department-id="session.user?.deptId ?? null"
-      :default-department-name="session.user?.deptName ?? null"
       @submit="onCreate"
     />
-
-    <BaseModal v-model:open="uploadOpen" title="上传照片" labelled-by="album-upload-title">
-      <div class="upload-modal">
-        <BaseSelect
-          :model-value="uploadAlbumId"
-          label="目标相册"
-          :options="uploadOptions"
-          @update:model-value="onUploadSelect"
-        />
-        <UploadPanel
-          v-if="uploadAlbumId"
-          :album-id="uploadAlbumId"
-          :remaining="uploadRemaining"
-          @uploaded="onUploaded"
-        />
-      </div>
-    </BaseModal>
   </div>
 </template>
 
@@ -389,10 +253,6 @@ watch(
   color: var(--ink-3);
 }
 
-.album-card__vis {
-  color: var(--ink-3);
-}
-
 .album-card--skeleton {
   pointer-events: none;
 }
@@ -422,20 +282,10 @@ watch(
   margin-top: 22px;
 }
 
-.upload-modal {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 @media (max-width: 700px) {
   .album-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-  }
-
-  .toolbar {
-    align-items: flex-start;
   }
 }
 </style>

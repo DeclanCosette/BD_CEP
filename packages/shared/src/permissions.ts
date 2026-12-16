@@ -42,6 +42,7 @@ export const PERMISSIONS = [
   'videos.read',
   'videos.reserve',
   'videos.manage',
+  'videos.live.end',
   // 论坛
   'forum.read',
   'forum.post.create',
@@ -100,6 +101,7 @@ export const PERMISSIONS = [
   // 10 活动与俱乐部
   'clubs.read',
   'clubs.join',
+  'clubs.activity.create',
   'clubs.manage',
   'clubs.activity.manage',
   'clubs.roster.read',
@@ -126,6 +128,7 @@ export const PERMISSIONS = [
   // 07 K 吧与雷总在线
   'kbars.read',
   'kbars.join',
+  'kbars.apply',
   'kbars.post.create',
   'kbars.post.delete.own',
   'kbars.moderate',
@@ -195,11 +198,13 @@ export const EMPLOYEE_PERMISSIONS: Permission[] = [
   'points.ranking.read',
   'clubs.read',
   'clubs.join',
+  'clubs.activity.create',
   'polls.read',
   'polls.vote',
   'polls.results.read',
   'kbars.read',
   'kbars.join',
+  'kbars.apply',
   'kbars.post.create',
   'kbars.post.delete.own',
   'ceo.read',
@@ -223,21 +228,29 @@ export const REVIEWER_PERMISSIONS: Permission[] = [
   'forum.post.moderate',
   'qa.moderate',
   'kbars.moderate',
-  'ceo.moderate',
   'albums.create',
   'albums.upload',
+  'albums.manage',
+  'albums.delete',
+  'honor.manage',
+  'videos.live.end',
 ];
 
+/** admin：全部非 ceco.* 权限码，另保留 ceco.read 与 ceco.moderate（可管理留言，不可代替 CEO 回复）。 */
 export const ADMIN_PERMISSIONS: Permission[] = PERMISSIONS.filter(
-  (p) => !p.startsWith('ceo.') || p === 'ceo.read',
+  (p) => !p.startsWith('ceo.') || p === 'ceo.read' || p === 'ceo.moderate',
 );
 
+/**
+ * CEO 专属增量：雷总在线模块权限。
+ * CEO 整体权限 = reviewer 全部权限 + 雷总在线专属（`ceo.reply` 回复/修改、`ceo.moderate` 隐藏/恢复/置顶）；
+ * `ceo.read`、`ceo.message.create` 已含全员默认权限。
+ */
 export const CEO_PERMISSIONS: Permission[] = [
   'ceo.read',
+  'ceo.message.create',
   'ceo.reply',
   'ceo.moderate',
-  'albums.create',
-  'albums.upload',
 ];
 
 function uniquePermissions(list: Permission[]): Permission[] {
@@ -253,7 +266,8 @@ export function permissionsForRole(role: Role): Permission[] {
     case 'admin':
       return uniquePermissions([...EMPLOYEE_PERMISSIONS, ...REVIEWER_PERMISSIONS, ...ADMIN_PERMISSIONS]);
     case 'ceo':
-      return uniquePermissions([...EMPLOYEE_PERMISSIONS, ...CEO_PERMISSIONS]);
+      // CEO 权限对齐审核员，另加雷总在线专属权限（2026-12-16 裁决）。
+      return uniquePermissions([...EMPLOYEE_PERMISSIONS, ...REVIEWER_PERMISSIONS, ...CEO_PERMISSIONS]);
     default:
       return uniquePermissions([...EMPLOYEE_PERMISSIONS]);
   }

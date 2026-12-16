@@ -10,8 +10,9 @@ const props = defineProps<{
   video: VideoDetail | null;
   busy?: boolean;
   manage?: boolean;
+  canEndLive?: boolean;
 }>();
-const emit = defineEmits<{ reserve: []; cancel: []; edit: []; publish: []; archive: [] }>();
+const emit = defineEmits<{ reserve: []; cancel: []; edit: []; publish: []; archive: []; endLive: [] }>();
 
 const now = ref(Date.now());
 let timer: number | undefined;
@@ -58,11 +59,12 @@ const countdown = computed(() => {
 });
 
 const isUpcoming = computed(() => props.video?.kind === 'upcoming' || props.video?.kind === 'live');
+const isLiveNow = computed(() => props.video?.kind === 'live' && props.video?.status === 'live');
 const canReserve = computed(
-  () => !!props.video && isUpcoming.value && !props.video.reservedByMe && !props.video.reservationClosed,
+  () => !!props.video && isUpcoming.value && !isLiveNow.value && !props.video.reservedByMe && !props.video.reservationClosed,
 );
 const canCancel = computed(
-  () => !!props.video && isUpcoming.value && props.video.reservedByMe && !props.video.reservationClosed,
+  () => !!props.video && isUpcoming.value && !isLiveNow.value && props.video.reservedByMe && !props.video.reservationClosed,
 );
 </script>
 
@@ -72,7 +74,7 @@ const canCancel = computed(
       <span class="chip" :class="video.kind === 'upcoming' ? 'chip--gold' : video.kind === 'live' ? 'chip--bad' : 'chip--accent'">
         {{ video.kind === 'upcoming' ? '预告' : video.kind === 'live' ? '直播' : '回放' }}
       </span>
-      <span class="video-info__status">{{ video.status === 'draft' ? '草稿' : video.status === 'archived' ? '已归档' : '已发布' }}</span>
+      <span class="video-info__status">{{ isLiveNow ? '直播中' : video.status === 'draft' ? '草稿' : video.status === 'archived' ? '已归档' : '已发布' }}</span>
     </div>
 
     <h2 class="video-info__title">{{ video.title }}</h2>
@@ -86,7 +88,7 @@ const canCancel = computed(
       <span v-if="isUpcoming">{{ formatNumber(video.reservationCount) }} 人已预约</span>
     </div>
 
-    <div v-if="isUpcoming" class="video-info__reserve">
+    <div v-if="isUpcoming && !isLiveNow" class="video-info__reserve">
       <div class="video-info__countdown">
         <BaseIcon name="clock" :size="15" />
         <span v-if="video.reservationClosed">预约已截止</span>
@@ -111,15 +113,26 @@ const canCancel = computed(
       </div>
     </div>
 
-    <p v-if="isUpcoming && canReserve" class="video-info__hint">预约成功后，开播前 15 分钟会收到提醒。</p>
+    <div v-if="isLiveNow" class="video-info__live">
+      <span class="chip chip--bad">LIVE</span>
+      <span>直播进行中，点击左侧播放器观看</span>
+    </div>
 
-    <div v-if="manage" class="video-info__manage">
-      <BaseButton size="sm" variant="ghost" @click="emit('edit')">
+    <p v-if="isUpcoming && !isLiveNow && canReserve" class="video-info__hint">预约成功后，开播前 15 分钟会收到提醒。</p>
+
+    <div v-if="manage || (canEndLive && isLiveNow)" class="video-info__manage">
+      <BaseButton v-if="manage" size="sm" variant="ghost" @click="emit('edit')">
         <BaseIcon name="edit" :size="14" /> 编辑
       </BaseButton>
-      <BaseButton v-if="video.status === 'draft'" size="sm" variant="soft" @click="emit('publish')">发布</BaseButton>
+      <BaseButton v-if="manage && video.status === 'draft'" size="sm" variant="soft" @click="emit('publish')">发布</BaseButton>
       <BaseButton
-        v-if="video.status !== 'draft' && video.status !== 'archived'"
+        v-if="canEndLive && isLiveNow"
+        size="sm"
+        variant="danger"
+        @click="emit('endLive')"
+      >结束直播</BaseButton>
+      <BaseButton
+        v-if="manage && video.status !== 'draft' && video.status !== 'archived'"
         size="sm"
         variant="ghost"
         @click="emit('archive')"
@@ -177,6 +190,18 @@ const canCancel = computed(
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
+}
+
+.video-info__live {
+  margin-top: 4px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--bad-soft, #fbeae4);
+  color: var(--bad-text, #a8391f);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
 }
 
 .video-info__countdown {

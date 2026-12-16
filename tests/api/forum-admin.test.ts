@@ -50,7 +50,7 @@ describe('审核队列权限（GET /admin/reviews）', () => {
     { key: 'admin', expected: 200, allowed: true },
     { key: 'reviewer', expected: 200, allowed: true },
     { key: 'employee', expected: 403, allowed: false },
-    { key: 'ceo', expected: 403, allowed: false },
+    { key: 'ceo', expected: 200, allowed: true },
   ];
 
   describe.each(cases)(

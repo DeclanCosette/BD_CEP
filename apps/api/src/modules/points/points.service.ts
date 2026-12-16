@@ -63,6 +63,34 @@ const DEFAULT_RULES: Array<{ eventType: string; points: number; dailyCap: number
   { eventType: 'game_completed', points: 0, dailyCap: 30 },
 ];
 
+const OUTBOX_EVENT_TYPES = [
+  'points.earned',
+  'points.award.requested',
+  'post.published',
+  'comment.created',
+  'question.created',
+  'activity.joined',
+] as const;
+
+const POINTS_EVENT_TYPES = new Set(Object.keys(LABELS));
+
+/** 规则展示顺序：原型「积分怎么来」的 9 组顺序，卡片送/收相邻。 */
+const RULE_DISPLAY_ORDER = [
+  'forum_post_published',
+  'forum_comment_created',
+  'qa_answer',
+  'qa_answer_accepted',
+  'qa_question_created',
+  'card_sent',
+  'card_received',
+  'activity_attended',
+  'poll_vote_cast',
+  'game_completed',
+  'manual_adjustment',
+];
+
+const RULE_ORDER_INDEX = new Map(RULE_DISPLAY_ORDER.map((eventType, index) => [eventType, index]));
+
 interface LedgerCursor {
   [key: string]: unknown;
   t: string;
@@ -72,6 +100,7 @@ interface LedgerCursor {
 @Injectable()
 export class PointsService {
   private readonly logger = new Logger('PointsService');
+  private processing = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -138,7 +167,7 @@ export class PointsService {
       todayRemaining: Math.max(dailyCap - todayPoints, 0),
       rank: { personal: personalRank, total: activeCount, windowDays: RANKING_WINDOW },
       recent: ledger.map((row) => this.toEntry(row)),
-      rules: rules.map((rule) => ({
+      rules: this.sortRules(rules.filter((rule) => rule.eventType !== 'manual_adjustment')).map((rule) => ({
         eventType: rule.eventType,
         label: LABELS[rule.eventType] ?? rule.eventType,
         points: rule.points,
@@ -198,12 +227,7 @@ export class PointsService {
       personal: top,
       departments,
       myRank,
-      pointsRules: rules
-        .filter((rule) => rule.enabled)
-        .map((rule) => ({
-          action: LABELS[rule.eventType] ?? rule.eventType,
-          points: rule.eventType === 'game_completed' ? '答对题数 ×5' : `+${rule.points}`,
-        })),
+      pointsRules: this.displayRules(rules),
     };
   }
 
@@ -406,11 +430,17 @@ export class PointsService {
     if (existing) return { awarded: existing.points, eventId, capped: false };
 
     const rule = await this.prisma.pointsRule.findUnique({ where: { eventType } });
-    if (rule && !rule.enabled) return { awarded: 0, eventId, capped: false };
+    if (!rule || !rule.enabled) return { awarded: 0, eventId, capped: false };
 
-    let points = amount ?? rule?.points ?? 0;
+    // 闯关按最佳成绩增量、手工调整按申请值，其余一律以当前规则表为准。
+    let points =
+      eventType === 'game_completed' || eventType === 'manual_adjustment'
+        ? typeof amount === 'number'
+          ? amount
+          : 0
+        : rule.points;
     let capped = false;
-    if (rule?.dailyCap && rule.dailyCap > 0 && eventType !== 'manual_adjustment') {
+    if (rule.dailyCap && rule.dailyCap > 0 && eventType !== 'manual_adjustment') {
       const day = this.shanghaiDayKey(new Date());
       const counter = await this.prisma.pointsDailyCounter.findUnique({
         where: { userId_date_eventType: { userId, date: day, eventType } },
@@ -457,40 +487,181 @@ export class PointsService {
     return { awarded: points, eventId, capped };
   }
 
-  /** 消费 outbox 中 `points.earned` / `points.award.requested` 事件（幂等）。 */
-  async processOutbox(limit = 50): Promise<{ processed: number; failed: number }> {
-    const events = await this.prisma.outbox.findMany({
-      where: { status: 'pending', eventType: { in: ['points.earned', 'points.award.requested'] } },
-      orderBy: { createdAt: 'asc' },
-      take: limit,
-    });
+  /**
+   * 消费 outbox 中的积分事件与原始领域事件（幂等、单飞）。
+   * 由 PointsOutboxWorker 每 30s 调用，也可由管理端点手动触发。
+   */
+  async processOutbox(limit = 50): Promise<{ processed: number; failed: number; dead: number }> {
+    if (this.processing) return { processed: 0, failed: 0, dead: 0 };
+    this.processing = true;
 
     let processed = 0;
     let failed = 0;
-    for (const event of events) {
-      try {
-        const payload = event.payload as unknown as {
-          eventId?: string;
-          data?: { userId?: string; eventType?: string; points?: number; amount?: number; eventId?: string };
-        };
-        const data = payload?.data ?? {};
-        const userId = data.userId;
-        const eventType = data.eventType ?? 'manual_adjustment';
-        if (!userId) throw new Error('missing userId');
-        await this.award(userId, eventType, data.points ?? data.amount, {
-          eventId: data.eventId ?? payload.eventId ?? `outbox:${event.id}`,
-        });
-        await this.prisma.outbox.update({ where: { id: event.id }, data: { status: 'processed' } });
-        processed += 1;
-      } catch (error) {
-        this.logger.warn(`points outbox failed ${event.id}: ${(error as Error).message}`);
-        await this.prisma.outbox
-          .update({ where: { id: event.id }, data: { status: 'failed' } })
-          .catch(() => undefined);
-        failed += 1;
+    let dead = 0;
+
+    try {
+      const now = new Date();
+      const events = await this.prisma.outbox.findMany({
+        where: {
+          eventType: { in: [...OUTBOX_EVENT_TYPES] },
+          status: { in: ['pending', 'failed'] },
+          OR: [{ nextRetryAt: null }, { nextRetryAt: { lte: now } }],
+        },
+        orderBy: { createdAt: 'asc' },
+        take: Math.min(Math.max(limit, 1), 200),
+      });
+
+      for (const event of events) {
+        let claimed = false;
+        try {
+          const claim = await this.prisma.outbox.updateMany({
+            where: {
+              id: event.id,
+              status: { in: ['pending', 'failed'] },
+              OR: [{ nextRetryAt: null }, { nextRetryAt: { lte: new Date() } }],
+            },
+            data: { status: 'sending' },
+          });
+          if (claim.count === 0) continue;
+          claimed = true;
+
+          await this.consumeOutboxEvent(event);
+          await this.prisma.outbox.update({
+            where: { id: event.id },
+            data: { status: 'processed', processedAt: new Date(), lastError: null },
+          });
+          processed += 1;
+        } catch (error) {
+          const message = (error as Error).message;
+          if (!claimed) {
+            this.logger.warn(`points outbox claim failed ${event.id}: ${message}`);
+            continue;
+          }
+          const retryCount = event.retryCount + 1;
+          const isDead = retryCount >= 3;
+          const backoffMinutes = retryCount === 1 ? 1 : retryCount === 2 ? 5 : 15;
+          await this.prisma.outbox
+            .update({
+              where: { id: event.id },
+              data: {
+                status: isDead ? 'dead' : 'failed',
+                retryCount,
+                nextRetryAt: isDead ? null : new Date(Date.now() + backoffMinutes * 60_000),
+                lastError: message.slice(0, 500),
+              },
+            })
+            .catch(() => undefined);
+          this.logger.warn(`points outbox failed ${event.id}: ${message}`);
+          if (isDead) dead += 1;
+          else failed += 1;
+        }
       }
+    } finally {
+      this.processing = false;
     }
-    return { processed, failed };
+
+    return { processed, failed, dead };
+  }
+
+  /** 将一条 Outbox 事件映射为积分账本写入；跳过项直接返回并标记已消费。 */
+  private async consumeOutboxEvent(event: {
+    id: string;
+    eventType: string;
+    payload: unknown;
+  }): Promise<void> {
+    const envelope = (event.payload ?? {}) as {
+      data?: Record<string, unknown>;
+      eventId?: string;
+    };
+    const data = envelope.data ?? {};
+
+    switch (event.eventType) {
+      case 'post.published': {
+        const authorId = this.requireString(data.authorId, 'authorId');
+        const postId = this.requireString(data.postId, 'postId');
+        await this.award(authorId, 'forum_post_published', undefined, {
+          eventId: `post:${postId}`,
+          source: 'forum',
+        });
+        return;
+      }
+      case 'comment.created': {
+        const authorId = this.requireString(data.authorId, 'authorId');
+        // 评论自己的帖子不计分，但仍标记事件已消费。
+        if (typeof data.postAuthorId === 'string' && authorId === data.postAuthorId) return;
+        const commentId = this.requireString(data.commentId, 'commentId');
+        await this.award(authorId, 'forum_comment_created', undefined, {
+          eventId: `forum_comment:${commentId}`,
+          source: 'forum',
+        });
+        return;
+      }
+      case 'question.created': {
+        const authorId = this.requireString(data.authorId, 'authorId');
+        const questionId = this.requireString(data.questionId, 'questionId');
+        await this.award(authorId, 'qa_question_created', undefined, {
+          eventId: `question:${questionId}`,
+          source: 'qa',
+        });
+        return;
+      }
+      case 'activity.joined': {
+        // 候补中不计分；候补事件也标记已消费。
+        if (data.status === 'waitlist') return;
+        if (data.status !== 'joined') {
+          throw new Error(`unexpected activity status: ${String(data.status)}`);
+        }
+        const userId = this.requireString(data.userId, 'userId');
+        const activityId = this.requireString(data.activityId, 'activityId');
+        const baseEventId = `activity:${activityId}:${userId}`;
+        const promoted = data.promoted === true;
+        if (promoted) {
+          // 先报名已入账（取消不扣回）后又候补转正：每活动只计一次，不再加分。
+          const existing = await this.prisma.pointsLedger.findUnique({
+            where: { eventId: baseEventId },
+            select: { id: true },
+          });
+          if (existing) return;
+        }
+        const eventId = promoted ? `${baseEventId}:promoted` : baseEventId;
+        await this.award(userId, 'activity_attended', undefined, {
+          eventId,
+          source: 'clubs',
+        });
+        return;
+      }
+      case 'points.earned':
+      case 'points.award.requested': {
+        const userId = this.requireString(data.userId, 'userId');
+        const eventType = this.requireString(data.eventType, 'eventType');
+        if (!POINTS_EVENT_TYPES.has(eventType)) {
+          throw new Error(`unknown points eventType: ${eventType}`);
+        }
+        const amount =
+          typeof data.points === 'number'
+            ? data.points
+            : typeof data.amount === 'number'
+              ? data.amount
+              : undefined;
+        if (
+          amount === undefined &&
+          (eventType === 'game_completed' || eventType === 'manual_adjustment')
+        ) {
+          throw new Error(`missing points for ${eventType}`);
+        }
+        const eventId = this.requireString(
+          data.eventId ?? envelope.eventId ?? `outbox:${event.id}`,
+          'eventId',
+        );
+        await this.award(userId, eventType, amount, {
+          eventId,
+          source: SOURCES[eventType] ?? 'system',
+        });
+        return;
+      }
+      default:
+        throw new Error(`unsupported points outbox event: ${event.eventType}`);
+    }
   }
 
   // ---------------------------------------------------------------- 内部
@@ -570,13 +741,79 @@ export class PointsService {
     }));
   }
 
+  /** 稳定展示顺序（原型「积分怎么来」顺序），未知类型排在最后。 */
+  private sortRules<T extends { eventType: string }>(rules: T[]): T[] {
+    return [...rules].sort(
+      (a, b) =>
+        (RULE_ORDER_INDEX.get(a.eventType) ?? RULE_DISPLAY_ORDER.length) -
+          (RULE_ORDER_INDEX.get(b.eventType) ?? RULE_DISPLAY_ORDER.length) ||
+        a.eventType.localeCompare(b.eventType),
+    );
+  }
+
+  /**
+   * 排行规则卡：9 组展示行，送/收点赞卡合并为 1 组；仅启用规则，不含手工调整。
+   * 顺序固定为发帖、评论、回答、采纳、提问、卡片、活动、投票、闯关。
+   */
+  private displayRules(
+    rules: Array<{ eventType: string; points: number; enabled: boolean }>,
+  ): Array<{ action: string; points: string }> {
+    const enabled = new Map(
+      rules.filter((rule) => rule.enabled).map((rule) => [rule.eventType, rule]),
+    );
+    const rows: Array<{ action: string; points: string }> = [];
+
+    const simple: Array<[string, string]> = [
+      ['forum_post_published', '发帖'],
+      ['forum_comment_created', '评论'],
+      ['qa_answer', '回答'],
+      ['qa_answer_accepted', '回答被采纳'],
+      ['qa_question_created', '提问'],
+    ];
+    for (const [eventType, action] of simple) {
+      const rule = enabled.get(eventType);
+      if (rule) rows.push({ action, points: `+${rule.points}` });
+    }
+
+    const sent = enabled.get('card_sent');
+    const received = enabled.get('card_received');
+    if (sent || received) {
+      const points =
+        sent && received
+          ? sent.points === received.points
+            ? `+${sent.points}`
+            : `+${sent.points} / +${received.points}`
+          : `+${(sent ?? received)!.points}`;
+      rows.push({ action: '送出 / 收到点赞卡', points });
+    }
+
+    const activity = enabled.get('activity_attended');
+    if (activity) rows.push({ action: '报名并参加活动', points: `+${activity.points}` });
+
+    const poll = enabled.get('poll_vote_cast');
+    if (poll) rows.push({ action: '投票', points: `+${poll.points}` });
+
+    if (enabled.has('game_completed')) {
+      rows.push({ action: '完成新人闯关', points: '答对题数 ×5' });
+    }
+
+    return rows;
+  }
+
+  private requireString(value: unknown, field: string): string {
+    if (typeof value !== 'string' || value.length === 0) {
+      throw new Error(`missing or invalid ${field}`);
+    }
+    return value;
+  }
+
   private async rankingRows(windowStart: Date) {
     const grouped = await this.prisma.pointsLedger.groupBy({
       by: ['userId'],
       where: { createdAt: { gte: windowStart } },
       _sum: { points: true },
+      _max: { createdAt: true },
       orderBy: { _sum: { points: 'desc' } },
-      take: 200,
     });
     const ids = grouped.map((row) => row.userId);
     const [users, departments] = await Promise.all([
@@ -599,9 +836,15 @@ export class PointsService {
           dept: user.deptId ? deptMap.get(user.deptId) ?? null : null,
           deptId: user.deptId,
           points: row._sum.points ?? 0,
+          lastEarnedAt: row._max.createdAt ?? new Date(0),
         };
       })
-      .sort((a, b) => b.points - a.points || a.userId.localeCompare(b.userId));
+      .sort(
+        (a, b) =>
+          b.points - a.points ||
+          a.lastEarnedAt.getTime() - b.lastEarnedAt.getTime() ||
+          a.userId.localeCompare(b.userId),
+      );
   }
 
   private async departmentRows(windowStart: Date) {

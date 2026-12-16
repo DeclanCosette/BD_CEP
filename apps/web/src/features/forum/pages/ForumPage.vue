@@ -111,7 +111,6 @@ const boardLabel = computed(() => (board.value === 'all' ? '全部板块' : BOAR
   <div class="forum-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">论坛 · 实名交流</p>
         <h1 class="page-title">员工论坛</h1>
         <p class="page-desc">有人问、有人答，说错了可以改，越界了有人管。请以真实姓名发言，保持温和与克制。</p>
       </div>

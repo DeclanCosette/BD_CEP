@@ -244,10 +244,10 @@ export interface HonorMemberOption {
   avatarUrl: string | null;
 }
 
-/** 搜索在职成员（复用管理端成员列表接口，需 admin.members.read）。 */
+/** 搜索在职成员（荣誉管理专用接口，需 honor.manage）。 */
 export function searchHonorMembers(q = '', limit = 50): Promise<Paginated<HonorMemberOption>> {
-  return api<Paginated<HonorMemberOption>>('/admin/members', {
-    query: { q: q.trim() || undefined, status: 'active', limit },
+  return api<Paginated<HonorMemberOption>>('/admin/honor/members', {
+    query: { q: q.trim() || undefined, limit },
   });
 }
 

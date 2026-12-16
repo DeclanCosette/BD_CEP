@@ -6,6 +6,7 @@ import BaseEmpty from '@/components/base/BaseEmpty.vue';
 import BaseIcon from '@/components/base/BaseIcon.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
 import { usePermission } from '@/composables/usePermission';
+import { avatarStyle } from '@/lib/avatar';
 import { ApiError } from '@/api/client';
 import {
   CATEGORY_NAME,
@@ -109,6 +110,12 @@ function coverOf(item: NewsSummary): string | null {
   return item.coverUrl ?? null;
 }
 
+/** 原型 `.av` 展示姓名首字。 */
+function avatarLetter(name?: string | null): string {
+  const text = (name ?? '').trim();
+  return text ? text.slice(0, 1) : '·';
+}
+
 onMounted(() => {
   void load(true);
   void loadCounts();
@@ -127,7 +134,6 @@ watch(
   <div class="news-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">PENINSULA · NEWS</p>
         <h1 class="page-title">{{ isSeries ? '半岛半月谈' : '新闻动态' }}</h1>
         <p class="page-desc">
           {{ isSeries ? '两周一期的部门新闻简报，记录半岛的日常与远方。' : '公司要闻、通知公告、文化活动与行业观察。两周一期的《半岛半月谈》也在这里。' }}
@@ -149,16 +155,20 @@ watch(
       @click="openNews(headline.id)"
       @keydown.enter="openNews(headline.id)"
     >
-      <div class="feature__art" :style="headline.coverUrl ? undefined : placeholderStyle(headline.id + headline.title)">
+      <div class="feature-art" :style="headline.coverUrl ? undefined : placeholderStyle(headline.id + headline.title)">
         <img v-if="headline.coverUrl" :src="headline.coverUrl" :alt="headline.title" />
       </div>
-      <div class="feature__body">
-        <span class="pill pill--accent">本期头条</span>
-        <h2 class="feature__title">{{ headline.title }}</h2>
-        <p class="feature__summary">{{ headline.summary }}</p>
-        <p class="meta">
+      <div class="feature-body">
+        <span class="pill accent">本期头条</span>
+        <h2>{{ headline.title }}</h2>
+        <p>{{ headline.summary }}</p>
+        <span class="meta">
+          <span class="av xs" :style="avatarStyle(headline.author.id)" :title="headline.author.name">
+            <img v-if="headline.author.avatarUrl" :src="headline.author.avatarUrl" :alt="headline.author.name" loading="lazy" />
+            <template v-else>{{ avatarLetter(headline.author.name) }}</template>
+          </span>
           {{ headline.author.name }} · {{ newsDate(headline.publishedAt) }} · {{ headline.viewCount ?? 0 }} 次阅读
-        </p>
+        </span>
       </div>
     </article>
 
@@ -223,15 +233,18 @@ watch(
         </div>
         <div class="list__body news-main">
           <div class="news-top">
-            <span v-if="item.pinned" class="pill pill--warn">置顶</span>
+            <span v-if="item.pinned" class="pill warn">置顶</span>
             <span class="tag">{{ CATEGORY_NAME[item.category] ?? item.category }}</span>
           </div>
           <h3 class="list__title">{{ item.title }}</h3>
           <p class="news-summary">{{ item.summary }}</p>
-          <p class="meta">
-            {{ item.author.name }}<template v-if="item.author.dept"> · {{ item.author.dept }}</template>
-            · {{ newsDate(item.publishedAt) }} · {{ item.viewCount ?? 0 }} 次阅读
-          </p>
+          <span class="meta">
+            <span class="av xs" :style="avatarStyle(item.author.id)" :title="item.author.name">
+              <img v-if="item.author.avatarUrl" :src="item.author.avatarUrl" :alt="item.author.name" loading="lazy" />
+              <template v-else>{{ avatarLetter(item.author.name) }}</template>
+            </span>
+            {{ item.author.name }} · {{ newsDate(item.publishedAt) }} · {{ item.viewCount ?? 0 }} 次阅读
+          </span>
         </div>
       </article>
     </div>
@@ -262,19 +275,21 @@ watch(
   transform: translateY(-2px);
 }
 
-.feature__art {
+.feature-art {
+  display: block;
   min-height: 260px;
   overflow: hidden;
   background: var(--sand);
 }
 
-.feature__art img {
+.feature-art img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.feature__body {
+.feature-body {
   padding: 26px 28px;
   display: flex;
   flex-direction: column;
@@ -283,7 +298,7 @@ watch(
   justify-content: center;
 }
 
-.feature__title {
+.feature-body h2 {
   font-family: var(--serif);
   font-size: 24px;
   font-weight: 600;
@@ -291,30 +306,70 @@ watch(
   margin-top: 4px;
 }
 
-.feature__summary {
+.feature-body p {
   font-size: 13px;
   color: var(--ink-2);
   line-height: 1.75;
 }
 
-.pill--accent {
+.news-page .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   height: 22px;
   padding: 0 9px;
+  border: 0;
   border-radius: 999px;
   font-size: 11px;
-  background: var(--accent-soft);
-  color: var(--accent-d);
-  border: 0;
+  white-space: nowrap;
+  background: var(--sand);
+  color: var(--ink-2);
 }
 
-.pill--warn {
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11px;
+.news-page .pill.accent {
+  background: var(--accent-soft);
+  color: var(--accent-d);
+}
+
+.news-page .pill.warn {
   background: var(--gold-soft);
   color: var(--warn-text);
-  border: 0;
+}
+
+.meta {
+  color: var(--ink-3);
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.av {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--card);
+  display: inline-grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  flex: 0 0 auto;
+  letter-spacing: 0;
+}
+
+.av.xs {
+  width: 22px;
+  height: 22px;
+  font-size: 10.5px;
+}
+
+.av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .list-head {
@@ -413,6 +468,7 @@ watch(
   color: var(--ink-2);
   font-size: 11px;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .news-main .list__title {
@@ -435,12 +491,6 @@ watch(
   color: var(--accent-d);
 }
 
-.meta {
-  font-size: 12.5px;
-  color: var(--ink-3);
-  margin-top: 2px;
-}
-
 .load-more {
   display: flex;
   justify-content: center;
@@ -452,18 +502,18 @@ watch(
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .feature__art {
+  .feature-art {
     min-height: 200px;
     aspect-ratio: 16 / 9;
   }
 }
 
 @media (max-width: 700px) {
-  .feature__body {
+  .feature-body {
     padding: 18px;
   }
 
-  .feature__title {
+  .feature-body h2 {
     font-size: 19px;
   }
 

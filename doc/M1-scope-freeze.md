@@ -26,7 +26,7 @@
 | 10 活动与俱乐部、11 投票与问卷、13 点赞卡、14 关怀中心、15 荣誉榜、20 积分与排行榜 | M3 组织与文化 | 不进 M1；首页对应区块空数组/隐藏 |
 | 05 的资源交换、闯关、应用子模块 | M2/M3 | 不进 M1；M1 只取节日关怀 B 子模块 |
 | 16 AI 助手与 RAG | M4 | 不进 M1；入口 feature flag 关闭（见 §3.4） |
-| 04 直播播放、聊天、弹幕 | v1.2 预留 | 不进 M1；只做回放/预告 |
+| 04 直播聊天、弹幕 | v1.2 预留 | M1 冻结时不含直播；当前按 04 模块 v1.1 已追加直播观看与结束转回放，聊天/弹幕仍不进 M1 |
 | 11 问卷多题、16 全量语料与评测、12 审批流 `approvalId`/202 | v1.1 预留 | 不进 M1 |
 
 ---
@@ -158,3 +158,8 @@
 | 日期 | 变更 | 提出人 | 结论 | 影响 |
 | --- | --- | --- | --- | --- |
 | 2026-12-14 | 初版冻结单 | 架构组 | 待签字 | 关闭 P0-01/G1 |
+| 2026-12-16 | 相册（03）减项：① 相册列表页去掉页头「上传照片」按钮，照片上传入口只保留在相册详情；② 去掉「指定部门可见」（`visibility=department`、`departmentIds`），相册统一为全员可见，列表筛选只保留 `all`/`mine` | 产品 | 通过（M1 允许减项） | 契约 `openapi.yaml` 0.2.0-m1 → 0.2.1-m1（`albums` 查询参数与相册 schemas）；`doc/openapi/README.md` §8；`doc/modules/03-相册.md`、`_shared.md`；`doc/test/albums.md`；前端 `features/albums`、后端 `modules/albums` 与 `home.service` 相册区块；相册 E2E 期望 |
+| 2026-12-16 | 相册（03）减项：去掉列表页筛选 Chip（全部 / 我的）与排序（最新 / 最早）工具条；`GET /albums` 不再接收 `visibility`、`sort`，固定返回全部未删除相册并按相册日期倒序（`date DESC, id DESC`） | 产品 | 通过（M1 允许减项） | 契约 `openapi.yaml` 0.2.1-m1 → 0.2.2-m1（`GET /albums` 查询参数）；`doc/openapi/README.md` §8；`doc/modules/03-相册.md`、`doc/test/albums.md`；前端 `features/albums` 列表/详情；后端 `modules/albums` 列表查询与游标排序 |
+| 2026-12-16 | 相册（03）权限调整：审核员（reviewer）与 CEO 与管理员在相册模块同权，可上传照片、编辑、排序、设封面、删除照片并删除相册，操作对象为任意未删除相册（不再限自己创建的相册）；`album.owner` 仅作创建者展示；员工仍只读 | 产品 | 通过 | 权限码 `albums.manage`/`albums.delete` 补入 reviewer（CEO 随之）；`packagess/shared` 权限矩阵；契约 `openapi.yaml` 0.2.2-m1 → 0.2.3-m1（`albums` 操作描述）；`doc/openapi/README.md` §8；`doc/modules/_shared.md`、`03-相册.md`、`doc/test/albums.md`；后端 `modules/albums` 管理与删除判断；`tests/api/albums-permissions.test.ts`、`tests/unit/permissions.test.ts`、E2E |
+| 2026-12-16 | 荣誉榜（15）权限调整：审核员（reviewer）获得 `honor.manage`，与管理员、CEO 一样可发起/编辑评选期、增删候选人、开启投票/提前锁票/发布/回滚；CEO 继承审核员权限；员工仍只读；12 管理后台荣誉页签（`admin.settings.read`）与 `admin.honor.write` 配置仍仅管理员 | 产品 | 通过 | 权限码 `honor.manage` 补入 reviewer（CEO 随之）；`packages/shared` 权限矩阵；新增 `GET /admin/honor/members`（`honor.manage`）供添加候选人搜索在职成员（荣誉榜不在 openapi 清单，契约版本不变）；`doc/modules/_shared.md`、`15-荣誉榜.md`、`12-管理后台.md`、`doc/test/honor.md`；后端 `modules/honor`；前端 `features/honor/api.ts`；`tests/unit/permissions.test.ts`、`tests/api/auth-permissions.test.ts` |
+| 2026-12-16 | 点赞卡（13）入口取舍：`/cards` 页头去掉「核销」按钮与核销弹窗，保留收卡人翻卡弹窗「标记已兑换」；柜台核销（`channel=counter`）与 `POST /cards/verify`、`cards.redeem` 仅保留后端能力、前端隐藏入口，文案不变；企微咖啡券发放接口待确认，扩展预留记入模块文档 §1.5 | 产品 | 通过（M1 允许减项；后续扩展预留） | `doc/modules/13-点赞卡.md` v0.2（§1.5）；`doc/test/cards.md`；`doc/modules/README.md` §6.5；前端 `features/cards`（`CardsPage.vue`、`api.ts`）；后端 `modules/cards` 与权限码不变（点赞卡不在 openapi M1 清单，契约版本不变） |

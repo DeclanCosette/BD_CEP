@@ -197,7 +197,6 @@ function pickType(type: string | null) {
   <div>
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">玩与学 · 应用中心</p>
         <h1 class="page-title">应用中心</h1>
         <p class="page-desc">
           查看并进入你有权使用的应用。

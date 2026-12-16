@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BaseButton from '@/components/base/BaseButton.vue';
 import BaseChip from '@/components/base/BaseChip.vue';
 import BaseEmpty from '@/components/base/BaseEmpty.vue';
 import BaseIcon from '@/components/base/BaseIcon.vue';
+import BaseInput from '@/components/base/BaseInput.vue';
 import BaseModal from '@/components/base/BaseModal.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
 import BaseTextarea from '@/components/base/BaseTextarea.vue';
@@ -19,6 +20,7 @@ import VideoPlayer from '../components/VideoPlayer.vue';
 import {
   archiveVideo,
   cancelReserve,
+  endLive,
   getVideo,
   listVideos,
   publishVideo,
@@ -32,9 +34,11 @@ const router = useRouter();
 const toast = useToast();
 const { can } = usePermission();
 const canManage = computed(() => can('videos.manage'));
+const canEndLive = computed(() => can('videos.live.end'));
 
 const filters: Array<{ key: VideoFilter; label: string }> = [
   { key: 'all', label: '全部' },
+  { key: 'live', label: '直播' },
   { key: 'replay', label: '回放' },
   { key: 'upcoming', label: '预告' },
 ];
@@ -52,6 +56,12 @@ const editing = ref<VideoSummary | null>(null);
 const archiveOpen = ref(false);
 const archiveReason = ref('');
 const archiveTarget = ref<VideoDetail | null>(null);
+
+const endLiveOpen = ref(false);
+const endLivePlaybackUrl = ref('');
+const endLiveTarget = ref<VideoDetail | null>(null);
+
+let livePollTimer: number | undefined;
 
 const list = useInfiniteList<VideoSummary>(
   (cursor) =>
@@ -93,6 +103,49 @@ async function selectVideo(id: string) {
 function onCardSelect(video: VideoSummary) {
   void selectVideo(video.id);
 }
+
+function stopLivePolling() {
+  if (livePollTimer !== undefined) {
+    window.clearInterval(livePollTimer);
+    livePollTimer = undefined;
+  }
+}
+
+function startLivePolling() {
+  stopLivePolling();
+  const current = selected.value;
+  if (!current || current.kind !== 'live' || current.status === 'archived') return;
+  livePollTimer = window.setInterval(async () => {
+    const id = selected.value?.id;
+    if (!id) return;
+    try {
+      const fresh = await getVideo(id);
+      if (selected.value?.id !== id) return;
+      selected.value = fresh;
+      const index = list.items.value.findIndex((item) => item.id === id);
+      if (index >= 0) list.items.value[index] = fresh;
+      if (fresh.kind !== 'live') {
+        stopLivePolling();
+        if (activeKind.value === 'live') {
+          await list.reload();
+          if (selected.value?.id === id && !list.items.value.some((item) => item.id === id)) {
+            selected.value = null;
+            if (items.value.length) void selectVideo(items.value[0].id);
+          }
+        }
+      }
+    } catch {
+      /* 下一次轮询继续重试 */
+    }
+  }, 30_000);
+}
+
+watch(
+  () => [selected.value?.id, selected.value?.kind, selected.value?.status].join('|'),
+  () => startLivePolling(),
+);
+
+onBeforeUnmount(stopLivePolling);
 
 function onCardPlay(video: VideoSummary) {
   void selectVideo(video.id);
@@ -220,9 +273,34 @@ function toggleManage() {
   void reload();
 }
 
+function openEndLive() {
+  endLiveTarget.value = selected.value;
+  endLivePlaybackUrl.value = '';
+  endLiveOpen.value = true;
+}
+
+async function confirmEndLive() {
+  const target = endLiveTarget.value;
+  if (!target) return;
+  actionBusy.value = true;
+  try {
+    const result = await endLive(target.id, endLivePlaybackUrl.value);
+    toast.success(result.playable ? '直播已结束，回放已可观看' : '直播已结束，回放稍后整理');
+    endLiveOpen.value = false;
+    await list.reload();
+    await selectVideo(target.id);
+  } catch (e) {
+    toast.error(e instanceof ApiError ? e.message : '结束直播失败，请重试');
+  } finally {
+    actionBusy.value = false;
+  }
+}
+
 onMounted(async () => {
   const kindParam = route.query.kind;
-  if (kindParam === 'replay' || kindParam === 'upcoming') activeKind.value = kindParam;
+  if (kindParam === 'live' || kindParam === 'replay' || kindParam === 'upcoming') {
+    activeKind.value = kindParam;
+  }
   await list.reload();
   selectFromRoute();
 });
@@ -230,8 +308,10 @@ onMounted(async () => {
 watch(
   () => route.query.kind,
   (kind) => {
-    if ((kind === 'replay' || kind === 'upcoming') && kind !== activeKind.value) {
-      activeKind.value = kind;
+    const next = kind === 'live' || kind === 'replay' || kind === 'upcoming' ? kind : 'all';
+    if (next !== activeKind.value) {
+      activeKind.value = next;
+      selected.value = null;
       void reload();
     }
   },
@@ -242,7 +322,6 @@ watch(
   <div class="videos-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">桃花岛 · 视频与直播</p>
         <h1 class="page-title">视频与直播</h1>
         <p class="page-desc">分享会、培训、客户故事。直播结束后自动转为回放，错过也能补。</p>
       </div>
@@ -278,11 +357,13 @@ watch(
           :video="selected"
           :busy="actionBusy"
           :manage="canManage"
+          :can-end-live="canEndLive"
           @reserve="reserve"
           @cancel="cancel"
           @edit="openEditor(selected)"
           @publish="publishSelected"
           @archive="openArchive"
+          @end-live="openEndLive"
         />
         <div v-else class="videos-hero__empty">
           <p class="serif">选一段回放，或看看下一场什么时候开始。</p>
@@ -370,6 +451,20 @@ watch(
       :updated-at="selected?.updatedAt ?? null"
       @saved="onSaved"
     />
+
+    <BaseModal v-model:open="endLiveOpen" title="结束直播" size="sm">
+      <p class="archive-hint">结束后员工观看入口立即关闭，同一条记录转为回放。回放地址可留空，稍后编辑补充。</p>
+      <BaseInput
+        v-model="endLivePlaybackUrl"
+        label="回放地址（可选）"
+        placeholder="https://... 或对象存储 key"
+        hint="填写后员工可立即观看回放；留空则显示「直播回放整理中」"
+      />
+      <template #footer="{ close }">
+        <BaseButton variant="ghost" @click="close">取消</BaseButton>
+        <BaseButton variant="danger" :loading="actionBusy" @click="confirmEndLive">确认结束</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal v-model:open="archiveOpen" title="归档视频" size="sm">
       <p class="archive-hint">归档后，公开列表与详情将立即不可见；已预约的同事会收到预告取消提醒。</p>

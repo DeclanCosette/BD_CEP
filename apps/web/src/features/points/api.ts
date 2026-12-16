@@ -63,7 +63,8 @@ export interface PointsDeptRankingEntry {
 }
 
 export interface PointsMyRank {
-  rank: number;
+  /** 未进入个人榜且服务端无法定位名次时为 null。 */
+  rank: number | null;
   points: number;
   total: number;
 }

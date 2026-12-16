@@ -152,7 +152,6 @@ function onSaved() {
   <div class="resources-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">知识与服务 · 资源交换</p>
         <h1 class="page-title">资源交换</h1>
         <p class="page-desc">闲置的、可以借的、想换的。公司内部流转，不涉及交易。</p>
       </div>

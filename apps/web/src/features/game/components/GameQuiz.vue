@@ -198,6 +198,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 }
 
 .game-q {
+  font-family: var(--serif);
   font-size: 22px;
   line-height: 1.5;
   margin-bottom: 20px;

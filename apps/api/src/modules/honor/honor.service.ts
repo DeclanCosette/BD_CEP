@@ -12,6 +12,7 @@ import type {
   AddCandidateDto,
   ClosePeriodDto,
   CreatePeriodDto,
+  MemberSearchQueryDto,
   OpenPeriodDto,
   PeriodListQueryDto,
   PublishPeriodDto,
@@ -820,6 +821,46 @@ export class HonorService {
       totalVotes: totalVotes - withdrawnVoteCount,
       withdrawnAt: new Date().toISOString(),
     };
+  }
+
+  /** 添加候选人弹窗的在职成员搜索；仅返回最小字段，权限由控制器 honr.manage 校验。 */
+  async searchMembers(query: MemberSearchQueryDto) {
+    const limit = parseLimit(query.limit);
+    const where: Prisma.UserWhereInput = {
+      deletedAt: null,
+      status: 'active',
+      ...(query.q
+        ? {
+            OR: [
+              { name: { contains: query.q, mode: 'insensitive' } },
+              { employeeNo: { contains: query.q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: limit,
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+    const summaries = await this.directory.usersByIds(rows.map((u) => u.id));
+    const items = rows.map((u) => {
+      const summary = summaries.get(u.id);
+      return {
+        id: u.id,
+        name: u.name,
+        deptId: u.deptId,
+        dept: summary?.deptName ?? null,
+        title: u.title,
+        role: u.role,
+        status: u.status,
+        avatarUrl: null,
+      };
+    });
+    return pageResult(items, null, total);
   }
 
   // ----------------------------------------------------------------- helpers

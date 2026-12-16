@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Headers,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -14,6 +15,7 @@ import type { JwtPayload } from '../../common/request-types';
 import { ClubsService } from './clubs.service';
 import {
   ActivityListQueryDto,
+  CancelActivityDto,
   ClubListQueryDto,
   CreateActivityDto,
   CreateClubDto,
@@ -82,7 +84,7 @@ export class ClubsController {
   }
 
   @Post(':id/activities')
-  @Permissions('clubs.activity.manage')
+  @Permissions('clubs.activity.create')
   createActivity(
     @Param('id') id: string,
     @Body() dto: CreateActivityDto,
@@ -103,7 +105,7 @@ export class ClubsController {
   }
 
   @Patch(':id/activities/:activityId')
-  @Permissions('clubs.activity.manage')
+  @Permissions('clubs.activity.create')
   updateActivity(
     @Param('id') id: string,
     @Param('activityId') activityId: string,
@@ -113,6 +115,19 @@ export class ClubsController {
     @ReqMeta() meta: RequestMeta,
   ) {
     return this.clubs.updateActivity(id, activityId, dto, user, ifMatch, meta);
+  }
+
+  @Post(':id/activities/:activityId/cancel')
+  @HttpCode(200)
+  @Permissions('clubs.activity.create')
+  cancelActivity(
+    @Param('id') id: string,
+    @Param('activityId') activityId: string,
+    @Body() dto: CancelActivityDto,
+    @CurrentUser() user: JwtPayload,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.clubs.cancelActivity(id, activityId, dto.reason, user, meta);
   }
 
   @Post(':id/activities/:activityId/rsvp')

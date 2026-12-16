@@ -198,7 +198,6 @@ function addCategory(value: string) {
   <div class="doc-editor">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">知识库 · {{ isEdit ? '编辑' : '新建' }}</p>
         <h1 class="page-title">{{ isEdit ? '编辑文档' : '写一篇文档' }}</h1>
         <p class="page-desc">把流程、经验与共识写清楚，让后来的人少问一句。</p>
       </div>

@@ -1,5 +1,3 @@
-export type AlbumVisibility = 'all' | 'department';
-
 export interface AlbumOwner {
   id: string;
   name: string;
@@ -12,7 +10,6 @@ export interface AlbumListItem {
   coverUrl: string | null;
   photoCount: number;
   date: string | null;
-  visibility: AlbumVisibility;
   owner: AlbumOwner;
   updatedAt: string;
   version: number;
@@ -26,7 +23,6 @@ export interface AlbumListResponse {
 }
 
 export interface AlbumDetail extends AlbumListItem {
-  departmentIds: string[];
   canManage: boolean;
   canDelete: boolean;
   createdAt: string;
@@ -50,15 +46,10 @@ export interface PhotoPage {
   total?: number;
 }
 
-export type AlbumFilter = 'all' | 'mine' | 'department';
-export type AlbumSort = 'latest' | 'oldest';
-
 export interface CreateAlbumInput {
   title: string;
   description?: string;
   date: string;
-  visibility: AlbumVisibility;
-  departmentIds: string[];
 }
 
 export interface UpdateAlbumInput extends Partial<CreateAlbumInput> {
@@ -101,7 +92,6 @@ export interface AlbumCoverResponse {
 export interface AlbumCreateResponse {
   id: string;
   title: string;
-  visibility: AlbumVisibility;
   photoCount: number;
   owner: AlbumOwner;
   version: number;
@@ -111,8 +101,6 @@ export interface AlbumCreateResponse {
 export interface AlbumUpdateResponse {
   id: string;
   title: string;
-  visibility: AlbumVisibility;
-  departmentIds: string[];
   version: number;
   updatedAt: string;
 }

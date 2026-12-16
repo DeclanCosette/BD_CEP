@@ -285,7 +285,6 @@ onMounted(() => void load());
   <div class="editor-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">NEWS · {{ isEdit ? 'EDIT' : 'NEW' }}</p>
         <h1 class="page-title">{{ isEdit ? '编辑新闻' : '写一篇新闻' }}</h1>
         <p class="page-desc">标题、分类与正文为必填；保存草稿后可随时回来继续。</p>
       </div>

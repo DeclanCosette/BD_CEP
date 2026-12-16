@@ -2,7 +2,7 @@ import { api } from '@/api/client';
 import type { Paginated } from '@bd/shared';
 
 export type AdminRange = '7d';
-export type AdminTabKey = 'overview' | 'review' | 'home' | 'care' | 'honor' | 'ai' | 'members' | 'logs';
+export type AdminTabKey = 'overview' | 'review' | 'home' | 'care' | 'honor' | 'members' | 'logs';
 
 export type AdminMemberRole = 'employee' | 'reviewer' | 'admin' | 'ceo';
 export type AssignableRole = 'employee' | 'reviewer' | 'admin';
@@ -83,6 +83,12 @@ export interface AdminSettingKeysResponse {
   items: AdminSettingKey[];
 }
 
+export interface AdminCareStats {
+  dinner: number;
+  taxi: number;
+  night: number;
+}
+
 export interface AdminSetting {
   key: string;
   version: number;
@@ -93,6 +99,8 @@ export interface AdminSetting {
   publishedAt: string | null;
   sensitiveFields: string[];
   draft: null;
+  /** 仅 key=care 时由后端附加：本月关怀包领取数。 */
+  careStats?: AdminCareStats | null;
 }
 
 export interface AdminSettingDiffEntry {
@@ -282,6 +290,199 @@ export function changeAdminMemberStatus(
 
 export function fetchAdminRoles(): Promise<AdminRolesResponse> {
   return api<AdminRolesResponse>('/admin/roles');
+}
+
+// ---------------------------------------------------------------- 审核队列
+
+export type AdminReviewTargetType = 'forum_post' | 'qa_question' | 'kbar_post' | 'kbar_apply';
+export type AdminReviewQueueStatus = 'pending' | 'approved' | 'rejected' | 'draft';
+export type AdminReviewStatusFilter = AdminReviewQueueStatus | 'all';
+
+export interface AdminReviewAuthor {
+  id: string;
+  name: string;
+  dept: string | null;
+  avatarUrl: string | null;
+}
+
+export interface AdminReviewItem {
+  id: string;
+  targetType: AdminReviewTargetType;
+  targetId: string;
+  targetStatus: string;
+  title: string;
+  excerpt: string;
+  author: AdminReviewAuthor | null;
+  board: string | null;
+  submittedAt: string;
+  slaDueAt?: string;
+  overdue?: boolean;
+  status: AdminReviewQueueStatus;
+  reason: string | null;
+  reviewer: AdminReviewAuthor | null;
+  version: number;
+}
+
+export interface AdminReviewStatusCounts {
+  pending: number;
+  approved: number;
+  rejected: number;
+  drafts: number;
+}
+
+export interface AdminReviewListResponse extends Paginated<AdminReviewItem> {
+  statusCounts?: AdminReviewStatusCounts;
+}
+
+export interface AdminReviewDecisionResult {
+  reviewId: string;
+  targetType: AdminReviewTargetType;
+  targetId: string;
+  reviewStatus: 'approved' | 'rejected';
+  targetStatus: string;
+  reason?: string;
+  reviewerId: string;
+  decidedAt: string;
+  version: number;
+}
+
+export interface AdminReviewListQuery {
+  status?: AdminReviewStatusFilter;
+  targetType?: 'all' | AdminReviewTargetType;
+  mine?: boolean;
+  cursor?: string;
+  limit?: number;
+}
+
+export function fetchAdminReviews(
+  query: AdminReviewListQuery = {},
+): Promise<AdminReviewListResponse> {
+  return api<AdminReviewListResponse>('/admin/reviews', {
+    query: {
+      status: query.status,
+      targetType: query.targetType,
+      mine: query.mine,
+      cursor: query.cursor,
+      limit: query.limit,
+    },
+  });
+}
+
+export function passAdminReview(
+  id: string,
+  note?: string,
+): Promise<AdminReviewDecisionResult> {
+  return api<AdminReviewDecisionResult>(`/admin/reviews/${encodeURIComponent(id)}/pass`, {
+    method: 'POST',
+    body: note ? { note } : {},
+  });
+}
+
+export function rejectAdminReview(
+  id: string,
+  reason: string,
+): Promise<AdminReviewDecisionResult> {
+  return api<AdminReviewDecisionResult>(`/admin/reviews/${encodeURIComponent(id)}/reject`, {
+    method: 'POST',
+    body: { reason },
+  });
+}
+
+/** 草稿删除复用论坛帖子软删接口（仅 forum_post 草稿可用）。 */
+export function deleteAdminDraft(postId: string): Promise<void> {
+  return api<void>(`/forum/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+}
+
+// ------------------------------------------------------------ 荣誉评选（15）
+
+export type AdminHonorPeriodStatus = 'draft' | 'open' | 'closed' | 'published';
+
+export interface AdminHonorPeriodSummary {
+  id: string;
+  code: string;
+  label: string;
+  title: string;
+  status: AdminHonorPeriodStatus;
+  deadline: string | null;
+  candidateCount: number;
+  totalVotes: number;
+  resultsPublished: boolean;
+  publishedAt: string | null;
+  myVote: unknown;
+  canVote: boolean;
+}
+
+export interface AdminHonorCandidate {
+  userId: string;
+  name: string;
+  dept: string;
+  title: string;
+  avatarUrl: string | null;
+  reason: string;
+  voteCount: number;
+  votePercent: number;
+  votedByMe: boolean;
+  status: string;
+  nominationDept: string;
+  tags: string[];
+}
+
+export interface AdminHonorPeriodDetail {
+  period: {
+    id: string;
+    code: string;
+    label: string;
+    title: string;
+    description: string;
+    rules: string;
+    status: AdminHonorPeriodStatus;
+    deadline: string | null;
+    openedAt: string | null;
+    closedAt: string | null;
+    publishedAt: string | null;
+    candidateCount: number;
+    totalVotes: number;
+  };
+  candidates: AdminHonorCandidate[];
+  myVote: unknown;
+  eligibility: { eligible: boolean; reason: string };
+  permissions: { canVote: boolean; canManage: boolean };
+  serverTime: string;
+}
+
+export type AdminHonorPeriodPage = Paginated<AdminHonorPeriodSummary>;
+
+export function fetchAdminHonorPeriods(
+  params: { status?: 'all' | 'open' | 'closed' | 'published'; includeDraft?: boolean; limit?: number } = {},
+): Promise<AdminHonorPeriodPage> {
+  return api<AdminHonorPeriodPage>('/honor/periods', {
+    query: { status: params.status ?? 'all', includeDraft: params.includeDraft ?? true, limit: params.limit ?? 50 },
+  });
+}
+
+export function fetchAdminHonorPeriod(code: string): Promise<AdminHonorPeriodDetail> {
+  return api<AdminHonorPeriodDetail>(`/honor/${encodeURIComponent(code)}`);
+}
+
+export function addAdminHonorCandidate(
+  periodId: string,
+  payload: { userId: string; reason: string },
+): Promise<unknown> {
+  return api<unknown>(`/admin/honor/periods/${encodeURIComponent(periodId)}/candidates`, {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function withdrawAdminHonorCandidate(
+  periodId: string,
+  userId: string,
+  reason = '管理员移除候选人',
+): Promise<unknown> {
+  return api<unknown>(
+    `/admin/honor/periods/${encodeURIComponent(periodId)}/candidates/${encodeURIComponent(userId)}`,
+    { method: 'DELETE', body: { reason, confirm: true } },
+  );
 }
 
 // ---------------------------------------------------------------- 审计日志

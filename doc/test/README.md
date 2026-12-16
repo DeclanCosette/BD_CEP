@@ -52,7 +52,7 @@
 | 姓名 | 登录名 | 密码 | wecomUserId | 角色 | 说明 |
 |---|---|---|---|---|---|
 | 管理员 | `admin` | `admin123` | `lin.zhiwei` | admin | 全部后台权限 |
-| 陈屿 | `cy` | `123456` | `chen.yu` | ceo | 可创建/上传相册（仅管理自己创建的）、回复雷总在线 |
+| 陈屿 | `cy` | `123456` | `chen.yu` | ceo | 与审核员权限对齐（后台概览/内容审核/审计只读；可创建/上传相册，仅管理自己创建的），另可回复/修改/隐藏「雷总在线」留言 |
 | 苏晚 | `sw` | `123456` | `su.wan` | reviewer | 审核员；可进后台概览/内容审核/审计只读；可创建/上传相册（仅管理自己创建的） |
 | 顾清和 | `gqh` | `123456` | `gu.qinghe` | employee | 普通员工；相册只读 |
 | 许念 | `xn` | `123456` | `xu.nian` | employee | 生日 12-03（本月寿星数据源） |
@@ -129,6 +129,7 @@ npm test                   # test:unit + test:api
 | `tests/api/birthday-wishes.test.ts` | 生日祝福列表/创建/删除与非法目标校验 |
 | `tests/api/forum-admin.test.ts` | 论坛列表、管理后台审核队列权限与审核汇总 |
 | `tests/api/content-browse.test.ts` | 新闻/知识库/搜索/节日/视频/相册列表只读接口 |
+| `tests/api/videos-live.test.ts` | 直播发布、开播票据、结束权限与同记录转回放 |
 | `tests/api/smoke-endpoints.test.ts` | 30 个代表性命中 GET 端点冒烟（对应 `scripts/smoke-all.ps1`） |
 | `tests/e2e/login.spec.ts` | 账号密码登录、错误密码提示、登出 |
 | `tests/e2e/home.spec.ts` | 首页原型布局（通知条/Hero/今日条/主栏三段/侧栏五卡）、新人闯关 → 游戏、AI 提问框、本周寿星祝福弹窗 |
@@ -139,7 +140,8 @@ npm test                   # test:unit + test:api
 
 ## 5. 最近一次执行结果（2026-12-16）
 
-- `npm run test:unit`：3 个文件，25 个用例全部通过
-- `npm run test:api`：7 个文件，74 个用例全部通过
-- `npm run test:e2e`：13 个用例全部通过（Playwright + 系统 Edge headless）
+- `npm run test:unit`：3 个文件，28 个用例全部通过
+- `npm run test:api`：8 个文件，75 个用例全部通过（含 `videos-live` 1 条）
+- `npm run typecheck` / `npm run build`：通过
+- `npm run test:e2e`：本次直播变更未重跑（上次记录 12 个用例通过）
 - 手工用例文档：23 个模块，共 414 条用例（P0/P1/P2 分级，均可在本地按步骤执行）

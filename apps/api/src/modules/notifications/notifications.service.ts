@@ -38,6 +38,7 @@ const LINK_PREFIXES = [
   '/care',
   '/honor',
   '/clubs',
+  '/kbars',
   '/polls',
   '/festival',
   '/points',

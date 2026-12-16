@@ -21,7 +21,7 @@ import {
 
 const route = useRoute();
 const router = useRouter();
-const { can, isCeo } = usePermission();
+const { can } = usePermission();
 
 const FILTERS: Array<{ key: FilterKey; label: string }> = [
   { key: 'all', label: '全部' },
@@ -111,12 +111,11 @@ function openAsk() {
   <div class="qa-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">问答 · 不懂就问</p>
         <h1 class="page-title">不懂就问</h1>
         <p class="page-desc">{{ description }}</p>
       </div>
       <div class="page-head__actions">
-        <BaseButton v-if="can('qa.question.create') && !isCeo" variant="primary" @click="openAsk">
+        <BaseButton v-if="can('qa.question.create')" variant="primary" @click="openAsk">
           <BaseIcon name="plus" :size="16" />
           提个问题
         </BaseButton>
@@ -186,7 +185,7 @@ function openAsk() {
           查看全部
         </BaseButton>
         <BaseButton
-          v-else-if="can('qa.question.create') && !isCeo"
+          v-else-if="can('qa.question.create')"
           size="sm"
           variant="primary"
           style="margin-top: 6px"

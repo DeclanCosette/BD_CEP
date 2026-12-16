@@ -27,7 +27,7 @@
 | `employee` | 员工 | 所有在职员工，企业微信通讯录同步 | 浏览、发帖、提问、回答、投票、报名、发卡、领关怀 | `self` + 公开内容 |
 | `reviewer` | 审核员 | 由管理员指派的审核岗位 | 审核论坛/问答/K 吧内容、查看审核日志、创建相册与上传照片（仅管理自己创建的相册） | `all`（仅内容审核域） |
 | `admin` | 管理员 | 平台管理员 | 配置、成员与角色、审计、全量内容管理 | `all` |
-| `ceo` | CEO | 管理层账号 | 浏览、点赞、回复“雷总在线” | `all`（只读）+ CEO 回复 |
+| `ceo` | CEO | 管理层账号 | 与 `reviewer` 权限对齐（内容审核、只读审计、相册创建上传仅本人创建的相册），另可回复/修改/隐藏「雷总在线」留言 | `all`（内容审核域，同审核员）+ 雷总在线回复 |
 
 ### 1.2 扩展岗位（不新增核心角色）
 
@@ -37,7 +37,7 @@
 |---|---|---|---|
 | 内容管理员 / 宣传部 | 管理员按人授予 | `news.publish`、`news.manage` | 新闻发布；默认授予 HRBP/宣传部账号 |
 | 知识库管理员 | 管理员按人授予 | `docs.create`、`docs.update`、`docs.publish` | 知识库编辑与发布 |
-| 俱乐部主理人 | 按俱乐部成员角色 `owner` | `clubs.manage`、`clubs.activity.manage`、`clubs.roster.*`、`clubs.checkin` | 10 活动与俱乐部 |
+| 俱乐部主理人 | 按俱乐部资源级授权（`clubs.owner_id`，与 `club_members.role='owner'` 保持同步）；不新增核心角色 | 本社团活动/成员管理走资源级校验；`clubs.activity.create` 已为全员默认；`clubs.activity.manage`、`clubs.roster.*`、`clubs.checkin` 静态仍默认 admin | 10 活动与俱乐部 |
 | 前台核销员 | 管理员按人授予 | `cards.redeem` | 线下点赞卡核销 |
 
 > 角色与权限的最终解释权在主文档 4.9 与 ADR-0004。模块文档只使用本表权限码。
@@ -128,8 +128,8 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 
 | 值 | 含义 | 适用 |
 |---|---|---|
-| `all` | 全员可见 | 新闻、公开相册、公开文档、论坛、问答 |
-| `department` | 指定部门可见 | 相册、知识库文档、活动（`visibility` 取值仅文档/相册定义，活动是否启用见 10 的 Q-10-10） |
+| `all` | 全员可见 | 新闻、相册、公开文档、论坛、问答 |
+| `department` | 指定部门可见 | 知识库文档、活动（相册自 2026-12-16 起停用部门可见，统一全员可见；活动是否启用见 10 的 Q-10-10） |
 | `self` | 仅本人可见 | 草稿、个人通知、个人卡片 |
 
 > `visibility` 为 `department` 时必须同时提供 `department_ids`（UUID 数组）；为空视为配置错误，按 `self` 处理并告警。
@@ -159,6 +159,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | `festival_status` | `draft` / `active` / `ended` | 05 | 节日生命周期 |
 | `festival_blessing_status` | `published` / `hidden` | 05 | 节日祝福 |
 | `kbar_post_status` | `pending` / `published` / `hidden` / `deleted` | 07 | K 吧动态；`hidden` 为审核驳回/吧主隐藏 |
+| `kbar_apply_status` | `pending` / `approved` / `rejected` | 07 | 开吧申请；与 `content_reviews.status` 同口径 |
 | `ceo_message_status` | `pending` / `replied` / `hidden` | 07 | 雷总留言 |
 | `game_attempt_status` | `in_progress` / `submitted` / `abandoned` | 05 | 闯关尝试 |
 | `game_question_status` | `draft` / `published` / `archived` | 05 | 题库题目 |
@@ -184,15 +185,15 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 |---|---|---|---|
 | `auth.session.read` | 查看本人会话 | 全员 | `self` |
 | `auth.session.revoke` | 撤销本人会话 | 全员 | `self` |
-| `admin.access` | 进入管理后台 | reviewer、admin | `all` |
-| `admin.overview.read` | 查看后台概览 | reviewer、admin | `all` |
-| `admin.review.read` | 查看审核队列 | reviewer、admin | `all` |
-| `admin.review.act` | 通过/驳回内容 | reviewer、admin | `all` |
+| `admin.access` | 进入管理后台 | reviewer、ceo、admin | `all` |
+| `admin.overview.read` | 查看后台概览 | reviewer、ceo、admin | `all` |
+| `admin.review.read` | 查看审核队列 | reviewer、ceo、admin | `all` |
+| `admin.review.act` | 通过/驳回内容 | reviewer、ceo、admin | `all` |
 | `admin.members.read` | 查看成员列表 | admin | `all` |
 | `admin.members.role.write` | 调整成员角色 | admin | `all` |
 | `admin.roles.read` | 查看角色与权限矩阵 | admin | `all` |
 | `admin.roles.write` | 修改角色权限映射（建议，待评审） | admin | `all` |
-| `admin.audit.read` | 查看审计日志 | reviewer（只读）、admin | `all` |
+| `admin.audit.read` | 查看审计日志 | reviewer、ceo（只读）、admin | `all` |
 | `admin.settings.read` | 读取运营配置 | admin | `all` |
 | `admin.settings.write` | 修改运营配置 | admin | `all` |
 | `admin.home.write` | 修改首页配置 | admin | `all` |
@@ -208,14 +209,15 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | `news.manage` | 编辑/置顶/下架新闻 | admin + 按人授予 | `all` |
 | `news.delete` | 删除新闻 | admin | `all` |
 | `news.stats.read` | 查看新闻统计 | admin + 按人授予 | `all` |
-| `albums.read` | 浏览相册 | 全员 | `all` / `department` |
+| `albums.read` | 浏览相册 | 全员 | `all` |
 | `albums.create` | 创建相册 | admin、reviewer、ceo | `self` |
-| `albums.upload` | 上传照片 | admin、reviewer、ceo | `self`（reviewer/CEO 仅自己创建的相册）/ `all`（admin） |
-| `albums.manage` | 编辑相册、排序、删除照片 | 相册 owner（仅 admin、reviewer、ceo）、admin | `self` / `all` |
-| `albums.delete` | 删除相册 | admin | `all` |
-| `videos.read` | 浏览视频/回放/预告 | 全员 | `all` |
+| `albums.upload` | 上传照片 | admin、reviewer、ceo | `all`（任意未删除相册） |
+| `albums.manage` | 编辑相册、排序、删除照片、设置封面 | admin、reviewer、ceo | `all`（任意未删除相册） |
+| `albums.delete` | 删除相册 | admin、reviewer、ceo | `all`（任意未删除相册） |
+| `videos.read` | 浏览视频/回放/预告、观看直播 | 全员 | `all` |
 | `videos.reserve` | 预约直播/预告 | 全员 | `self` |
 | `videos.manage` | 管理视频、发布/下架 | admin + 按人授予 | `all` |
+| `videos.live.end` | 提前结束直播并转回放（2026-12-16 新增） | reviewer、admin、ceo | `all` |
 | `forum.read` | 浏览论坛 | 全员 | `all` |
 | `forum.post.create` | 发帖 | 全员 | `self` |
 | `forum.comment.create` | 评论 | 全员 | `self` |
@@ -253,7 +255,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | `care.manage` | 年陈/关怀包/开关配置 | admin | `all` |
 | `honor.read` | 查看荣誉榜 | 全员 | `all` |
 | `honor.vote` | 投票 | 全员（按评选资格） | `self` |
-| `honor.manage` | 评选期/候选人/结果管理 | admin | `all` |
+| `honor.manage` | 评选期/候选人/结果管理 | admin、reviewer、ceo | `all` |
 | `festival.read` | 浏览节日、祝福 | 全员 | `all` |
 | `festival.claim` | 领取节日福利 | 全员 | `self` |
 | `festival.blessing.create` | 发/删本人祝福 | 全员 | `self` |
@@ -271,24 +273,37 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | 浏览公开内容 | ✓ | ✓ | ✓ | ✓ |
 | 发帖/提问/回答/评论/投票 | ✓ | ✓ | ✓ | ✓ |
 | 编辑/删除自己的内容 | ✓ | ✓ | ✓ | ✓ |
-| 内容审核 | — | ✓ | ✓ | — |
+| 进入管理后台 | — | ✓ | ✓ | ✓ |
+| 内容审核 | — | ✓ | ✓ | ✓ |
+| 发起活动（任一俱乐部） | ✓ | ✓ | ✓ | ✓ |
+| 编辑/取消自己发起的活动 | ✓ | ✓ | ✓ | ✓ |
+| 管理本社团全部活动（主理人/管理员） | — | — | ✓ | — |
 | 新闻/知识库发布 | — | — | ✓（可按人授予） | — |
 | 首页/关怀/荣誉配置 | — | — | ✓ | — |
+| 发起/管理荣誉评选（评选期、候选人、锁票、发布、回滚） | — | ✓ | ✓ | ✓ |
 | 成员与角色管理 | — | — | ✓ | — |
-| 审计日志 | — | 只读 | ✓ | — |
-| 回复“雷总在线” | — | — | — | ✓ |
-| 创建相册、上传照片（仅管理自己创建的相册） | — | ✓（仅自己创建的相册） | ✓（全部相册） | ✓（仅自己创建的相册） |
+| 审计日志 | — | 只读 | ✓ | 只读 |
+| 回复/修改「雷总在线」留言（`ceo.reply`） | — | — | — | ✓ |
+| 隐藏/恢复/置顶「雷总在线」留言（`ceo.moderate`） | — | — | ✓ | ✓ |
+| 创建相册、上传/管理/删除相册（任意未删除相册） | — | ✓（任意相册） | ✓（任意相册） | ✓（任意相册） |
+| 手动提前结束直播（`videos.live.end`） | — | ✓ | ✓ | ✓ |
 | 点赞卡核销 | — | — | ✓（可按人授予） | — |
+
+> **CEO 口径（2026-12-16）**：`ceo` 权限与 `reviewer` 对齐（`admin.access`/`admin.overview.read`/`admin.review.read`/`admin.review.act`/`admin.audit.read`、内容审核、荣誉评选管理、相册创建/上传/管理/删除（任意未删除相册）），并额外拥有「雷总在线」模块权限：`ceo.reply`（回复/修改回复）与 `ceo.moderate`（隐藏/恢复留言，管理员同样拥有）；`ceo.read`、`ceo.message.create` 已含全员默认权限。`ceo.reply` 仅 `ceo` 角色可用。
+>
+> **活动发起口径（2026-12-16）**：`clubs.activity.create` 为全员默认权限，员工可在任一俱乐部发起活动；发起人可编辑/取消自己发起且未开始的活动。`clubs.activity.manage` 仍为默认仅 `admin` 的粗粒度权限码，本社团 owner（`clubs.owner_id`，与 `club_members.role='owner'` 同步）的管理能力由 Service 做资源级校验，不依赖静态角色授权。
 
 ### 3.4 资源级校验
 
 | 资源 | 校验点 | 失败响应 |
 |---|---|---|
 | 知识库文档 | `visibility=all`，或 `department_ids` 命中用户 `deptScopeIds`（本部门 + 祖先部门），或作者/管理员 | 404 `DOC_NOT_FOUND`（不泄露存在性） |
-| 相册 | `visibility=all`，或 `department_ids` 命中用户 `deptScopeIds`；非公开相册仅 owner/admin | 404 `ALBUM_NOT_FOUND` |
+| 相册 | 相册统一全员可见（2026-12-16 起无部门可见）；仅校验未删除 | 404 `ALBUM_NOT_FOUND` |
 | 论坛帖子 | `published`；`pending/rejected` 仅作者与审核员 | 404 `FORUM_POST_NOT_FOUND` |
 | 问答问题 | `published`；未发布仅作者与审核员 | 404 `QA_QUESTION_NOT_FOUND` |
 | 活动报名 | 报名人本人或 admin；候补/取消按 10 的状态机校验 | 404/409 |
+| 俱乐部活动 | 发起人可编辑/取消自己发起且未开始的活动；本社团 owner 或 admin 可管理全部活动；草稿仅发起人/owner/admin 可见 | 403 `FORBIDDEN_ROLE` / 404 `ACTIVITY_NOT_FOUND` |
+| 直播结束 | 仅 `reviewer`/`admin`/`ceo`；资源必须 `kind='live'` 且 `status='live'` | 403 `FORBIDDEN_ROLE` / 409 `VIDEO_INVALID_STATE` |
 | 点赞卡 | 仅 `to_user` 可兑换；`from_user`/`to_user`/admin 可查看 | 404 `CARD_NOT_FOUND`（与「不存在」不区分，Q-33 已裁决） |
 | 投票 | 有资格的在场员工；`draft/cancelled` 仅发起人与 admin 可见 | 403/409 |
 
@@ -507,9 +522,11 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | `admin.review.passed` | 审核通过 | targetType、targetId、reviewerId |
 | `admin.review.rejected` | 审核驳回 | targetType、targetId、reason、reviewerId |
 | `news.published` | 新闻发布 | newsId、title、actorId |
-| `album.created` | 相册创建 | albumId、visibility、actorId |
+| `album.created` | 相册创建 | albumId、actorId |
 | `album.deleted` | 相册删除 | albumId、actorId |
 | `video.published` | 视频发布 | videoId、kind、actorId |
+| `video.live.started` | 直播到点自动开播 | videoId、startedAt；actorId 为 null |
+| `video.live.ended` | 手动/自动结束直播 | videoId、endedAt、reason、actorId |
 | `forum.post.published` | 帖子发布 | postId、authorId、reviewerId? |
 | `forum.post.rejected` | 帖子驳回 | postId、reason、reviewerId |
 | `forum.post.deleted` | 帖子删除 | postId、actorId |
@@ -692,7 +709,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 |---|---|
 | 17 | `admin.member.status.changed`、`admin.role.permissions.changed`、`admin.audit.exported` |
 | 03 | `album.updated`、`album.photo.uploaded`、`album.photo.reordered`、`album.photo.deleted`、`album.cover.changed` |
-| 04 | `video.created`、`video.updated`、`video.published`、`video.archived`、`video.reservation.created`、`video.reservation.changed`、`video.reservation.cancelled`、`video.transcode.ready` |
+| 04 | `video.created`、`video.updated`、`video.published`、`video.live.started`、`video.live.ended`、`video.archived`、`video.reservation.created`、`video.reservation.changed`、`video.reservation.cancelled`、`video.transcode.ready` |
 | 06 | `forum.post.updated`、`forum.post.deleted`、`forum.post.archived`、`forum.post.restored`、`forum.comment.deleted`、`forum.post.liked`、`forum.post.unliked`、`forum.post.pinned` |
 | 08 | `qa.question.published`、`qa.question.rejected`、`qa.question.deleted`、`qa.answer.deleted`、`qa.answer.reaccepted` |
 | 09 | `doc.deleted`、`doc.exported`、`doc.rolled_back` |
@@ -708,7 +725,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | 模块 | 新增领域事件（建议） |
 |---|---|
 | 03 | `album.updated`、`album.photo.uploaded`、`album.photo.reordered`、`album.cover.changed` |
-| 04 | `video.created`、`video.updated`、`video.published`、`video.archived`、`video.reservation.created`、`video.reservation.changed`、`video.reservation.cancelled`、`video.transcode.ready` |
+| 04 | `video.created`、`video.updated`、`video.published`、`video.live.started`、`video.live.ended`、`video.archived`、`video.reservation.created`、`video.reservation.changed`、`video.reservation.cancelled`、`video.transcode.ready` |
 | 06 | `forum.post.updated`、`forum.post.deleted`、`forum.post.liked`、`forum.post.unliked` |
 | 08 | `qa.question.published`、`qa.question.rejected`、`question.created`（提问计分事件，供 20 消费，见 `08-问答.md` 5.4） |
 | 09 | `doc.updated`、`doc.archived`、`doc.deleted`、`doc.exported`、`doc.rolled_back` |
@@ -724,7 +741,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | 模块 | 新增建议表/字段 |
 |---|---|
 | 17 | `user_permissions`、`directory_sync_runs`；`users.birthday`、`users.birthday_visible`、`users.last_login_at`；`roles.version` |
-| 03 | `albums.visibility`、`albums.department_ids`、`albums.photo_count`、`albums.version`、`albums.cover_photo_id`；`photos.sort`、`photos.caption` |
+| 03 | `albums.photo_count`、`albums.version`、`albums.cover_photo_id`；`photos.sort`、`photos.caption`（`albums.visibility`/`department_ids` 自 2026-12-16 起停用，列保留不读） |
 | 04 | `video_callback_events`；`videos.playback_status`、`videos.transcode_status`、`videos.reservation_count` |
 | 06 | `content_reviews`；`forum_posts.pinned`、`forum_posts.reviewed_at`、`forum_posts.reviewer_id`、`forum_posts.edited_at`、`forum_posts.deleted_by`；`comments.deleted_by` |
 | 08 | `questions.status`、`questions.reject_reason`、`questions.reviewed_at`、`questions.accepted_at`、`questions.answer_count`、`questions.last_answered_at`；`answers.deleted_at` |
@@ -742,11 +759,11 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 
 | 模块 | 新增建议权限码 |
 |---|---|
-| 10 活动与俱乐部 | `clubs.read`、`clubs.join`、`clubs.manage`、`clubs.activity.manage`、`clubs.roster.read`、`clubs.roster.export`、`clubs.checkin` |
+| 10 活动与俱乐部 | `clubs.read`、`clubs.join`、`clubs.activity.create`、`clubs.manage`、`clubs.activity.manage`、`clubs.roster.read`、`clubs.roster.export`、`clubs.checkin` |
 | 11 投票与问卷 | `polls.read`、`polls.create`、`polls.vote`、`polls.manage`、`polls.close`、`polls.results.read` |
 | 20 积分与排行榜 | `points.ledger.read.self`、`points.ranking.read`、`points.manage`、`points.adjust`；`points.read` 已在 3.2 |
 | 16 AI 助手与 RAG | `ai.history.read`、`ai.feedback.write`、`ai.admin.corpus.read`、`ai.admin.corpus.reindex`、`ai.admin.eval`；`ai.ask` 已在 3.2 |
-| 07 K 吧与雷总在线 | `kbars.read`、`kbars.join`、`kbars.post.create`、`kbars.post.delete.own`、`kbars.moderate`、`ceo.read`、`ceo.message.create`、`ceo.reply`、`ceo.moderate` |
+| 07 K 吧与雷总在线 | `kbars.read`、`kbars.join`、`kbars.post.create`、`kbars.post.delete.own`、`kbars.apply`、`kbars.moderate`、`ceo.read`、`ceo.message.create`、`ceo.reply`、`ceo.moderate` |
 | 05 资源/闯关/应用 | `resources.read`、`resources.create`、`resources.request`、`resources.manage`、`game.read`、`game.play`、`game.manage`、`apps.read`、`apps.manage`；`festival.*` 已于 2026-12-14 评审通过，迁入 3.2 |
 
 #### 11.6.2 通知类型
@@ -769,7 +786,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | 11 | `poll.created`、`poll.updated`、`poll.vote.cast`、`poll.vote.changed`、`poll.vote.revoked`、`poll.closed`、`poll.cancelled`、`poll.results.exported` |
 | 20 | `points.rule.updated`、`points.adjustment.requested`、`points.adjustment.approved`、`points.adjustment.rejected`、`points.ledger.corrected` |
 | 16 | `ai.conversation.created`、`ai.conversation.deleted`、`ai.conversation.exported`、`ai.feedback.created`、`ai.corpus.reindex.requested`、`ai.corpus.reindex.completed`、`ai.admin.eval.run` |
-| 07 | `kbar.member.joined`、`kbar.member.left`、`kbar.member.role.changed`、`kbar.member.removed`、`kbar.post.published`、`kbar.post.hidden`、`kbar.post.restored`、`kbar.post.deleted`、`kbar.post.pinned`、`kbar.post.unpinned`、`ceo.message.created`、`ceo.message.hidden`、`ceo.message.restored`、`ceo.reply.created`、`ceo.reply.updated` |
+| 07 | `kbar.member.joined`、`kbar.member.left`、`kbar.member.role.changed`、`kbar.member.removed`、`kbar.post.published`、`kbar.post.hidden`、`kbar.post.restored`、`kbar.post.deleted`、`kbar.post.pinned`、`kbar.post.unpinned`、`kbar.created`、`kbar.deleted`、`kbar.application.sumbited`、`ceo.message.created`、`ceo.message.hidden`、`ceo.message.restored`、`ceo.reply.created`、`ceo.reply.updated` |
 | 05 | `resource.created`、`resource.requested`、`resource.confirmed`、`resource.completed`、`resource.offline`、`festival.claimed`、`festival.blessing.created`、`festival.blessing.deleted`、`festival.updated`、`game.started`、`game.submitted`、`game.question.changed`、`app.created`、`app.updated` |
 
 #### 11.6.4 领域事件
@@ -780,7 +797,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | 11 | `poll.created`、`poll.updated`、`poll.cancelled`、`poll.vote.cast`、`poll.vote.changed`、`poll.vote.revoked`；`poll.closed` 已见 17.3；首次投票另发 `points.earned`（`poll_vote_cast`） |
 | 20 | `points.earned` 已见 17.3；`points.adjustment.approved`、`points.ledger.corrected`；消费 08 的 `question.created`（提问 +2）与 `points.earned`（回答/采纳）、06 的 `post.published`/`comment.created`（原始事件）、10 的 `points.earned`（签到）、11 的 `points.earned`（首次投票）、05 的 `points.earned`（闯关）、13 的 `points.earned`（发卡/收卡） |
 | 16 | `ai.conversation.created`、`ai.conversation.deleted`、`ai.conversation.exported`、`ai.message.completed`、`ai.feedback.created`、`ai.corpus.reindex.requested`、`ai.corpus.reindex.completed` |
-| 07 | `kbar.member.joined`、`kbar.member.left`、`kbar.post.published`、`kbar.post.hidden`、`ceo.message.created`、`ceo.reply.created` |
+| 07 | `kbar.member.joined`、`kbar.member.left`、`kbar.post.published`、`kbar.post.hidden`、`kbar.application.sumbited`、`ceo.message.created`、`ceo.reply.created` |
 | 05 | `resource.created`、`resource.requested`、`resource.confirmed`、`resource.completed`、`resource.offline`、`festival.claimed`、`festival.blessing.created`、`game.started`、`game.submitted`、`app.created`、`app.updated`；积分走 `points.earned`（`game_completed`） |
 
 #### 11.6.5 数据模型
@@ -791,7 +808,7 @@ v1.0 只实现 `replay` 与 `upcoming` 的完整链路；`live` 的播放与聊�
 | 11 | `polls.status/kind/anonymous/allow_revote/closed_at`；`poll_options.sort`；`poll_votes.created_at/updated_at` |
 | 20 | `points_rules`、`points_daily_counters`、`points_adjustments`；`points_ledger.rule_version/meta` |
 | 16 | `ai_citations`、`ai_feedback`、`ai_chunks`、`ai_eval_cases`、`ai_eval_runs`；`ai_conversations.message_count/last_message_at/deleted_at`；`ai_messages.status/finish_reason/partial/model/request_id/error_code` |
-| 07 | `kbar_posts.status/pinned/deleted_at`；`ceo_messages.status/replied_at/pinned`；`ceo_replies.updated_at`；建议 `UNIQUE(ceo_replies.message_id)` |
+| 07 | `kbar_posts.status/pinned/deleted_at`；`kbars.deleted_at/deleted_by`；`kbar_applications`（开吧申请）；`ceo_messages.status/replied_at/pinned`；`ceo_replies.updated_at`；`content_reviews.target_type` 增加 `kbar_post`、`kbar_apply`；建议 `UNIQUE(ceo_replies.message_id)` |
 | 05 | `game_questions`、`game_attempts`、`apps`、`app_grants`；`resources.status/media_id/completed_at/offline_at`；`resource_requests.status/message/confirmed_at/handled_at`；`festivals.status/blessing_read_only`；`festival_blessings.status/deleted_at`；`festival_claims.claimed_at` |
 
 ---

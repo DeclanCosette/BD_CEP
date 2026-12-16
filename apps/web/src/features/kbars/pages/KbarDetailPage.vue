@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import BaseAvatar from '@/components/base/BaseAvatar.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 import BaseChip from '@/components/base/BaseChip.vue';
@@ -11,10 +11,12 @@ import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
 import BaseTextarea from '@/components/base/BaseTextarea.vue';
 import { useSessionStore } from '@/stores/session';
 import { useToast } from '@/composables/useToast';
+import { usePermission } from '@/composables/usePermission';
 import { useInfiniteList } from '@/composables/useInfinite';
 import { ApiError } from '@/api/client';
 import { relativeTime } from '@/lib/date';
 import {
+  deleteKbar,
   deletePost,
   fetchKbar,
   fetchMembers,
@@ -30,8 +32,16 @@ import {
 import type { KbarDetail, KbarMember, KbarPost } from '../types';
 
 const route = useRoute();
+const router = useRouter();
 const toast = useToast();
 const session = useSessionStore();
+const permission = usePermission();
+
+const canDeleteKbar = computed(
+  () =>
+    permission.can('kbars.moderate') &&
+    (session.user?.role === 'admin' || session.user?.role === 'reviewer'),
+);
 
 const kbarId = computed(() => String(route.params.id ?? ''));
 const detail = ref<KbarDetail | null>(null);
@@ -39,6 +49,8 @@ const loading = ref(true);
 const loadError = ref('');
 const joining = ref(false);
 const showLeaveConfirm = ref(false);
+const deleteOpen = ref(false);
+const deleting = ref(false);
 
 const postFetcher = (cursor?: string) =>
   fetchPosts(kbarId.value, { status: 'published', cursor, limit: 20 });
@@ -113,6 +125,26 @@ async function confirmLeave() {
     toast.error(e instanceof ApiError ? e.message : '退出失败，请重试');
   } finally {
     joining.value = false;
+  }
+}
+
+function openDelete() {
+  if (!canDeleteKbar.value || !detail.value) return;
+  deleteOpen.value = true;
+}
+
+async function confirmDelete() {
+  if (!detail.value) return;
+  deleting.value = true;
+  try {
+    await deleteKbar(kbarId.value);
+    deleteOpen.value = false;
+    toast.success('社群已删除');
+    await router.push('/kbars');
+  } catch (e) {
+    toast.error(e instanceof ApiError ? e.message : '删除失败，请重试');
+  } finally {
+    deleting.value = false;
   }
 }
 
@@ -307,6 +339,14 @@ onMounted(loadDetail);
             成员
           </BaseButton>
           <BaseButton
+            v-if="canDeleteKbar"
+            variant="danger"
+            @click="openDelete"
+          >
+            <BaseIcon name="trash" :size="16" />
+            删除社群
+          </BaseButton>
+          <BaseButton
             :variant="detail.joined ? 'ghost' : 'primary'"
             :loading="joining"
             @click="toggleJoin"
@@ -433,6 +473,14 @@ onMounted(loadDetail);
         </div>
       </div>
     </template>
+
+    <BaseModal v-model:open="deleteOpen" title="删除社群" size="sm">
+      <p class="ink2">确定删除社群「{{ detail?.name }}」？删除后将从 K 吧列表消失，且不可恢复。</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="deleteOpen = false">取消</BaseButton>
+        <BaseButton variant="danger" :loading="deleting" @click="confirmDelete">删除</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal v-model:open="showLeaveConfirm" title="退出社群" size="sm">
       <p class="ink2">退出后将无法查看社群动态，确定退出「{{ detail?.name }}」吗？</p>

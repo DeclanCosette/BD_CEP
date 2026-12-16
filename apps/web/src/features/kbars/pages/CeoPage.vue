@@ -7,7 +7,6 @@ import BaseEmpty from '@/components/base/BaseEmpty.vue';
 import BaseIcon from '@/components/base/BaseIcon.vue';
 import BaseModal from '@/components/base/BaseModal.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
-import BaseTabs from '@/components/base/BaseTabs.vue';
 import BaseTextarea from '@/components/base/BaseTextarea.vue';
 import { useToast } from '@/composables/useToast';
 import { usePermission } from '@/composables/usePermission';
@@ -30,43 +29,22 @@ const permission = usePermission();
 const isCeo = computed(() => permission.isCeo.value);
 const canModerate = computed(() => isCeo.value || permission.isAdmin.value);
 
-const status = ref<'all' | 'pending' | 'replied' | 'hidden'>('all');
-const sort = ref<'recommended' | 'latest' | 'likes'>('recommended');
+const status = ref<'all' | 'hidden'>('all');
 const summary = ref<CeoSummary | null>(null);
 
 const fetcher = (cursor?: string) =>
-  fetchCeoMessages({ status: status.value, sort: sort.value, cursor, limit: 20 }).then(
-    (page: CeoMessagePage) => {
-      summary.value = page.summary;
-      return page;
-    },
-  );
+  fetchCeoMessages({ status: status.value, cursor, limit: 20 }).then((page: CeoMessagePage) => {
+    summary.value = page.summary;
+    return page;
+  });
 const list = useInfiniteList<CeoMessage>(fetcher, { immediate: false });
-
-const tabs = computed(() => [
-  { key: 'all', label: '全部' },
-  { key: 'pending', label: '待回复' },
-  { key: 'replied', label: '已回复' },
-  ...(canModerate.value ? [{ key: 'hidden', label: '已隐藏' }] : []),
-]);
-
-const sortOptions: Array<{ key: 'recommended' | 'latest' | 'likes'; label: string }> = [
-  { key: 'recommended', label: '推荐' },
-  { key: 'latest', label: '最新' },
-  { key: 'likes', label: '最多点赞' },
-];
 
 function reload() {
   void list.load(true);
 }
 
-function switchStatus(key: string) {
-  status.value = key as typeof status.value;
-  reload();
-}
-
-function switchSort(key: 'recommended' | 'latest' | 'likes') {
-  sort.value = key;
+function toggleHiddenView() {
+  status.value = status.value === 'hidden' ? 'all' : 'hidden';
   reload();
 }
 
@@ -216,7 +194,6 @@ onMounted(reload);
   <div class="ceo-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">CEO · OPEN LINE</p>
         <h1 class="page-title">雷总在线</h1>
         <p class="page-desc">不经过层层转达的问题，和尽量直说的回答。涉及个人隐私的内容不会公开。</p>
       </div>
@@ -254,21 +231,6 @@ onMounted(reload);
       </blockquote>
     </section>
 
-    <div class="ceo-toolbar">
-      <BaseTabs :items="tabs" :model-value="status" aria-label="留言筛选" @update:model-value="switchStatus" />
-      <div class="segmented" role="group" aria-label="排序">
-        <button
-          v-for="option in sortOptions"
-          :key="option.key"
-          class="segmented__item"
-          :class="{ 'is-active': sort === option.key }"
-          @click="switchSort(option.key)"
-        >
-          {{ option.label }}
-        </button>
-      </div>
-    </div>
-
     <div v-if="guidance" class="ceo-guidance" role="status">
       <BaseIcon name="info" :size="15" />
       <span>{{ guidance }}</span>
@@ -290,8 +252,8 @@ onMounted(reload);
 
     <BaseEmpty
       v-else-if="!list.items.value.length"
-      title="还没有留言，来说第一句"
-      desc="你的问题，也许正是大家想问的。"
+      :title="status === 'hidden' ? '没有已隐藏的留言' : '还没有留言，来说第一句'"
+      :desc="status === 'hidden' ? '被隐藏的留言会出现在这里。' : '你的问题，也许正是大家想问的。'"
       icon="message"
     />
 
@@ -365,6 +327,12 @@ onMounted(reload);
           加载更多
         </BaseButton>
       </div>
+    </div>
+
+    <div v-if="canModerate" class="ceo-governance">
+      <button type="button" class="text-btn" @click="toggleHiddenView">
+        {{ status === 'hidden' ? '返回留言' : '已隐藏留言' }}
+      </button>
     </div>
 
     <p class="ceo-privacy">
@@ -481,21 +449,6 @@ onMounted(reload);
   font-size: 14px;
   line-height: 1.9;
   color: var(--warn-text);
-}
-
-.ceo-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-
-.ceo-toolbar :deep(.tabs) {
-  border-bottom: 0;
-  flex: 1;
-  min-width: 200px;
 }
 
 .ceo-guidance {
@@ -652,6 +605,12 @@ onMounted(reload);
   display: flex;
   justify-content: center;
   padding: 12px 0;
+}
+
+.ceo-governance {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
 }
 
 .ceo-privacy {

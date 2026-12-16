@@ -61,8 +61,16 @@ const TIER_TAB: Record<Exclude<WallTier, 'all'>, [number, number | null]> = {
 const GIFT_SAMPLES = [
   { years: 1, title: '1 年', description: '新芽徽章 + 手写卡' },
   { years: 3, title: '3 年', description: '定制马克杯 + 徽章' },
-  { years: 5, title: '5 年', description: '5 年陈礼 + 额外 1 天年陈假' },
+  { years: 5, title: '5 年', description: '额外 1 天年陈假 + 礼物' },
   { years: 10, title: '10 年', description: '十年纪念金 + 家庭日' },
+];
+const QUOTES = [
+  '谢谢你把这一段日子，写进了半岛的故事里。',
+  '时间看见每一次认真，也记得每一份温柔。',
+  '愿你在新的年岁里，继续做喜欢的事，遇见值得的人。',
+  '一路走来，辛苦也值得；往后日子，慢慢发光。',
+  '把复杂留给自己，把简单留给客户。',
+  '同行的日子有光，愿你被工作与生活好好接住。',
 ];
 const DEFAULT_CONFIG: CareConfig = {
   anniversaryPopupEnabled: true,
@@ -119,6 +127,26 @@ function tierOf(years: number) {
   return TIERS.find((t) => years >= t.minYears && (t.maxYears === null || years <= t.maxYears)) ?? TIERS[0];
 }
 
+function yearsSince(hireDate: Date, now = new Date()): number {
+  const hire = shanghaiParts(hireDate);
+  const current = shanghaiParts(now);
+  let years = current.year - hire.year;
+  if (current.month < hire.month || (current.month === hire.month && current.day < hire.day)) {
+    years -= 1;
+  }
+  return Math.max(0, years);
+}
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+function quoteForUser(userId: string): string {
+  let hash = 0;
+  for (let i = 0; i < userId.length; i++) hash = (hash * 31 + userId.charCodeAt(i)) >>> 0;
+  return QUOTES[hash % QUOTES.length];
+}
+
 function timeOnDay(dateStr: string, hhmm: string): Date {
   return new Date(`${dateStr}T${hhmm}:00+08:00`);
 }
@@ -164,6 +192,7 @@ export class CareService {
     const p = shanghaiParts(now);
     const monthKey = `${p.year}-${pad(p.month)}`;
     const config = await this.loadConfig();
+    await this.ensureTodayAnniversaryEvents(now, todayRange);
 
     const [viewerSummary, viewerUser] = await Promise.all([
       this.directory.userSummary(user.sub),
@@ -190,10 +219,10 @@ export class CareService {
     const [hero, nextAnniversary, wall, packages, wishes, sidebar] = await Promise.all([
       this.buildHero(heroEvent, config, user),
       this.buildNextAnniversary(now, todayRange),
-      this.buildWall(tier, skip, limit, monthKey),
+      this.buildWall(tier, skip, limit, now),
       this.buildPackageBoard(today, now, config, user),
       this.buildWishPage(heroEvent?.id ?? null, user, config, undefined, undefined),
-      this.buildSidebar(monthKey, user),
+      this.buildSidebar(monthKey, user, now),
     ]);
 
     return {
@@ -246,7 +275,6 @@ export class CareService {
     ]);
 
     const wishes = await this.buildWishPage(event.id, user, config, skip, limit);
-    const canSeeHireDate = user.sub === event.userId || this.isAdmin(user);
 
     return {
       event: {
@@ -256,7 +284,7 @@ export class CareService {
         avatarUrl: null,
         department: summary?.deptName ?? '',
         position: summary?.title ?? '',
-        hireDate: canSeeHireDate && targetUser?.hireDate ? targetUser.hireDate.toISOString().slice(0, 10) : null,
+        hireDate: targetUser?.hireDate ? targetUser.hireDate.toISOString().slice(0, 10) : null,
         years: event.year,
         tier: tierOf(event.year),
         quote: event.quote ?? '',
@@ -969,6 +997,54 @@ export class CareService {
     };
   }
 
+  private async ensureTodayAnniversaryEvents(now: Date, todayRange: { start: Date; end: Date }) {
+    try {
+      const p = shanghaiParts(now);
+      const users = await this.prisma.user.findMany({
+        where: { status: 'active', deletedAt: null, hireDate: { not: null } },
+        select: { id: true, hireDate: true },
+      });
+      const matched = users.filter((u) => {
+        if (!u.hireDate) return false;
+        const hire = shanghaiParts(u.hireDate);
+        let month = hire.month;
+        let day = hire.day;
+        if (month === 2 && day === 29 && !isLeapYear(p.year)) day = 28;
+        return month === p.month && day === p.day;
+      });
+      if (!matched.length) return;
+
+      const existing = await this.prisma.anniversaryEvent.findMany({
+        where: {
+          userId: { in: matched.map((u) => u.id) },
+          date: { gte: todayRange.start, lt: todayRange.end },
+        },
+        select: { userId: true },
+      });
+      const exists = new Set(existing.map((event) => event.userId));
+      const todayDate = new Date(`${todayStr(now)}T00:00:00+08:00`);
+
+      for (const user of matched) {
+        if (exists.has(user.id) || !user.hireDate) continue;
+        try {
+          await this.prisma.anniversaryEvent.create({
+            data: {
+              userId: user.id,
+              year: p.year - shanghaiParts(user.hireDate).year,
+              date: todayDate,
+              quote: quoteForUser(user.id),
+              status: 'active',
+            },
+          });
+        } catch {
+          // 并发/唯一约束冲突或单条写入失败不阻断首屏，下一次读取会重试。
+        }
+      }
+    } catch {
+      // 惰性补建失败不阻断 overivew。
+    }
+  }
+
   private async buildHero(
     event: { id: string; userId: string; year: number; quote: string | null } | null,
     config: CareConfig,
@@ -984,8 +1060,8 @@ export class CareService {
       }),
     ]);
     const isSelf = event.userId === user.sub;
-    const canSeeHireDate = isSelf || this.isAdmin(user);
     return {
+      eventId: event.id,
       userId: event.userId,
       displayName: summary?.name ?? '同事',
       avatarUrl: null,
@@ -994,8 +1070,9 @@ export class CareService {
       years: event.year,
       tier: tierOf(event.year),
       quote: event.quote ?? '',
-      hireDate:
-        canSeeHireDate && targetUser?.hireDate ? targetUser.hireDate.toISOString().slice(0, 10) : null,
+      hireDate: targetUser?.hireDate ? targetUser.hireDate.toISOString().slice(0, 10) : null,
+      hireYear: targetUser?.hireDate ? shanghaiParts(targetUser.hireDate).year : null,
+      coffeeCount,
       coffeeRemaining: Math.max(0, config.coffeeCapPerEvent - coffeeCount),
       canSendCoffee: !isSelf && !sentByMe && coffeeCount < config.coffeeCapPerEvent,
       sentByMe: Boolean(sentByMe),
@@ -1027,61 +1104,61 @@ export class CareService {
     return best;
   }
 
-  private async buildWall(tier: WallTier, skip: number, limit: number, monthKey: string) {
-    const year = Number(monthKey.slice(0, 4));
-    const yearStart = new Date(Date.UTC(year, 0, 1) - SHANGHAI_OFFSET);
-    const yearEnd = new Date(Date.UTC(year + 1, 0, 1) - SHANGHAI_OFFSET);
+  private async buildWall(tier: WallTier, skip: number, limit: number, now: Date) {
+    const users = await this.prisma.user.findMany({
+      where: { status: 'active', deletedAt: null, hireDate: { not: null } },
+      select: { id: true, hireDate: true },
+    });
+    const people = users
+      .filter((u): u is { id: string; hireDate: Date } => Boolean(u.hireDate))
+      .map((u) => {
+        const years = yearsSince(u.hireDate, now);
+        return {
+          userId: u.id,
+          hireDate: u.hireDate,
+          hireYear: shanghaiParts(u.hireDate).year,
+          years,
+          tier: tierOf(years),
+        };
+      })
+      .sort((a, b) => {
+        if (a.years !== b.years) return b.years - a.years;
+        const hireDelta = a.hireDate.getTime() - b.hireDate.getTime();
+        if (hireDelta !== 0) return hireDelta;
+        return a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0;
+      });
 
-    const range = tier === 'all' ? null : TIER_TAB[tier];
-    const where: Prisma.AnniversaryEventWhereInput = {
-      date: { gte: yearStart, lt: yearEnd },
-      status: { in: VISIBLE_EVENT_STATUS },
-      ...(range
-        ? { year: { gte: range[0], ...(range[1] === null ? {} : { lte: range[1] }) } }
-        : {}),
-    };
-
-    const [rows, counts, total] = await Promise.all([
-      this.prisma.anniversaryEvent.findMany({
-        where,
-        orderBy: [{ year: 'desc' }, { date: 'asc' }, { userId: 'asc' }],
-        skip,
-        take: limit + 1,
-      }),
-      this.prisma.anniversaryEvent.findMany({
-        where: { date: { gte: yearStart, lt: yearEnd }, status: { in: VISIBLE_EVENT_STATUS } },
-        select: { year: true, userId: true, date: true },
-      }),
-      this.prisma.anniversaryEvent.count({ where }),
-    ]);
-
-    const hasMore = rows.length > limit;
-    const page = hasMore ? rows.slice(0, limit) : rows;
-    const summaries = await this.directory.usersByIds(page.map((e) => e.userId));
-
-    const items = page.map((event) => ({
-      userId: event.userId,
-      displayName: summaries.get(event.userId)?.name ?? '同事',
-      avatarUrl: null,
-      department: summaries.get(event.userId)?.deptName ?? '',
-      hireYear: shanghaiParts(event.date).year - event.year,
-      years: event.year,
-      tier: tierOf(event.year),
-      eventId: event.id,
-    }));
-
-    const countMap: Record<WallTier, number> = { all: 0, '1': 0, '3': 0, '5': 0, '10': 0 };
-    const seen = new Set<string>();
-    for (const row of counts) {
-      const key = `${row.userId}:${shanghaiParts(row.date).year}`;
-      if (seen.has(key)) continue; // 同一用户同年只计一次
-      seen.add(key);
-      countMap.all += 1;
-      if (row.year <= 2) countMap['1'] += 1;
-      else if (row.year <= 4) countMap['3'] += 1;
-      else if (row.year <= 9) countMap['5'] += 1;
+    const countMap: Record<WallTier, number> = { all: people.length, '1': 0, '3': 0, '5': 0, '10': 0 };
+    for (const person of people) {
+      if (person.years <= 2) countMap['1'] += 1;
+      else if (person.years <= 4) countMap['3'] += 1;
+      else if (person.years <= 9) countMap['5'] += 1;
       else countMap['10'] += 1;
     }
+
+    const range = tier === 'all' ? null : TIER_TAB[tier];
+    const filtered = range
+      ? people.filter(
+          (person) =>
+            person.years >= range[0] && (range[1] === null || person.years <= range[1]),
+        )
+      : people;
+    const total = filtered.length;
+    const page = filtered.slice(skip, skip + limit + 1);
+    const hasMore = page.length > limit;
+    const pagePeople = hasMore ? page.slice(0, limit) : page;
+    const summaries = await this.directory.usersByIds(pagePeople.map((person) => person.userId));
+
+    const items = pagePeople.map((person) => ({
+      userId: person.userId,
+      displayName: summaries.get(person.userId)?.name ?? '同事',
+      avatarUrl: null,
+      department: summaries.get(person.userId)?.deptName ?? '',
+      hireYear: person.hireYear,
+      years: person.years,
+      tier: person.tier,
+      eventId: null,
+    }));
 
     return {
       active: tier,
@@ -1189,6 +1266,7 @@ export class CareService {
       type: string;
       value: string | null;
       timeWindow: string | null;
+      icon: string | null;
       description: string | null;
     },
     claim: { id: string; claimedAt: Date } | null,
@@ -1231,6 +1309,8 @@ export class CareService {
       type: pkg.type,
       value: pkg.value ?? '',
       timeWindow: window,
+      icon: pkg.icon ?? null,
+      description: pkg.description ?? null,
       state,
       availableAt: availableAt.toISOString(),
       expiresAt: expiresAt.toISOString(),
@@ -1241,13 +1321,12 @@ export class CareService {
     };
   }
 
-  private async buildSidebar(monthKey: string, user: JwtPayload) {
-    const { start, end } = monthRange(monthKey);
-    const [monthEvents, recentClaims] = await Promise.all([
-      this.prisma.anniversaryEvent.findMany({
-        where: { date: { gte: start, lt: end }, status: { in: VISIBLE_EVENT_STATUS } },
-        orderBy: [{ date: 'asc' }, { userId: 'asc' }],
-        take: 10,
+  private async buildSidebar(monthKey: string, user: JwtPayload, now: Date) {
+    const p = shanghaiParts(now);
+    const [users, recentClaims] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { status: 'active', deletedAt: null, hireDate: { not: null } },
+        select: { id: true, hireDate: true },
       }),
       this.prisma.careClaim.findMany({
         where: { userId: user.sub },
@@ -1256,8 +1335,34 @@ export class CareService {
       }),
     ]);
 
+    const monthUsers = users
+      .filter((u): u is { id: string; hireDate: Date } => {
+        if (!u.hireDate) return false;
+        return shanghaiParts(u.hireDate).month === p.month;
+      })
+      .map((u) => {
+        const hire = shanghaiParts(u.hireDate);
+        const years = yearsSince(u.hireDate, now);
+        return {
+          userId: u.id,
+          hireDate: u.hireDate,
+          day: hire.day,
+          hireYear: hire.year,
+          years,
+          tier: tierOf(years),
+        };
+      })
+      .sort((a, b) => {
+        if (a.day !== b.day) return a.day - b.day;
+        if (a.hireDate.getTime() !== b.hireDate.getTime()) {
+          return a.hireDate.getTime() - b.hireDate.getTime();
+        }
+        return a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0;
+      })
+      .slice(0, 10);
+
     const summaries = await this.directory.usersByIds([
-      ...monthEvents.map((e) => e.userId),
+      ...monthUsers.map((item) => item.userId),
       ...recentClaims.map((c) => c.userId),
     ]);
     const packages = await this.prisma.carePackage.findMany({
@@ -1267,15 +1372,16 @@ export class CareService {
 
     return {
       month: Number(monthKey.slice(5)),
-      monthAnniversaries: monthEvents.map((event) => ({
-        userId: event.userId,
-        displayName: summaries.get(event.userId)?.name ?? '同事',
+      monthAnniversaries: monthUsers.map((person) => ({
+        userId: person.userId,
+        displayName: summaries.get(person.userId)?.name ?? '同事',
         avatarUrl: null,
-        department: summaries.get(event.userId)?.deptName ?? '',
-        hireYear: shanghaiParts(event.date).year - event.year,
-        years: event.year,
-        tier: tierOf(event.year),
-        eventId: event.id,
+        department: summaries.get(person.userId)?.deptName ?? '',
+        hireYear: person.hireYear,
+        years: person.years,
+        tier: person.tier,
+        day: person.day,
+        eventId: null,
       })),
       giftSamples: GIFT_SAMPLES.map((sample) => ({ ...sample, imageUrl: null })),
       recentClaims: recentClaims.map((claim) => ({

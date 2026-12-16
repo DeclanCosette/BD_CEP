@@ -170,7 +170,6 @@ void loadHot();
   <div class="search-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">全站搜索</p>
         <h1 class="page-title">搜索</h1>
         <p v-if="hasQuery && result" class="page-desc">
           “{{ result.query }}” · {{ total }} 条结果

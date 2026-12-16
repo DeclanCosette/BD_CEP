@@ -115,24 +115,6 @@ export interface RecipientListResponse {
   nextCursor: string | null;
 }
 
-export type VerifyReason = 'ok' | 'not_found' | 'already_redeemed' | 'expired' | 'self_not_allowed';
-
-export interface CardVerification {
-  valid: boolean;
-  reason: VerifyReason;
-  card: {
-    id: string;
-    themeName: string | null;
-    toName: string;
-    toDept: string;
-    tag: CardTag | null;
-    status: CardStatus;
-    expiresAt: string | null;
-    redeemedAt: string | null;
-    redeemedPlace: RedeemPlace | null;
-  } | null;
-}
-
 export interface RedeemResult {
   card: Card;
   redemption: CardRedemption;
@@ -186,10 +168,6 @@ export function issueCard(input: CreateCardInput): Promise<Card> {
     body: input,
     headers: { 'Idempotency-Key': idempotencyKey() },
   });
-}
-
-export function verifyCard(code: string): Promise<CardVerification> {
-  return api<CardVerification>('/cards/verify', { method: 'POST', body: { code } });
 }
 
 export function redeemCard(id: string, input: RedeemCardInput = {}): Promise<RedeemResult> {

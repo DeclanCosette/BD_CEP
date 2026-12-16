@@ -230,7 +230,6 @@ onMounted(loadExisting);
   <div class="forum-editor">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">论坛 · {{ isEdit ? '编辑帖子' : '发帖' }}</p>
         <h1 class="page-title">{{ isEdit ? '编辑帖子' : '写点什么' }}</h1>
         <p class="page-desc">
           {{ isEdit ? '修改后会按当前状态处理；已发布的帖子会更新编辑时间。' : '求助写清背景与已试过的方法；分享多说一句对别人有用的地方。' }}

@@ -39,7 +39,7 @@ interface CursorState {
   [key: string]: unknown;
 }
 
-const REVIEW_TARGET_TYPES = ['forum_post', 'qa_question', 'kbar_post'] as const;
+const REVIEW_TARGET_TYPES = ['forum_post', 'qa_question', 'kbar_post', 'kbar_apply'] as const;
 type ReviewTargetType = (typeof REVIEW_TARGET_TYPES)[number];
 
 const REVIEW_PREFIX = 'rev_';
@@ -345,6 +345,13 @@ export class ForumService {
     });
 
     if (status === 'published') {
+      if (post.status !== 'published') {
+        await this.outbox.publish(
+          'post.published',
+          { postId: post.id, authorId: post.authorId, eventId: `forum_post:${post.id}` },
+          user.sub,
+        );
+      }
       await this.outbox.publish('search.reindex', { type: 'forum_post', action: 'upsert', id: post.id }, user.sub);
     } else {
       await this.outbox.publish('search.reindex', { type: 'forum_post', action: 'delete', id: post.id }, user.sub);
@@ -750,15 +757,65 @@ export class ForumService {
     }
 
     const now = new Date();
-    const claimed = await this.prisma.contentReview.updateMany({
-      where: { id: review.id, status: allowedFrom },
-      data: { status: 'approved', reviewerId: user.sub, reviewedAt: now, version: { increment: 1 } },
-    });
-    if (claimed.count === 0) {
-      throw new DomainError('ADMIN_REVIEW_CONFLICT', '该内容已被其他审核员处理', undefined, 409);
-    }
+    const isKbarApply = targetType === 'kbar_apply';
+    let kbarResult: { kbarId: string; appName: string; applicantId: string } | null = null;
 
-    await this.applyReviewDecision(targetType, targetId, 'approved', null, user.sub, now);
+    if (isKbarApply) {
+      kbarResult = await this.prisma.$transaction(async (tx) => {
+        const claimed = await tx.contentReview.updateMany({
+          where: { id: review.id, status: allowedFrom },
+          data: { status: 'approved', reviewerId: user.sub, reviewedAt: now, version: { increment: 1 } },
+        });
+        if (claimed.count === 0) {
+          throw new DomainError('ADMIN_REVIEW_CONFLICT', '该内容已被其他审核员处理', undefined, 409);
+        }
+        const app = await tx.kbarApplication.findUnique({ where: { id: targetId } });
+        if (!app || app.status !== allowedFrom) {
+          throw new DomainError('ADMIN_REVIEW_CONFLICT', '该开吧申请已被处理', undefined, 409);
+        }
+        const duplicate = await tx.kbar.findFirst({ where: { name: app.name, deletedAt: null } });
+        if (duplicate) {
+          throw new DomainError('CONFLICT_DUPLICATE', '已存在同名社群，无法通过该申请', { name: app.name }, 409);
+        }
+        const duplicateApply = await tx.kbarApplication.findFirst({
+          where: { name: app.name, status: 'pending', id: { not: app.id } },
+        });
+        if (duplicateApply) {
+          throw new DomainError(
+            'CONFLICT_DUPLICATE',
+            '已有同名的开吧申请在审核，无法通过该申请',
+            { name: app.name },
+            409,
+          );
+        }
+        const kbar = await tx.kbar.create({
+          data: {
+            name: app.name,
+            icon: app.name.slice(0, 1),
+            description: app.description,
+            ownerId: app.applicantId,
+            memberCount: 1,
+          },
+        });
+        await tx.kbarMember.create({
+          data: { kbarId: kbar.id, userId: app.applicantId, role: 'owner' },
+        });
+        await tx.kbarApplication.update({
+          where: { id: app.id },
+          data: { status: 'approved', kbarId: kbar.id, reviewerId: user.sub, reviewedAt: now },
+        });
+        return { kbarId: kbar.id, appName: app.name, applicantId: app.applicantId };
+      });
+    } else {
+      const claimed = await this.prisma.contentReview.updateMany({
+        where: { id: review.id, status: allowedFrom },
+        data: { status: 'approved', reviewerId: user.sub, reviewedAt: now, version: { increment: 1 } },
+      });
+      if (claimed.count === 0) {
+        throw new DomainError('ADMIN_REVIEW_CONFLICT', '该内容已被其他审核员处理', undefined, 409);
+      }
+      await this.applyReviewDecision(targetType, targetId, 'approved', null, user.sub, now);
+    }
 
     await this.audit.record({
       actorId: user.sub,
@@ -769,20 +826,46 @@ export class ForumService {
       after: { status: 'approved', note: dto.note ?? null },
       ...meta,
     });
-    await this.outbox.publish(
-      'search.reindex',
-      { type: targetType, action: 'upsert', id: targetId },
-      user.sub,
-    );
-    await this.outbox.publish(
-      'notification.requested',
-      {
-        type: 'review.passed',
-        userId: target.authorId,
-        link: targetType === 'forum_post' ? `/forum/${targetId}` : `/${targetType}/${targetId}`,
-      },
-      user.sub,
-    );
+    if (kbarResult) {
+      await this.audit.record({
+        actorId: user.sub,
+        action: 'kbar.created',
+        targetType: 'kbar',
+        targetId: kbarResult.kbarId,
+        after: { ownerId: kbarResult.applicantId, applicationId: targetId, name: kbarResult.appName },
+        ...meta,
+      });
+    }
+    if (!isKbarApply) {
+      await this.outbox.publish(
+        'search.reindex',
+        { type: targetType, action: 'upsert', id: targetId },
+        user.sub,
+      );
+    }
+    if (isKbarApply && kbarResult) {
+      await this.outbox.publish(
+        'notification.requested',
+        {
+          type: 'review.passed',
+          userId: target.authorId,
+          title: '开吧申请已通过',
+          body: `你申请的开吧「${kbarResult.appName}」已通过，你已成为吧主。`,
+          link: `/kbars/${kbarResult.kbarId}`,
+        },
+        user.sub,
+      );
+    } else if (!isKbarApply) {
+      await this.outbox.publish(
+        'notification.requested',
+        {
+          type: 'review.passed',
+          userId: target.authorId,
+          link: targetType === 'forum_post' ? `/forum/${targetId}` : `/${targetType}/${targetId}`,
+        },
+        user.sub,
+      );
+    }
 
     const fresh = await this.prisma.contentReview.findUnique({ where: { id: review.id } });
     return {
@@ -790,7 +873,7 @@ export class ForumService {
       targetType,
       targetId,
       reviewStatus: 'approved',
-      targetStatus: 'published',
+      targetStatus: isKbarApply ? 'approved' : 'published',
       reviewerId: user.sub,
       decidedAt: now.toISOString(),
       version: fresh?.version ?? review.version + 1,
@@ -840,17 +923,35 @@ export class ForumService {
       after: { status: 'rejected', reason },
       ...meta,
     });
-    await this.outbox.publish('search.reindex', { type: targetType, action: 'delete', id: targetId }, user.sub);
-    await this.outbox.publish(
-      'notification.requested',
-      {
-        type: 'review.rejected',
-        userId: target.authorId,
-        link: targetType === 'forum_post' ? `/forum/${targetId}` : `/${targetType}/${targetId}`,
-        reason,
-      },
-      user.sub,
-    );
+    const isKbarApply = targetType === 'kbar_apply';
+    if (!isKbarApply) {
+      await this.outbox.publish('search.reindex', { type: targetType, action: 'delete', id: targetId }, user.sub);
+    }
+    if (isKbarApply) {
+      await this.outbox.publish(
+        'notification.requested',
+        {
+          type: 'review.rejected',
+          userId: target.authorId,
+          title: '开吧申请被驳回',
+          body: `你申请的开吧「${target.name ?? ''}」未通过：${reason}`,
+          link: '/kbars',
+          reason,
+        },
+        user.sub,
+      );
+    } else {
+      await this.outbox.publish(
+        'notification.requested',
+        {
+          type: 'review.rejected',
+          userId: target.authorId,
+          link: targetType === 'forum_post' ? `/forum/${targetId}` : `/${targetType}/${targetId}`,
+          reason,
+        },
+        user.sub,
+      );
+    }
 
     const fresh = await this.prisma.contentReview.findUnique({ where: { id: review.id } });
     return {
@@ -982,13 +1083,37 @@ export class ForumService {
       const posts = await this.prisma.kbarPost.findMany({
         where: { id: { in: kbarIds }, deletedAt: null },
       });
-      for (const post of posts) {
-        map.set(`kbar_post:${post.id}`, {
-          title: excerptOf(post.body, 30),
-          body: post.body,
-          authorId: post.authorId,
-          board: null,
-          targetStatus: post.status,
+      if (posts.length > 0) {
+        const aliveKbars = await this.prisma.kbar.findMany({
+          where: { id: { in: posts.map((p) => p.kbarId) }, deletedAt: null },
+          select: { id: true },
+        });
+        const aliveKbarIds = new Set(aliveKbars.map((k) => k.id));
+        for (const post of posts) {
+          if (!aliveKbarIds.has(post.kbarId)) continue;
+          map.set(`kbar_post:${post.id}`, {
+            title: excerptOf(post.body, 30),
+            body: post.body,
+            authorId: post.authorId,
+            board: null,
+            targetStatus: post.status,
+          });
+        }
+      }
+    }
+
+    const applyIds = idsByType.get('kbar_apply') ?? [];
+    if (applyIds.length > 0) {
+      const applications = await this.prisma.kbarApplication.findMany({
+        where: { id: { in: applyIds } },
+      });
+      for (const app of applications) {
+        map.set(`kbar_apply:${app.id}`, {
+          title: app.name,
+          body: `简介：${app.description} · 理由：${app.reason}`,
+          authorId: app.applicantId,
+          board: 'kbar',
+          targetStatus: app.status,
         });
       }
     }
@@ -996,7 +1121,10 @@ export class ForumService {
     return map;
   }
 
-  private async requireReviewTarget(targetType: string, targetId: string) {
+  private async requireReviewTarget(
+    targetType: string,
+    targetId: string,
+  ): Promise<{ authorId: string; status: string; name?: string }> {
     if (targetType === 'forum_post') {
       const post = await this.prisma.forumPost.findUnique({ where: { id: targetId } });
       if (!post || post.deletedAt) {
@@ -1011,8 +1139,19 @@ export class ForumService {
       }
       return { authorId: question.authorId, status: question.status };
     }
+    if (targetType === 'kbar_apply') {
+      const app = await this.prisma.kbarApplication.findUnique({ where: { id: targetId } });
+      if (!app || (app.status !== 'pending' && app.status !== 'rejected')) {
+        throw new DomainError('ADMIN_REVIEW_CONFLICT', '该开吧申请已被处理或不存在', undefined, 409);
+      }
+      return { authorId: app.applicantId, status: app.status, name: app.name };
+    }
     const post = await this.prisma.kbarPost.findUnique({ where: { id: targetId } });
     if (!post || post.deletedAt) {
+      throw new DomainError('ADMIN_REVIEW_CONFLICT', '目标内容已删除或不存在', undefined, 409);
+    }
+    const kbar = await this.prisma.kbar.findUnique({ where: { id: post.kbarId, deletedAt: null } });
+    if (!kbar) {
       throw new DomainError('ADMIN_REVIEW_CONFLICT', '目标内容已删除或不存在', undefined, 409);
     }
     return { authorId: post.authorId, status: post.status };
@@ -1027,7 +1166,11 @@ export class ForumService {
     now: Date,
   ): Promise<void> {
     if (targetType === 'forum_post') {
-      await this.prisma.forumPost.update({
+      const before = await this.prisma.forumPost.findUnique({
+        where: { id: targetId },
+        select: { status: true },
+      });
+      const updated = await this.prisma.forumPost.update({
         where: { id: targetId },
         data: {
           status: decision === 'approved' ? 'published' : 'rejected',
@@ -1036,7 +1179,15 @@ export class ForumService {
           reviewedAt: now,
           ...(decision === 'approved' ? { publishedAt: now } : {}),
         },
+        select: { authorId: true },
       });
+      if (decision === 'approved' && before?.status !== 'published') {
+        await this.outbox.publish(
+          'post.published',
+          { postId: targetId, authorId: updated.authorId, eventId: `forum_post:${targetId}` },
+          reviewerId,
+        );
+      }
       return;
     }
     if (targetType === 'qa_question') {
@@ -1047,6 +1198,20 @@ export class ForumService {
           rejectReason: decision === 'approved' ? null : reason,
           reviewedAt: now,
         },
+      });
+      return;
+    }
+    if (targetType === 'kbar_apply') {
+      if (decision === 'approved') {
+        await this.prisma.kbarApplication.update({
+          where: { id: targetId },
+          data: { status: 'approved', reviewerId, reviewedAt: now },
+        });
+        return;
+      }
+      await this.prisma.kbarApplication.update({
+        where: { id: targetId },
+        data: { status: 'rejected', reviewReason: reason, reviewerId, reviewedAt: now },
       });
       return;
     }

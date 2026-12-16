@@ -23,12 +23,10 @@ export class AlbumsController {
   @Permissions('albums.read')
   list(
     @CurrentUser() user: JwtPayload,
-    @Query('visibility') visibility?: string,
-    @Query('sort') sort?: string,
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.albums.list(user, { visibility, sort, cursor, limit });
+    return this.albums.list({ cursor, limit });
   }
 
   @Post()
@@ -44,8 +42,8 @@ export class AlbumsController {
   }
 
   @Patch(':id')
-  // albums.manage 是资源级权限（admin 或 reviewer/CEO 且为相册 owner），EMPLOYEE_PERMISSIONS 不包含该码；
-  // 守卫只要求登录，admin 或 reviewer/CEO owner 校验在 Service.assertManage 完成。
+  // albums.manage 是资源级权限（admin、reviewer 或 CEO 可操作任意未删除相册），EMPLOYEE_PERMISSIONS 不包含该码；
+  // 守卫只要求登录，角色校验在 Service.assertManage 完成。
   update(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
@@ -92,7 +90,7 @@ export class AlbumsController {
   }
 
   @Delete(':id/photos/:photoId')
-  // albums.manage 属资源级权限（admin 或 reviewer/CEO 且为相册 owner），由 Service.assertManage 校验。
+  // albums.manage 属资源级权限（admin、reviewer 或 CEO 可操作任意未删除相册），由 Service.assertManage 校验。
   deletePhoto(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
@@ -107,7 +105,7 @@ export class AlbumsController {
 
   @Post(':id/photos/reorder')
   @HttpCode(200)
-  // albums.manage 属资源级权限（admin 或 reviewer/CEO 且为相册 owner），由 Service.assertManage 校验。
+  // albums.manage 属资源级权限（admin、reviewer 或 CEO 可操作任意未删除相册），由 Service.assertManage 校验。
   reorder(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
@@ -120,7 +118,7 @@ export class AlbumsController {
 
   @Post(':id/cover')
   @HttpCode(200)
-  // albums.manage 属资源级权限（admin 或 reviewer/CEO 且为相册 owner），由 Service.assertManage 校验。
+  // albums.manage 属资源级权限（admin、reviewer 或 CEO 可操作任意未删除相册），由 Service.assertManage 校验。
   setCover(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,

@@ -5,6 +5,7 @@ import {
   AddCandidateDto,
   ClosePeriodDto,
   CreatePeriodDto,
+  MemberSearchQueryDto,
   OpenPeriodDto,
   PeriodListQueryDto,
   PublishPeriodDto,
@@ -66,6 +67,12 @@ export class HonorController {
 @Controller('admin/honor')
 export class HonorAdminController {
   constructor(private readonly honor: HonorService) {}
+
+  @Get('members')
+  @Permissions('honor.manage')
+  searchMembers(@Query() query: MemberSearchQueryDto) {
+    return this.honor.searchMembers(query);
+  }
 
   @Post('periods')
   @Permissions('honor.manage')

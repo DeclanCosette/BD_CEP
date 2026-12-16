@@ -599,6 +599,20 @@ export class PollsService {
       });
     }
 
+    if (existing.length === 0) {
+      await this.outbox.publish(
+        'points.earned',
+        {
+          userId: user.sub,
+          eventType: 'poll_vote_cast',
+          points: 1,
+          eventId: `poll:${poll.id}:${user.sub}`,
+          pollId: poll.id,
+        },
+        user.sub,
+      );
+    }
+
     const [freshOptions, votes, mine] = await Promise.all([
       this.prisma.pollOption.findMany({
         where: { pollId: poll.id },

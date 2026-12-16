@@ -58,7 +58,7 @@ export class CeoController {
   }
 
   @Patch('messages/:id')
-  @Permissions('ceo.read')
+  @Permissions('ceo.moderate')
   patchMessage(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
@@ -69,7 +69,7 @@ export class CeoController {
   }
 
   @Patch('messages/:id/pin')
-  @Permissions('ceo.read')
+  @Permissions('ceo.moderate')
   @HttpCode(200)
   pin(
     @CurrentUser() user: JwtPayload,

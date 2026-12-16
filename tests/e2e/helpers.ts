@@ -118,7 +118,7 @@ export async function cleanupBirthdayWishesByText(
 
 /**
  * 删除自建相册（DELETE 不带 JSON body，使用 If-Match 乐观锁）。
- * 注意：仅管理员可删除相册，清理 reviewer/CEO 自建相册时请传入 admin token。
+ * 注意：admin/reviewer/ceo 均可删除相册；清理可用 admin token。
  */
 export async function deleteAlbum(
   token: string,

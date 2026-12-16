@@ -68,6 +68,7 @@ const emit = defineEmits<{ start: [] }>();
 }
 
 .game-intro__title {
+  font-family: var(--serif);
   font-size: 26px;
 }
 

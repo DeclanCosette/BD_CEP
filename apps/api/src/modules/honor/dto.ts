@@ -218,6 +218,19 @@ export class AddCandidateDto {
   nominationDeptId?: string;
 }
 
+export class MemberSearchQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  q?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
 export class WithdrawCandidateDto {
   @IsOptional()
   @Transform(trim)

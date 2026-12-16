@@ -6,6 +6,8 @@ import type {
   CeoMessagePage,
   CreatePostResult,
   JoinResult,
+  KbarApplication,
+  KbarApplicationPage,
   KbarDetail,
   KbarListItem,
   KbarMember,
@@ -35,8 +37,16 @@ export function fetchKbar(id: string): Promise<KbarDetail> {
   return api<KbarDetail>(`/kbars/${id}`);
 }
 
-export function createKbar(body: { name: string; icon?: string; description: string }): Promise<KbarDetail> {
-  return api<KbarDetail>('/kbars', { method: 'POST', body });
+export function applyKbar(body: { name: string; description: string; reason: string }): Promise<KbarApplication> {
+  return api<KbarApplication>('/kbars/applications', { method: 'POST', body });
+}
+
+export function fetchMyApplications(): Promise<KbarApplicationPage> {
+  return api<KbarApplicationPage>('/kbars/applications/mine');
+}
+
+export function deleteKbar(id: string): Promise<void> {
+  return api<void>(`/kbars/${id}`, { method: 'DELETE' });
 }
 
 export function joinKbar(id: string): Promise<JoinResult> {

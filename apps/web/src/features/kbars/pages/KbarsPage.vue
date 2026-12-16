@@ -10,24 +10,31 @@ import BaseModal from '@/components/base/BaseModal.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
 import BaseTextarea from '@/components/base/BaseTextarea.vue';
 import { useToast } from '@/composables/useToast';
-import { usePermission } from '@/composables/usePermission';
 import { ApiError } from '@/api/client';
-import { fetchKbars, createKbar } from '../api';
-import type { KbarListItem } from '../types';
+import { fetchKbars, applyKbar, fetchMyApplications } from '../api';
+import type { KbarApplication, KbarListItem } from '../types';
 
 const router = useRouter();
 const toast = useToast();
-const permission = usePermission();
 
 const items = ref<KbarListItem[]>([]);
 const loading = ref(true);
 const error = ref('');
 const joinedOnly = ref(false);
 
-const canCreate = computed(() => permission.isAdmin.value || permission.isReviewer.value);
+const myApplications = ref<KbarApplication[]>([]);
 
-const createOpen = ref(false);
-const form = ref({ name: '', icon: '', description: '' });
+const pendingApplication = computed(
+  () => myApplications.value.find((item) => item.status === 'pending') ?? null,
+);
+const rejectedApplication = computed(() => {
+  if (pendingApplication.value) return null;
+  const latest = myApplications.value[0];
+  return latest && latest.status === 'rejected' ? latest : null;
+});
+
+const applyOpen = ref(false);
+const applyForm = ref({ name: '', description: '', reason: '' });
 const submitting = ref(false);
 
 async function load() {
@@ -43,6 +50,15 @@ async function load() {
   }
 }
 
+async function loadApplications() {
+  try {
+    const page = await fetchMyApplications();
+    myApplications.value = page.items;
+  } catch {
+    // 状态条失败不阻断列表；稍后重试即可
+  }
+}
+
 function toggleJoined() {
   joinedOnly.value = !joinedOnly.value;
   void load();
@@ -52,52 +68,77 @@ function openDetail(item: KbarListItem) {
   void router.push({ name: 'kbar-detail', params: { id: item.id } });
 }
 
-async function submitCreate() {
-  const name = form.value.name.trim();
-  const description = form.value.description.trim();
-  if (!name || !description) {
-    toast.warn('请填写社群名称与简介');
+function openApply() {
+  if (pendingApplication.value) return;
+  applyOpen.value = true;
+}
+
+async function submitApply() {
+  const name = applyForm.value.name.trim();
+  const description = applyForm.value.description.trim();
+  const reason = applyForm.value.reason.trim();
+  if (!name || !description || !reason) {
+    toast.warn('请填写社群名称、简介与申请理由');
+    return;
+  }
+  if (name.length < 2 || name.length > 30) {
+    toast.warn('社群名称需 2—30 字');
+    return;
+  }
+  if (description.length < 5 || description.length > 200) {
+    toast.warn('社群简介需 5—200 字');
+    return;
+  }
+  if (reason.length < 10 || reason.length > 300) {
+    toast.warn('申请理由需 10—300 字');
     return;
   }
   submitting.value = true;
   try {
-    const created = await createKbar({
-      name,
-      icon: form.value.icon.trim() || undefined,
-      description,
-    });
-    toast.success('社群已创建');
-    createOpen.value = false;
-    form.value = { name: '', icon: '', description: '' };
-    await router.push({ name: 'kbar-detail', params: { id: created.id } });
+    await applyKbar({ name, description, reason });
+    toast.success('申请已提交，等待审核');
+    applyOpen.value = false;
+    applyForm.value = { name: '', description: '', reason: '' };
+    await loadApplications();
   } catch (e) {
-    toast.error(e instanceof ApiError ? e.message : '创建失败，请重试');
+    toast.error(e instanceof ApiError ? e.message : '提交失败，请重试');
   } finally {
     submitting.value = false;
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  void load();
+  void loadApplications();
+});
 </script>
 
 <template>
   <div>
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">COMMUNITY · K-BARS</p>
         <h1 class="page-title">社群 K 吧</h1>
-        <p class="page-desc">按兴趣聚在一起。养宠、育儿、健身、技术、美食，找到同好，加入后再一起聊。</p>
+        <p class="page-desc">按兴趣聚在一起。养宠、育儿、健身、技术、美食，也可以申请开新吧。</p>
       </div>
       <div class="page-head__actions">
         <button class="pill pill--clickable" :class="{ 'pill--active': joinedOnly }" @click="toggleJoined">
           {{ joinedOnly ? '只看已加入' : '全部社群' }}
         </button>
-        <BaseButton v-if="canCreate" variant="ghost" @click="createOpen = true">
+        <BaseButton variant="ghost" :disabled="!!pendingApplication" @click="openApply">
           <BaseIcon name="plus" :size="16" />
-          新建社群
+          {{ pendingApplication ? '审核中' : '申请开吧' }}
         </BaseButton>
       </div>
     </header>
+
+    <div v-if="pendingApplication" class="card card--pad apply-bar apply-bar--pending">
+      <BaseIcon name="clock" :size="16" />
+      <span>你申请的开吧「{{ pendingApplication.name }}」正在审核中</span>
+    </div>
+    <div v-else-if="rejectedApplication" class="card card--pad apply-bar apply-bar--rejected">
+      <BaseIcon name="info" :size="16" />
+      <span>你申请的开吧「{{ rejectedApplication.name }}」未通过：{{ rejectedApplication.reviewReason || '未填写原因' }}</span>
+    </div>
 
     <div v-if="error" class="card card--pad">
       <BaseEmpty title="社群加载失败" :desc="error" icon="info">
@@ -123,7 +164,7 @@ onMounted(load);
     <BaseEmpty
       v-else-if="!items.length"
       :title="joinedOnly ? '还没有加入任何社群' : '还没有社群'"
-      :desc="joinedOnly ? '去全部社群看看，找到你的同好吧。' : '社群由管理员创建，稍后再来看看。'"
+      :desc="joinedOnly ? '去全部社群看看，找到你的同好吧。' : '还没有社群，点右上角申请开吧，说说你想开什么。'"
       icon="kbar"
     />
 
@@ -157,27 +198,52 @@ onMounted(load);
       </article>
     </div>
 
-    <BaseModal v-model:open="createOpen" title="新建社群" size="sm">
+    <BaseModal v-model:open="applyOpen" title="申请开吧" size="sm">
       <div class="stack">
-        <BaseInput v-model="form.name" label="社群名称" placeholder="如：养宠交流" :maxlength="30" />
-        <BaseInput v-model="form.icon" label="图标文字（可选）" placeholder="取名称首字即可" :maxlength="2" />
+        <BaseInput v-model="applyForm.name" label="社群名称" placeholder="如：羽毛球俱乐部" :maxlength="30" />
         <BaseTextarea
-          v-model="form.description"
-          label="简介"
+          v-model="applyForm.description"
+          label="社群简介"
           placeholder="一句话说清这个社群聊什么、有什么约定"
-          :rows="4"
+          :rows="3"
           :maxlength="200"
+        />
+        <BaseTextarea
+          v-model="applyForm.reason"
+          label="申请理由"
+          placeholder="为什么想开这个社群，打算怎么运营"
+          :rows="4"
+          :maxlength="300"
         />
       </div>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">取消</BaseButton>
-        <BaseButton variant="primary" :loading="submitting" @click="submitCreate">创建</BaseButton>
+        <BaseButton variant="ghost" @click="applyOpen = false">取消</BaseButton>
+        <BaseButton variant="primary" :loading="submitting" @click="submitApply">提交申请</BaseButton>
       </template>
     </BaseModal>
   </div>
 </template>
 
 <style scoped>
+.apply-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.apply-bar--pending {
+  color: var(--warn-text);
+  background: var(--gold-soft);
+  border-color: var(--gold-soft);
+}
+
+.apply-bar--rejected {
+  color: var(--bad-text);
+}
+
 .kbar-card {
   display: flex;
   gap: 14px;

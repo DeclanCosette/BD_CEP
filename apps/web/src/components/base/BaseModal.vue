@@ -4,12 +4,13 @@ import { onBeforeUnmount, watch } from 'vue';
 const props = withDefaults(
   defineProps<{
     title?: string;
-    size?: 'sm' | 'md' | 'lg';
+    size?: 'sm' | 'md' | 'lg' | 'anniv';
     closeOnMask?: boolean;
     hideClose?: boolean;
+    bare?: boolean;
     labelledBy?: string;
   }>(),
-  { size: 'md', closeOnMask: true, hideClose: false },
+  { size: 'md', closeOnMask: true, hideClose: false, bare: false },
 );
 
 const open = defineModel<boolean>('open', { default: false });
@@ -48,7 +49,7 @@ onBeforeUnmount(() => {
         aria-modal="true"
         :aria-labelledby="labelledBy"
       >
-        <header class="modal__head">
+        <header v-if="!bare" class="modal__head">
           <h2 :id="labelledBy" class="modal__title">
             <slot name="title">{{ title }}</slot>
           </h2>
@@ -58,7 +59,7 @@ onBeforeUnmount(() => {
             </svg>
           </button>
         </header>
-        <div class="modal__body">
+        <div class="modal__body" :class="{ 'modal__body--bare': bare }">
           <slot />
         </div>
         <footer v-if="$slots.footer" class="modal__foot">
@@ -70,6 +71,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.modal--anniv {
+  width: min(452px, 100%);
+  padding: 0;
+}
+
+.modal__body--bare {
+  padding: 0;
+}
+
 .modal__close {
   width: 32px;
   height: 32px;
@@ -83,5 +93,11 @@ onBeforeUnmount(() => {
 .modal__close:hover {
   background: var(--sand);
   color: var(--ink);
+}
+
+@media (max-width: 700px) {
+  .modal--anniv {
+    width: 100%;
+  }
 }
 </style>

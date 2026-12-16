@@ -31,6 +31,21 @@ npm run seed
 
 > `prisma/migrations/migration_lock.toml` 必须是**无 BOM 的 UTF-8 + LF**，否则 Prisma 报 `P3019 … <PROVIDER NOT FOUND>`。
 
+## 对象存储（相册/视频上传）
+
+上传依赖 S3 兼容存储。本机推荐 Docker Desktop + MinIO：
+
+```powershell
+cd C:\project\BD_CEP
+docker compose up -d minio minio-init
+docker compose logs minio-init   # 最后一行应为 minio init done
+Test-NetConnection 127.0.0.1 -Port 9000
+```
+
+- `minio-init` 会自动创建 bucket `bd-culture`，并通过 `infra/minio/cors.xml` 允许 `http://localhost:5173` / `http://127.0.0.1:5173` 的浏览器直传；控制台为 `http://localhost:9001`（`minioadmin` / `minioadmin`）。
+- Presign 成功但上传面板显示 `Failed to fetch` 时，按顺序检查：① 9000 端口未监听（MinIO 未启动）；② `minio-init` 日志是否有 bucket/CORS 错误；③ 预签名 URL 中是否出现 `x-amz-checksum-*`（新版 AWS SDK 默认 checksum 会导致 MinIO 直传失败，`StorageService` 已用 `requestChecksumCalculation: 'WHEN_REQUIRED'` 关闭）。
+- MinIO 已不再发布 Windows 原生二进制；无 Docker/WSL2 时只能配置可访问的远程 S3（`S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET`），否则上传不可用。
+
 ## 前端
 
 ```powershell

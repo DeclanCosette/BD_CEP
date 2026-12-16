@@ -9,15 +9,21 @@ import BaseAvatar from '@/components/base/BaseAvatar.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 import BaseEmpty from '@/components/base/BaseEmpty.vue';
 import BaseIcon from '@/components/base/BaseIcon.vue';
+import BaseModal from '@/components/base/BaseModal.vue';
 import BaseProgress from '@/components/base/BaseProgress.vue';
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
+import BaseTextarea from '@/components/base/BaseTextarea.vue';
 import RichBody from '@/components/base/RichBody.vue';
+import ActivityFormModal from '../components/ActivityFormModal.vue';
 import {
+  cancelActivity,
   cancelRsvp,
   getActivity,
   rsvpActivity,
+  updateActivity,
   type ActivityDetail,
   type ActivityStatus,
+  type CreateActivityInput,
 } from '../api';
 
 const route = useRoute();
@@ -154,6 +160,73 @@ function errorText(err: unknown): string {
 function backToClub() {
   void router.push(`/clubs/${clubId.value}`);
 }
+
+const editOpen = ref(false);
+const editing = ref(false);
+const cancelOpen = ref(false);
+const cancelling = ref(false);
+const cancelReason = ref('');
+const actionError = ref('');
+
+async function submitEdit(input: CreateActivityInput & { clubId: string }) {
+  const act = activity.value;
+  if (!act || editing.value) return;
+  editing.value = true;
+  actionError.value = '';
+  try {
+    await updateActivity(
+      act.clubId,
+      act.id,
+      {
+        title: input.title,
+        description: input.description,
+        startAt: input.startAt,
+        endAt: input.endAt,
+        place: input.place,
+        quota: input.quota,
+        waitlistEnabled: input.waitlistEnabled,
+      },
+      act.version,
+    );
+    editOpen.value = false;
+    success('活动已更新');
+    await load();
+  } catch (err) {
+    actionError.value = errorText(err);
+    toastError(actionError.value);
+  } finally {
+    editing.value = false;
+  }
+}
+
+function openCancel() {
+  cancelReason.value = '';
+  actionError.value = '';
+  cancelOpen.value = true;
+}
+
+async function submitCancel() {
+  const act = activity.value;
+  if (!act || cancelling.value) return;
+  const reason = cancelReason.value.trim();
+  if (reason.length < 1) {
+    actionError.value = '请填写取消理由';
+    return;
+  }
+  cancelling.value = true;
+  actionError.value = '';
+  try {
+    await cancelActivity(act.clubId, act.id, reason);
+    cancelOpen.value = false;
+    success('活动已取消');
+    await load();
+  } catch (err) {
+    actionError.value = errorText(err);
+    toastError(actionError.value);
+  } finally {
+    cancelling.value = false;
+  }
+}
 </script>
 
 <template>
@@ -187,7 +260,6 @@ function backToClub() {
           <span class="activity-hero__weekday">{{ weekday(activity.startAt) }}</span>
         </div>
         <div class="activity-hero__text">
-          <p class="eyebrow">社团活动 · {{ formatDate(activity.startAt, false) }}</p>
           <div class="activity-hero__title-row">
             <h1 class="activity-hero__title">{{ activity.title }}</h1>
             <span class="act-pill" :class="statusTone">{{ STATUS_LABEL[activity.status] }}</span>
@@ -199,6 +271,22 @@ function backToClub() {
           </p>
         </div>
         <div class="activity-hero__actions">
+          <BaseButton
+            v-if="activity.manager?.canEdit"
+            size="sm"
+            variant="soft"
+            @click="editOpen = true"
+          >
+            编辑活动
+          </BaseButton>
+          <BaseButton
+            v-if="activity.manager?.canCancel"
+            size="sm"
+            variant="ghost"
+            @click="openCancel"
+          >
+            取消活动
+          </BaseButton>
           <BaseButton
             v-if="can('clubs.join') && activity.status !== 'draft'"
             :variant="signupStatus ? 'ghost' : 'primary'"
@@ -279,6 +367,38 @@ function backToClub() {
         </aside>
       </div>
     </template>
+
+    <ActivityFormModal
+      v-model:open="editOpen"
+      :activity="activity"
+      :loading="editing"
+      @submit="submitEdit"
+    />
+
+    <BaseModal
+      v-model:open="cancelOpen"
+      title="取消活动"
+      size="sm"
+      labelled-by="cancel-activity-title"
+    >
+      <div class="cancel-dialog">
+        <p class="cancel-dialog__copy">
+          取消后，所有已报名和候补的同事都会收到通知。此操作不可撤销。
+        </p>
+        <BaseTextarea
+          v-model="cancelReason"
+          label="取消理由"
+          placeholder="例如：场地临时不可用，活动改期"
+          :rows="3"
+          :maxlength="200"
+          :error="actionError"
+        />
+      </div>
+      <template #footer="{ close }">
+        <BaseButton variant="ghost" :disabled="cancelling" @click="close">再想想</BaseButton>
+        <BaseButton variant="primary" :loading="cancelling" @click="submitCancel">确认取消</BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -375,6 +495,22 @@ function backToClub() {
 
 .activity-hero__actions {
   flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cancel-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cancel-dialog__copy {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
 }
 
 .act-pill {

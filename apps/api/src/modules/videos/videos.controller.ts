@@ -18,6 +18,7 @@ import type { JwtPayload } from '../../common/request-types';
 import {
   ArchiveVideoDto,
   CreateVideoDto,
+  EndLiveDto,
   PlaybackTicketDto,
   PublishVideoDto,
   ReserveVideoDto,
@@ -110,6 +111,18 @@ export class VideosController {
     @ReqMeta() meta: RequestMeta,
   ) {
     return this.videos.publish(actorOf(user), id, dto ?? {}, meta);
+  }
+
+  @Post(':id/live/end')
+  @HttpCode(200)
+  @Permissions('videos.live.end')
+  endLive(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+    @Body() dto: EndLiveDto,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.videos.endLive(actorOf(user), id, dto ?? {}, meta);
   }
 
   @Post(':id/archive')

@@ -122,7 +122,6 @@ function copyLink(id: string) {
   <div class="docs-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">知识库 · 文档</p>
         <h1 class="page-title">知识库</h1>
         <p class="page-desc">{{ totalHint }}，写下来，让下一个人少走弯路。</p>
       </div>

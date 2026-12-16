@@ -4,27 +4,22 @@ import { ApiError } from '@/api/client';
 import { useInfiniteList } from '@/composables/useInfinite';
 import { usePermission } from '@/composables/usePermission';
 import { useToast } from '@/composables/useToast';
-import { relativeTime } from '@/lib/date';
 import BaseAvatar from '@/components/base/BaseAvatar.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
-import BaseCard from '@/components/base/BaseCard.vue';
-import BaseChip from '@/components/base/BaseChip.vue';
 import BaseEmpty from '@/components/base/BaseEmpty.vue';
 import BaseIcon from '@/components/base/BaseIcon.vue';
-import BaseInput from '@/components/base/BaseInput.vue';
-import BaseModal from '@/components/base/BaseModal.vue';
-import BaseSelect from '@/components/base/BaseSelect.vue';
-import BaseSkeleton from '@/components/base/BaseSkeleton.vue';
-import BaseTextarea from '@/components/base/BaseTextarea.vue';
+import AdminModal from './AdminModal.vue';
 import {
   changeAdminMemberRole,
   changeAdminMemberStatus,
   fetchAdminMembers,
+  fetchAdminRoles,
   type AdminMember,
   type AdminMemberPage,
   type AdminMemberRole,
   type AdminMemberRoleFilter,
   type AdminMemberStatusFilter,
+  type AdminRolesResponse,
   type AssignableRole,
 } from '../api';
 
@@ -54,25 +49,34 @@ const STATUS_OPTIONS = [
   { value: 'all', label: '全部状态' },
 ];
 
-const ASSIGNABLE_OPTIONS = [
+const ASSIGNABLE_OPTIONS: Array<{ value: AssignableRole; label: string }> = [
   { value: 'employee', label: '员工' },
   { value: 'reviewer', label: '审核员' },
   { value: 'admin', label: '管理员' },
 ];
 
+const ROLE_COLUMNS: Array<{ key: 'employee' | 'reviewer' | 'admin' | 'ceo'; label: string }> = [
+  { key: 'employee', label: '员工' },
+  { key: 'reviewer', label: '审核员' },
+  { key: 'admin', label: '管理员' },
+  { key: 'ceo', label: 'CEO' },
+];
+
 const q = ref('');
 const role = ref<AdminMemberRoleFilter>('all');
 const status = ref<AdminMemberStatusFilter>('active');
-const deptId = ref<string | null>(null);
+const deptId = ref('all');
 
-const deptOptions = ref<Array<{ value: string; label: string }>>([]);
+const deptOptions = ref<Array<{ value: string; label: string }>>([{ value: 'all', label: '全部部门' }]);
+const total = ref(0);
+const roleCounts = ref<Record<string, number>>({});
 
 function fetchPage(cursor?: string): Promise<AdminMemberPage> {
   return fetchAdminMembers({
     q: q.value.trim() || undefined,
     role: role.value,
     status: status.value,
-    deptId: deptId.value ?? undefined,
+    deptId: deptId.value !== 'all' ? deptId.value : undefined,
     cursor,
     limit: 20,
   }).then((page) => {
@@ -81,8 +85,13 @@ function fetchPage(cursor?: string): Promise<AdminMemberPage> {
       for (const item of page.items) {
         if (item.deptId && item.dept) seen.set(item.deptId, item.dept);
       }
-      deptOptions.value = [...seen.entries()].map(([value, label]) => ({ value, label }));
+      deptOptions.value = [
+        { value: 'all', label: '全部部门' },
+        ...[...seen.entries()].map(([value, label]) => ({ value, label })),
+      ];
     }
+    total.value = page.total ?? 0;
+    if (page.roleCounts) roleCounts.value = page.roleCounts;
     return page;
   });
 }
@@ -91,19 +100,48 @@ const list = useInfiniteList<AdminMember>(fetchPage);
 
 function applyFilters() {
   void list.reload();
+  void loadRoles();
 }
 
 function clearFilters() {
   q.value = '';
   role.value = 'all';
   status.value = 'active';
-  deptId.value = null;
+  deptId.value = 'all';
   void list.reload();
 }
 
-function statusTone(item: AdminMember): 'olive' | 'default' {
-  return item.status === 'active' ? 'olive' : 'default';
+// ------------------------------------------------------------- 权限模型
+
+const roles = ref<AdminRolesResponse | null>(null);
+const rolesLoading = ref(true);
+const rolesError = ref('');
+
+async function loadRoles() {
+  rolesLoading.value = true;
+  rolesError.value = '';
+  try {
+    roles.value = await fetchAdminRoles();
+  } catch (e) {
+    rolesError.value = e instanceof ApiError ? e.message : '权限模型加载失败，请稍后重试';
+  } finally {
+    rolesLoading.value = false;
+  }
 }
+
+const roleStats = computed(() => {
+  const source = roleCounts.value;
+  const byRole = new Map((roles.value?.roles ?? []).map((item) => [item.code, item.userCount]));
+  const countOf = (code: AdminMemberRole) =>
+    typeof byRole.get(code) === 'number' ? byRole.get(code)! : source[code] ?? 0;
+  const rows = [
+    { key: 'admin', label: '管理员', count: countOf('admin') },
+    { key: 'reviewer', label: '审核员', count: countOf('reviewer') },
+    { key: 'employee', label: '普通员工', count: countOf('employee') },
+  ];
+  if (countOf('ceo') > 0) rows.push({ key: 'ceo', label: 'CEO', count: countOf('ceo') });
+  return rows;
+});
 
 // ------------------------------------------------------------- 角色变更弹窗
 
@@ -114,9 +152,18 @@ const roleReason = ref('');
 const roleConfirm = ref(false);
 const roleSaving = ref(false);
 
-function openRoleModal(member: AdminMember) {
+function onRoleSelectChange(member: AdminMember, event: Event) {
+  const select = event.target as HTMLSelectElement;
+  const next = select.value as AssignableRole;
+  select.value = member.role;
+  if (next === member.role) return;
+  if (!canWrite.value) return;
+  openRoleModal(member, next);
+}
+
+function openRoleModal(member: AdminMember, next?: AssignableRole) {
   roleTarget.value = member;
-  roleValue.value = member.role === 'ceo' ? 'employee' : (member.role as AssignableRole);
+  roleValue.value = next ?? (member.role === 'ceo' ? 'employee' : (member.role as AssignableRole));
   roleReason.value = '';
   roleConfirm.value = false;
   roleOpen.value = true;
@@ -138,6 +185,7 @@ async function submitRole() {
     toast.success(`${result.name} 的角色已调整为「${ROLE_LABELS[result.role]}」`);
     roleOpen.value = false;
     await list.reload();
+    await loadRoles();
   } catch (e) {
     toast.error(errorText(e, '角色修改失败，请稍后重试'));
   } finally {
@@ -157,16 +205,16 @@ const nextStatus = computed(() =>
   statusTarget.value?.status === 'active' ? 'disabled' : 'active',
 );
 
+const statusValid = computed(
+  () => !!statusTarget.value && statusReason.value.trim().length >= 5 && statusConfirm.value,
+);
+
 function openStatusModal(member: AdminMember) {
   statusTarget.value = member;
   statusReason.value = '';
   statusConfirm.value = false;
   statusOpen.value = true;
 }
-
-const statusValid = computed(
-  () => !!statusTarget.value && statusReason.value.trim().length >= 5 && statusConfirm.value,
-);
 
 async function submitStatus() {
   if (!statusTarget.value || !statusValid.value || statusSaving.value) return;
@@ -181,8 +229,9 @@ async function submitStatus() {
     toast.success(`${result.name} 已${verb}`);
     statusOpen.value = false;
     await list.reload();
+    await loadRoles();
   } catch (e) {
-    toast.error(errorText(e, `操作失败，请稍后重试`));
+    toast.error(errorText(e, '操作失败，请稍后重试'));
   } finally {
     statusSaving.value = false;
   }
@@ -194,275 +243,250 @@ function errorText(value: unknown, fallback: string): string {
 }
 
 watch([role, status, deptId], applyFilters);
+
+void loadRoles();
 </script>
 
 <template>
   <div class="admin-tab">
-    <BaseCard pad>
-      <div class="admin-filters">
-        <div class="admin-filters__search">
-          <BaseInput
-            v-model="q"
-            type="search"
-            placeholder="搜索姓名或工号"
-            inputmode="search"
-            @keydown.enter="applyFilters"
-          />
+    <div class="adm-grid">
+      <section class="adm-card">
+        <h3 class="side-t">
+          成员 <span class="pill">{{ total }}</span>
+        </h3>
+
+        <div class="adm-filters">
+          <label class="adm-field adm-field--wide">
+            <span>搜索</span>
+            <input
+              v-model="q"
+              type="search"
+              placeholder="搜索姓名或工号"
+              inputmode="search"
+              aria-label="搜索姓名或工号"
+              @keydown.enter="applyFilters"
+            />
+          </label>
+          <label class="adm-field">
+            <span>部门</span>
+            <select v-model="deptId" aria-label="部门">
+              <option v-for="opt in deptOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            </select>
+          </label>
+          <label class="adm-field">
+            <span>角色</span>
+            <select v-model="role" aria-label="角色">
+              <option v-for="opt in ROLE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            </select>
+          </label>
+          <label class="adm-field">
+            <span>状态</span>
+            <select v-model="status" aria-label="状态">
+              <option v-for="opt in STATUS_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            </select>
+          </label>
+          <div class="adm-filters__actions">
+            <BaseButton variant="ghost" size="sm" @click="clearFilters">重置</BaseButton>
+            <BaseButton variant="soft" size="sm" @click="applyFilters">
+              <BaseIcon name="searchSmall" :size="14" />查询
+            </BaseButton>
+          </div>
         </div>
-        <BaseSelect v-model="deptId" :options="deptOptions" placeholder="全部部门" label="部门" />
-        <BaseSelect v-model="role" :options="ROLE_OPTIONS" label="角色" />
-        <BaseSelect v-model="status" :options="STATUS_OPTIONS" label="状态" />
-        <div class="admin-filters__actions">
-          <BaseButton variant="ghost" size="sm" @click="clearFilters">重置</BaseButton>
-          <BaseButton variant="soft" size="sm" @click="applyFilters">
-            <BaseIcon name="searchSmall" :size="14" />查询
+
+        <div v-if="list.loading.value" class="mem-list">
+          <div v-for="i in 6" :key="i" class="adm-skeleton-row"></div>
+        </div>
+
+        <BaseEmpty v-else-if="list.error.value" title="成员加载失败" desc="请稍后重试" icon="info">
+          <BaseButton variant="ghost" size="sm" @click="applyFilters">
+            <BaseIcon name="refresh" :size="14" />重试
           </BaseButton>
+        </BaseEmpty>
+
+        <div v-else-if="list.items.value.length === 0" class="adm-empty-inline">
+          <BaseEmpty title="没有匹配成员" desc="调整筛选条件再试试，或清空筛选。" icon="users">
+            <BaseButton variant="ghost" size="sm" @click="clearFilters">清空筛选</BaseButton>
+          </BaseEmpty>
         </div>
-      </div>
-    </BaseCard>
 
-    <BaseCard pad>
-      <div v-if="list.loading.value" class="admin-member-skeleton">
-        <BaseSkeleton v-for="i in 6" :key="i" height="44px" />
-      </div>
+        <template v-else>
+          <div class="mem-list">
+            <div v-for="member in list.items.value" :key="member.id" class="mem-row">
+              <BaseAvatar :name="member.name" :src="member.avatarUrl" size="sm" />
+              <span class="mem-b">
+                <b>
+                  {{ member.name }}
+                  <span v-if="member.status !== 'active'" class="pill mute">已停用</span>
+                </b>
+                <i>{{ member.dept ?? '—' }}<template v-if="member.title"> · {{ member.title }}</template></i>
+              </span>
 
-      <BaseEmpty v-else-if="list.error.value" title="成员加载失败" desc="请稍后重试" icon="info">
-        <BaseButton variant="ghost" size="sm" @click="applyFilters">
-          <BaseIcon name="refresh" :size="14" />重试
-        </BaseButton>
-      </BaseEmpty>
-
-      <BaseEmpty v-else-if="list.items.value.length === 0" title="没有匹配的成员" desc="调整筛选条件再试试。" icon="users" />
-
-      <template v-else>
-        <table class="table admin-members">
-          <thead>
-            <tr>
-              <th>成员</th>
-              <th>部门</th>
-              <th>职位</th>
-              <th>角色</th>
-              <th>状态</th>
-              <th>最近登录</th>
-              <th class="admin-members__op">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="member in list.items.value" :key="member.id">
-              <td>
-                <div class="admin-member">
-                  <BaseAvatar :name="member.name" :src="member.avatarUrl" size="sm" />
-                  <span class="admin-member__name">{{ member.name }}</span>
-                </div>
-              </td>
-              <td>{{ member.dept ?? '—' }}</td>
-              <td>{{ member.title ?? '—' }}</td>
-              <td>
-                <BaseChip :tone="member.role === 'admin' ? 'accent' : 'default'">
-                  {{ ROLE_LABELS[member.role] }}
-                </BaseChip>
-              </td>
-              <td>
-                <BaseChip :tone="statusTone(member)">
-                  {{ member.status === 'active' ? '在职' : '已停用' }}
-                </BaseChip>
-              </td>
-              <td class="admin-members__time">
-                {{ member.lastLogin ? relativeTime(member.lastLogin) : '—' }}
-              </td>
-              <td class="admin-members__op">
-                <div class="admin-members__actions">
-                  <BaseButton
-                    v-if="canWrite && member.role !== 'ceo'"
-                    variant="ghost"
-                    size="sm"
-                    @click="openRoleModal(member)"
+              <span v-if="member.role === 'ceo'" class="pill">CEO · 固定</span>
+              <span v-else class="mem-actions">
+                <select
+                  class="role-sel"
+                  :disabled="!canWrite"
+                  :aria-label="`${member.name} 的角色`"
+                  @change="onRoleSelectChange(member, $event)"
+                >
+                  <option
+                    v-for="opt in ASSIGNABLE_OPTIONS"
+                    :key="opt.value"
+                    :value="opt.value"
+                    :selected="opt.value === member.role"
                   >
-                    改角色
-                  </BaseButton>
-                  <BaseButton
-                    v-if="canWrite && member.role !== 'ceo'"
-                    :variant="member.status === 'active' ? 'danger' : 'soft'"
-                    size="sm"
-                    @click="openStatusModal(member)"
-                  >
-                    {{ member.status === 'active' ? '停用' : '启用' }}
-                  </BaseButton>
-                  <span v-if="!canWrite" class="admin-members__readonly">只读</span>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                    {{ opt.label }}
+                  </option>
+                </select>
+                <button
+                  v-if="canWrite"
+                  class="mini-btn"
+                  :class="{ danger: member.status === 'active' }"
+                  type="button"
+                  @click="openStatusModal(member)"
+                >
+                  {{ member.status === 'active' ? '停用' : '启用' }}
+                </button>
+              </span>
+            </div>
+          </div>
 
-        <div v-if="list.hasMore.value" class="admin-more">
-          <BaseButton variant="ghost" :loading="list.loadingMore.value" @click="list.loadMore()">
-            加载更多
-          </BaseButton>
-        </div>
-      </template>
-    </BaseCard>
+          <div v-if="list.hasMore.value" class="adm-more">
+            <BaseButton variant="ghost" size="sm" :loading="list.loadingMore.value" @click="list.loadMore()">
+              加载更多
+            </BaseButton>
+          </div>
+        </template>
 
-    <BaseModal v-model:open="roleOpen" title="调整成员角色" size="sm" labelled-by="role-modal-title">
-      <div v-if="roleTarget" class="admin-modal">
-        <p class="admin-modal__target">
-          {{ roleTarget.name }} · 当前角色「{{ ROLE_LABELS[roleTarget.role] }}」
+        <p class="adm-note">
+          角色改了即时生效：把一个人设为「审核员」，他刷新后就能看到后台的审核队列。
         </p>
-        <BaseSelect v-model="roleValue" :options="ASSIGNABLE_OPTIONS" label="新角色" />
-        <BaseTextarea
-          v-model="roleReason"
-          label="变更原因"
-          placeholder="至少 5 个字，将写入审计日志"
-          :rows="3"
-          :maxlength="100"
-        />
-        <label class="admin-modal__confirm">
+      </section>
+
+      <section class="adm-card">
+        <h3 class="side-t">权限模型</h3>
+
+        <div v-if="rolesLoading" class="adm-skeleton-row" style="height: 140px"></div>
+        <div v-else-if="rolesError" class="strategy-error">
+          <p class="adm-muted adm-sm">{{ rolesError }}</p>
+          <BaseButton variant="ghost" size="sm" @click="loadRoles">
+            <BaseIcon name="refresh" :size="14" />重试
+          </BaseButton>
+        </div>
+        <template v-else-if="roles">
+          <div class="perm-table" role="table" aria-label="角色权限模型">
+            <div class="perm-head" role="row">
+              <span role="columnheader">能力</span>
+              <span v-for="col in ROLE_COLUMNS" :key="col.key" role="columnheader">{{ col.label }}</span>
+            </div>
+            <div v-for="row in roles.matrix" :key="row.capability" class="perm-row" role="row">
+              <span role="cell">{{ row.capability }}</span>
+              <span v-for="col in ROLE_COLUMNS" :key="col.key" role="cell">
+                <span v-if="row[col.key]" class="perm-ico" aria-label="有权限">
+                  <BaseIcon name="check" :size="13" />
+                </span>
+                <i v-else class="dash" aria-label="无权限">—</i>
+              </span>
+            </div>
+          </div>
+
+          <div class="state-list perm-stats">
+            <div v-for="row in roleStats" :key="row.key" class="state-row">
+              <span>{{ row.label }}</span>
+              <b>{{ row.count }}</b>
+            </div>
+          </div>
+        </template>
+      </section>
+    </div>
+
+    <AdminModal
+      v-model:open="roleOpen"
+      title="调整成员角色"
+      :subtitle="roleTarget ? `${roleTarget.name} · 当前角色「${ROLE_LABELS[roleTarget.role]}」` : ''"
+      :busy="roleSaving"
+    >
+      <form class="adm-modal-body" @submit.prevent="submitRole">
+        <label class="adm-field">
+          <span>新角色</span>
+          <select v-model="roleValue" name="role">
+            <option v-for="opt in ASSIGNABLE_OPTIONS" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
+        </label>
+        <label class="adm-field">
+          <span>变更原因</span>
+          <textarea
+            v-model="roleReason"
+            rows="3"
+            maxlength="100"
+            placeholder="至少 5 个字，将写入审计日志"
+          ></textarea>
+          <span class="adm-field__hint">至少 5 字（{{ roleReason.trim().length }}/100）</span>
+        </label>
+        <label class="adm-confirm">
           <input v-model="roleConfirm" type="checkbox" />
           <span>我已确认角色变更，修改后该成员现有会话将失效。</span>
         </label>
-      </div>
-      <template #footer="{ close }">
-        <BaseButton variant="ghost" @click="close">取消</BaseButton>
-        <BaseButton variant="primary" :loading="roleSaving" :disabled="!roleValid" @click="submitRole">
-          确认调整
-        </BaseButton>
-      </template>
-    </BaseModal>
+        <div class="adm-modal-actions">
+          <button class="btn btn--ghost" type="button" @click="roleOpen = false">取消</button>
+          <button class="btn btn--primary" type="submit" :disabled="!roleValid || roleSaving">
+            {{ roleSaving ? '提交中…' : '确认调整' }}
+          </button>
+        </div>
+      </form>
+    </AdminModal>
 
-    <BaseModal v-model:open="statusOpen" :title="nextStatus === 'disabled' ? '停用成员' : '启用成员'" size="sm" labelled-by="status-modal-title">
-      <div v-if="statusTarget" class="admin-modal">
-        <p class="admin-modal__target">
-          {{ statusTarget.name }} · {{ nextStatus === 'disabled' ? '停用后将撤销其全部会话' : '启用后该成员可重新登录' }}
-        </p>
-        <BaseTextarea
-          v-model="statusReason"
-          label="操作原因"
-          placeholder="至少 5 个字，将写入审计日志"
-          :rows="3"
-          :maxlength="100"
-        />
-        <label class="admin-modal__confirm">
+    <AdminModal
+      v-model:open="statusOpen"
+      :title="nextStatus === 'disabled' ? '停用成员' : '启用成员'"
+      :subtitle="statusTarget
+        ? `${statusTarget.name} · ${nextStatus === 'disabled' ? '停用后将撤销其全部会话' : '启用后该成员可重新登录'}`
+        : ''"
+      :busy="statusSaving"
+    >
+      <form class="adm-modal-body" @submit.prevent="submitStatus">
+        <label class="adm-field">
+          <span>操作原因</span>
+          <textarea
+            v-model="statusReason"
+            rows="3"
+            maxlength="100"
+            placeholder="至少 5 个字，将写入审计日志"
+          ></textarea>
+          <span class="adm-field__hint">至少 5 字（{{ statusReason.trim().length }}/100）</span>
+        </label>
+        <label class="adm-confirm">
           <input v-model="statusConfirm" type="checkbox" />
           <span>我已确认执行该操作。</span>
         </label>
-      </div>
-      <template #footer="{ close }">
-        <BaseButton variant="ghost" @click="close">取消</BaseButton>
-        <BaseButton
-          :variant="nextStatus === 'disabled' ? 'danger' : 'primary'"
-          :loading="statusSaving"
-          :disabled="!statusValid"
-          @click="submitStatus"
-        >
-          确认{{ nextStatus === 'disabled' ? '停用' : '启用' }}
-        </BaseButton>
-      </template>
-    </BaseModal>
+        <div class="adm-modal-actions">
+          <button class="btn btn--ghost" type="button" @click="statusOpen = false">取消</button>
+          <button class="btn btn--primary" type="submit" :disabled="!statusValid || statusSaving">
+            {{ statusSaving ? '提交中…' : `确认${nextStatus === 'disabled' ? '停用' : '启用'}` }}
+          </button>
+        </div>
+      </form>
+    </AdminModal>
   </div>
 </template>
 
+<style scoped src="../admin-ui.css"></style>
 <style scoped>
-.admin-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.admin-filters {
-  display: grid;
-  grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(130px, 1fr)) auto;
-  gap: 12px;
-  align-items: end;
-}
-
-.admin-filters__search {
-  min-width: 0;
-}
-
-.admin-filters__actions {
-  display: flex;
-  gap: 8px;
-  padding-bottom: 2px;
-}
-
-.admin-member-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.admin-member {
+.mem-actions {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 0;
+  gap: 4px;
+  margin-left: auto;
 }
-
-.admin-member__name {
-  font-size: 13.5px;
-  color: var(--ink);
+.mem-actions .role-sel {
+  margin-left: 0;
 }
-
-.admin-members__time {
-  color: var(--ink-3);
-  font-size: 12.5px;
-  white-space: nowrap;
+.perm-stats {
+  margin-top: 12px;
 }
-
-.admin-members__op {
-  text-align: right;
-}
-
-.admin-members__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
-.admin-members__readonly {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.admin-more {
-  display: flex;
-  justify-content: center;
-  padding-top: 14px;
-}
-
-.admin-modal {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.admin-modal__target {
-  font-size: 13.5px;
-  color: var(--ink-2);
-}
-
-.admin-modal__confirm {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink-2);
-  line-height: 1.5;
-}
-
-.admin-modal__confirm input {
-  margin-top: 2px;
-  accent-color: var(--accent);
-}
-
-@media (max-width: 900px) {
-  .admin-filters {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .admin-filters__actions {
-    grid-column: 1 / -1;
-  }
+.adm-empty-inline {
+  padding: 8px 0;
 }
 </style>

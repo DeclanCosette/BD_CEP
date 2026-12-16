@@ -318,9 +318,12 @@ export class ClubsService {
     const cursor = decodeCursor<SkipCursor>(query.cursor);
     const skip = cursor?.skip ?? 0;
     const now = new Date();
+    const isClubManager = club.ownerId === user.sub || user.role === 'admin';
+    // 草稿只对发起人、本社团主理人和管理员可见；普通员工不能借列表接口读取他人草稿。
+    const includeArchived = Boolean(query.includeArchived && isClubManager);
 
     const where: Record<string, unknown> = { clubId, deletedAt: null };
-    if (!query.includeArchived) where.archivedAt = null;
+    if (!includeArchived) where.archivedAt = null;
     if (query.q) where.title = { contains: query.q, mode: 'insensitive' };
 
     switch (query.status ?? 'upcoming') {
@@ -334,8 +337,12 @@ export class ClubsService {
         break;
       case 'draft':
         where.status = 'draft';
+        if (!isClubManager) where.createdBy = user.sub;
         break;
       default:
+        if (!isClubManager) {
+          where.OR = [{ status: { not: 'draft' } }, { createdBy: user.sub }];
+        }
         break;
     }
 
@@ -377,7 +384,16 @@ export class ClubsService {
       where: { activityId, status: 'joined' },
     });
     const isOwner = club?.ownerId === user.sub;
-    const canManage = isOwner || user.role === 'admin';
+    const isCreator = activity.createdBy === user.sub;
+    const canManage = isCreator || isOwner || user.role === 'admin';
+    if (activity.status === 'draft' && !canManage) {
+      throw new DomainError('ACTIVITY_NOT_FOUND', '活动不存在', undefined, 404);
+    }
+    const canEdit =
+      canManage &&
+      !activity.archivedAt &&
+      (activity.status === 'draft' || activity.status === 'published') &&
+      activity.startAt.getTime() > Date.now();
     const summary = (await this.toActivitySummaries([activity], user))[0];
 
     return {
@@ -405,10 +421,10 @@ export class ClubsService {
       },
       manager: canManage
         ? {
-            canEdit: true,
-            canCancel: activity.status === 'published' && activity.startAt > new Date(),
-            canArchive: activity.startAt < new Date(),
-            canViewRoster: true,
+            canEdit,
+            canCancel: canEdit,
+            canArchive: (isOwner || user.role === 'admin') && activity.startAt < new Date(),
+            canViewRoster: isOwner || user.role === 'admin',
             canExport: false,
             canCheckin: false,
             checkedInCount: 0,
@@ -424,9 +440,6 @@ export class ClubsService {
   async createActivity(clubId: string, dto: CreateActivityDto, user: JwtPayload, meta: RequestMeta) {
     const club = await this.prisma.club.findUnique({ where: { id: clubId } });
     if (!club) throw new DomainError('CLUB_NOT_FOUND', '社团不存在', undefined, 404);
-    if (club.ownerId !== user.sub && user.role !== 'admin') {
-      throw new DomainError('FORBIDDEN_ROLE', '只有社团负责人可以创建活动', undefined, 403);
-    }
     if (dto.clubId && dto.clubId !== clubId) {
       throw new DomainError('VALIDATION_FAILED', '路径社团与请求社团不一致', { field: 'clubId' }, 422);
     }
@@ -485,8 +498,36 @@ export class ClubsService {
     });
     if (!activity) throw new DomainError('ACTIVITY_NOT_FOUND', '活动不存在', undefined, 404);
     const club = await this.prisma.club.findUnique({ where: { id: clubId } });
-    if (club?.ownerId !== user.sub && user.role !== 'admin') {
-      throw new DomainError('FORBIDDEN_ROLE', '只有社团负责人可以修改活动', undefined, 403);
+    if (
+      activity.createdBy !== user.sub &&
+      club?.ownerId !== user.sub &&
+      user.role !== 'admin'
+    ) {
+      throw new DomainError(
+        'FORBIDDEN_ROLE',
+        '只有活动发起人或社团负责人可以修改活动',
+        undefined,
+        403,
+      );
+    }
+    if (
+      activity.archivedAt ||
+      (activity.status !== 'draft' && activity.status !== 'published') ||
+      activity.startAt.getTime() <= Date.now()
+    ) {
+      throw new DomainError('ACTIVITY_INVALID_STATE', '活动已开始或已结束，无法修改', undefined, 409);
+    }
+    const nextStartAt = dto.startAt ? new Date(dto.startAt) : activity.startAt;
+    if (Number.isNaN(nextStartAt.getTime())) {
+      throw new DomainError('VALIDATION_FAILED', '开始时间格式无效', { field: 'startAt' }, 422);
+    }
+    if (dto.startAt && nextStartAt.getTime() <= Date.now()) {
+      throw new DomainError('VALIDATION_FAILED', '开始时间必须晚于当前时间', { field: 'startAt' }, 422);
+    }
+    const nextEndAt =
+      dto.endAt === undefined ? activity.endAt : dto.endAt ? new Date(dto.endAt) : null;
+    if (nextEndAt && nextEndAt.getTime() <= nextStartAt.getTime()) {
+      throw new DomainError('VALIDATION_FAILED', '结束时间必须晚于开始时间', { field: 'endAt' }, 422);
     }
     if (ifMatch) {
       const match = /v(\d+)/.exec(ifMatch);
@@ -543,8 +584,8 @@ export class ClubsService {
         data: {
           title: dto.title ?? undefined,
           description: dto.description ?? undefined,
-          startAt: dto.startAt ? new Date(dto.startAt) : undefined,
-          endAt: dto.endAt === undefined ? undefined : dto.endAt ? new Date(dto.endAt) : null,
+          startAt: dto.startAt ? nextStartAt : undefined,
+          endAt: dto.endAt === undefined ? undefined : nextEndAt,
           place: dto.place ?? undefined,
           quota,
           joinedCount,
@@ -616,7 +657,8 @@ export class ClubsService {
       if (activity.startAt.getTime() <= now.getTime()) {
         throw new DomainError('ACTIVITY_ALREADY_STARTED', '活动已开始，无法报名', undefined, 409);
       }
-      if (activity.rsvpDeadlineAt && activity.rsvpDeadlineAt.getTime() < now.getTime()) {
+      const effectiveDeadline = this.effectiveRsvpDeadline(activity);
+      if (effectiveDeadline.getTime() < now.getTime()) {
         throw new DomainError('ACTIVITY_RSVP_CLOSED', '已过报名截止时间', undefined, 409);
       }
 
@@ -706,7 +748,7 @@ export class ClubsService {
       joinedCount: result.joinedCount,
       waitlistCount: result.waitlistCount,
       quota: result.activity.quota,
-      rsvpDeadlineAt: (result.activity.rsvpDeadlineAt ?? result.activity.startAt).toISOString(),
+      rsvpDeadlineAt: this.effectiveRsvpDeadline(result.activity).toISOString(),
       signupAt: result.signup.signupAt.toISOString(),
       createdAt: result.signup.createdAt.toISOString(),
       idempotentReplay: result.replay,
@@ -854,8 +896,17 @@ export class ClubsService {
     });
     if (!activity) throw new DomainError('ACTIVITY_NOT_FOUND', '活动不存在', undefined, 404);
     const club = await this.prisma.club.findUnique({ where: { id: clubId } });
-    if (club?.ownerId !== user.sub && user.role !== 'admin') {
-      throw new DomainError('CLUB_NOT_HOST', '只有社团负责人可以取消活动', undefined, 403);
+    if (
+      activity.createdBy !== user.sub &&
+      club?.ownerId !== user.sub &&
+      user.role !== 'admin'
+    ) {
+      throw new DomainError(
+        'FORBIDDEN_ROLE',
+        '只有活动发起人或社团负责人可以取消活动',
+        undefined,
+        403,
+      );
     }
     if (activity.status === 'cancelled') {
       return {
@@ -869,6 +920,7 @@ export class ClubsService {
       };
     }
     if (
+      activity.archivedAt ||
       (activity.status !== 'draft' && activity.status !== 'published') ||
       activity.startAt.getTime() <= Date.now()
     ) {
@@ -1011,6 +1063,17 @@ export class ClubsService {
 
   // ------------------------------------------------------------------ 内部
 
+  /** 报名截止：显式截止时间优先，否则默认为活动开始前 24 小时。 */
+  private effectiveRsvpDeadline(activity: {
+    rsvpDeadlineAt: Date | null;
+    startAt: Date;
+  }): Date {
+    return (
+      activity.rsvpDeadlineAt ??
+      new Date(activity.startAt.getTime() - 24 * 60 * 60 * 1000)
+    );
+  }
+
   /** 候补位次：按 signupAt、id 排序，位次从 1 开始。 */
   private async waitlistPosition(
     activityId: string,
@@ -1056,7 +1119,9 @@ export class ClubsService {
     return rows.map((row) => {
       const signup = signupMap.get(row.id);
       const status = signup?.status === 'joined' || signup?.status === 'waitlist' ? signup.status : null;
-      const closed = Boolean(row.rsvpDeadlineAt && row.rsvpDeadlineAt.getTime() < now);
+      const closed = Boolean(
+        this.effectiveRsvpDeadline(row).getTime() < now,
+      );
       const started = row.startAt.getTime() <= now;
       const full = row.joinedCount >= row.quota;
       const canRsvp =
@@ -1079,7 +1144,7 @@ export class ClubsService {
         quota: row.quota,
         joinedCount: row.joinedCount,
         waitlistCount: row.waitlistCount,
-        rsvpDeadlineAt: (row.rsvpDeadlineAt ?? row.startAt).toISOString(),
+        rsvpDeadlineAt: this.effectiveRsvpDeadline(row).toISOString(),
         waitlistEnabled: row.waitlistEnabled,
         archivedAt: row.archivedAt?.toISOString() ?? null,
         viewerSignupStatus: status,

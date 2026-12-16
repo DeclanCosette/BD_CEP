@@ -31,7 +31,7 @@ import {
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
-const { can, isCeo } = usePermission();
+const { can } = usePermission();
 const toast = useToast();
 
 const questionId = computed(() => String(route.params.id ?? ''));
@@ -323,7 +323,7 @@ watch(questionId, () => {
                 class="qa-vote"
                 :class="{ 'is-voted': answer.votedByMe }"
                 :aria-pressed="answer.votedByMe"
-                :disabled="votingId === answer.id || answer.author.id === session.user?.id || isCeo"
+                :disabled="votingId === answer.id || answer.author.id === session.user?.id"
                 :title="answer.author.id === session.user?.id ? '不能给自己的回答投票' : undefined"
                 @click="toggleVote(answer)"
               >
@@ -354,7 +354,7 @@ watch(questionId, () => {
           </article>
         </div>
 
-        <BaseCard v-if="can('qa.answer.create') && !isCeo" class="qa-composer" pad>
+        <BaseCard v-if="can('qa.answer.create')" class="qa-composer" pad>
           <h3 class="qa-composer__title">写下你的回答</h3>
           <BaseTextarea
             v-model="answerBody"

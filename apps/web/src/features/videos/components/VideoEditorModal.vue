@@ -24,19 +24,17 @@ const description = ref('');
 const hostId = ref('');
 const coverKey = ref('');
 const playbackUrl = ref('');
+const streamUrl = ref('');
 const startAt = ref('');
+const endAt = ref('');
 const durationMinutes = ref('');
 
 const isEdit = computed(() => !!props.video);
-const kindOptions = computed<Array<{ value: string; label: string }>>(() => {
-  const options = [
-    { value: 'replay', label: '回放' },
-    { value: 'upcoming', label: '预告' },
-  ];
-  // v1.0 不提供直播创建入口；仅编辑既有直播内容时展示其真实类型。
-  if (props.video?.kind === 'live') options.push({ value: 'live', label: '直播' });
-  return options;
-});
+const kindOptions = computed<Array<{ value: string; label: string }>>(() => [
+  { value: 'replay', label: '回放' },
+  { value: 'upcoming', label: '预告' },
+  { value: 'live', label: '直播' },
+]);
 
 function toLocalInput(iso: string | null): string {
   if (!iso) return '';
@@ -56,7 +54,9 @@ watch(open, (value) => {
   hostId.value = video?.host.id ?? '';
   coverKey.value = '';
   playbackUrl.value = '';
+  streamUrl.value = '';
   startAt.value = toLocalInput(video?.startAt ?? null);
+  endAt.value = toLocalInput(video?.endAt ?? null);
   durationMinutes.value = video?.durationSeconds ? String(Math.round(video.durationSeconds / 60)) : '';
 });
 
@@ -67,6 +67,15 @@ function validate(): string {
   if (kind.value === 'upcoming') {
     if (!startAt.value) return '预告需要填写开播时间';
     if (new Date(startAt.value).getTime() <= Date.now()) return '开播时间需要晚于当前时间';
+  }
+  if (kind.value === 'live') {
+    if (!startAt.value) return '直播需要填写开播时间';
+    if (!isEdit.value && new Date(startAt.value).getTime() <= Date.now()) return '开播时间需要晚于当前时间';
+    if (!endAt.value) return '直播需要填写结束时间';
+    if (new Date(endAt.value).getTime() <= new Date(startAt.value).getTime()) {
+      return '结束时间需要晚于开播时间';
+    }
+    if (!isEdit.value && !streamUrl.value.trim()) return '直播需要填写 FLV 播放地址';
   }
   if (kind.value === 'replay' && !isEdit.value && !playbackUrl.value.trim()) {
     return '回放需要填写播放地址';
@@ -93,6 +102,7 @@ async function submit() {
       description: description.value.trim(),
       hostId: hostId.value.trim() || undefined,
       startAt: startAt.value ? new Date(startAt.value).toISOString() : null,
+      endAt: endAt.value ? new Date(endAt.value).toISOString() : null,
       durationSeconds: durationMinutes.value ? Number(durationMinutes.value) * 60 : null,
     };
     if (!isEdit.value || coverKey.value.trim()) {
@@ -100,6 +110,9 @@ async function submit() {
     }
     if (!isEdit.value || playbackUrl.value.trim()) {
       payload.playbackUrl = playbackUrl.value.trim() || null;
+    }
+    if (!isEdit.value || streamUrl.value.trim()) {
+      payload.streamUrl = streamUrl.value.trim() || null;
     }
     if (props.video) {
       await updateVideo(props.video.id, payload, props.updatedAt);
@@ -140,13 +153,28 @@ async function submit() {
         v-model="startAt"
         label="开播时间"
         type="datetime-local"
-        hint="预告必须填写未来的开播时间"
+        :hint="kind === 'live' ? '直播开始后自动进入直播间' : '预告必须填写未来的开播时间'"
       />
       <BaseInput
+        v-if="kind === 'live'"
+        v-model="endAt"
+        label="结束时间"
+        type="datetime-local"
+        hint="到点自动结束并转回放；管理员/审核员也可提前结束"
+      />
+      <BaseInput
+        v-if="kind === 'live'"
+        v-model="streamUrl"
+        label="直播 FLV 地址"
+        placeholder="https://live.example.com/live/xxx.flv"
+        :hint="isEdit ? '留空则保持不变；仅管理员可见，不会返回给前端' : '发布直播前必填；腾讯云 CSS FLV 播放地址'"
+      />
+      <BaseInput
+        v-if="kind === 'replay'"
         v-model="playbackUrl"
         label="播放地址"
         placeholder="https://... 或对象存储 key"
-        :hint="isEdit ? '留空则保持不变' : '回放必填；预告可留空'"
+        :hint="isEdit ? '留空则保持不变' : '回放必填；预告/直播可留空'"
       />
       <BaseInput v-model="coverKey" label="封面 key" placeholder="可选，来自文件上传" />
 

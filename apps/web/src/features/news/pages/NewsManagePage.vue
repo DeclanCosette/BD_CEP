@@ -226,7 +226,6 @@ onMounted(() => void load(true));
   <div class="manage-page">
     <header class="page-head">
       <div class="page-head__text">
-        <p class="eyebrow">NEWS · MANAGE</p>
         <h1 class="page-title">新闻管理</h1>
         <p class="page-desc">草稿、定时、发布、下架与删除都在这里；头条由阅读量自动计算，不在此设置。</p>
       </div>

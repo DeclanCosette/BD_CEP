@@ -1,5 +1,6 @@
 import { api } from '@/api/client';
 import type {
+  LiveEndResult,
   PlaybackTicket,
   ReservationResult,
   VideoCreateResult,
@@ -8,7 +9,7 @@ import type {
   VideoListResponse,
 } from './types';
 
-export type VideoFilter = 'all' | 'replay' | 'upcoming';
+export type VideoFilter = 'all' | 'live' | 'replay' | 'upcoming';
 
 export function listVideos(query: { kind?: VideoFilter; cursor?: string; limit?: number; scope?: string }) {
   return api<VideoListResponse>('/videos', { query });
@@ -49,7 +50,8 @@ export function updateVideo(id: string, payload: VideoEditorPayload, updatedAt?:
   return api<VideoCreateResult>(`/videos/${id}`, { method: 'PATCH', body: payload, headers });
 }
 
-export function publishVideo(id: string) {  return api<{ id: string; status: string; scheduled: boolean }>(`/videos/${id}/publish`, {
+export function publishVideo(id: string) {
+  return api<{ id: string; status: string; scheduled: boolean }>(`/videos/${id}/publish`, {
     method: 'POST',
     body: { publishedAt: null },
   });
@@ -59,5 +61,12 @@ export function archiveVideo(id: string, reason: string) {
   return api<{ id: string; status: string; archivedAt: string }>(`/videos/${id}/archive`, {
     method: 'POST',
     body: { reason },
+  });
+}
+
+export function endLive(id: string, playbackUrl?: string | null) {
+  return api<LiveEndResult>(`/videos/${id}/live/end`, {
+    method: 'POST',
+    body: { playbackUrl: playbackUrl?.trim() || null },
   });
 }

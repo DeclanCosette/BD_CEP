@@ -559,16 +559,38 @@ model Comment {
 // ---------------- 07 K 吧与雷总在线 ----------------
 
 model Kbar {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   name        String
   icon        String?
   description String?
-  ownerId     String   @map("owner_id")
-  memberCount Int      @default(0) @map("member_count")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  ownerId     String    @map("owner_id")
+  memberCount Int       @default(0) @map("member_count")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedBy   String?   @map("deleted_by")
 
   @@map("kbars")
+}
+
+model KbarApplication {
+  id           String    @id @default(uuid())
+  applicantId  String    @map("applicant_id")
+  name         String
+  description  String
+  reason       String
+  status       String    @default("pending")
+  kbarId       String?   @map("kbar_id")
+  reviewerId   String?   @map("reviewer_id")
+  reviewReason String?   @map("review_reason")
+  reviewedAt   DateTime? @map("reviewed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([applicantId, status])
+  @@index([name])
+  @@map("kbar_applications")
 }
 
 model KbarMember {

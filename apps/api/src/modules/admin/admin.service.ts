@@ -100,17 +100,20 @@ const TARGET_LABELS: Record<string, string> = {
   forum_post: '论坛帖子',
   qa_question: '问答',
   kbar_post: 'K 吧动态',
+  kbar_apply: '开吧申请',
   news: '新闻',
   card_theme: '点赞卡主题',
 };
 const ROLE_MATRIX = [
   { capability: '浏览与发帖', employee: true, reviewer: true, admin: true, ceo: true },
   { capability: '点赞卡 / 投票 / 报名', employee: true, reviewer: true, admin: true, ceo: true },
-  { capability: '进入后台审核队列', employee: false, reviewer: true, admin: true, ceo: false },
-  { capability: '通过/驳回内容', employee: false, reviewer: true, admin: true, ceo: false },
+  { capability: '进入后台审核队列', employee: false, reviewer: true, admin: true, ceo: true },
+  { capability: '通过/驳回内容', employee: false, reviewer: true, admin: true, ceo: true },
   { capability: '首页/关怀/荣誉配置', employee: false, reviewer: false, admin: true, ceo: false },
   { capability: '成员与角色管理', employee: false, reviewer: false, admin: true, ceo: false },
-  { capability: '审计日志', employee: false, reviewer: true, admin: true, ceo: false },
+  { capability: '审计日志', employee: false, reviewer: true, admin: true, ceo: true },
+  { capability: '回复/修改「雷总在线」留言', employee: false, reviewer: false, admin: false, ceo: true },
+  { capability: '隐藏/恢复「雷总在线」留言', employee: false, reviewer: false, admin: true, ceo: true },
   { capability: '清空操作日志', employee: false, reviewer: false, admin: false, ceo: false },
 ];
 
@@ -185,10 +188,40 @@ export class AdminService {
         publishedAt: null,
         sensitiveFields: SENSITIVE_FIELDS[key] ?? [],
         draft: null,
+        ...(key === 'care.config' ? { careStats: await this.careStats() } : {}),
       };
     }
     const actor = row.updatedBy ? await this.directory.userSummary(row.updatedBy) : null;
-    return this.settingView(key, row, actor ? { id: actor.id, name: actor.name } : null);
+    return {
+      ...this.settingView(key, row, actor ? { id: actor.id, name: actor.name } : null),
+      ...(key === 'care.config' ? { careStats: await this.careStats() } : {}),
+    };
+  }
+
+  /** 关怀配置页只读统计：本月各类型领取数（12 §7.3、§2.9.5）。 */
+  private async careStats(): Promise<{ dinner: number; taxi: number; night: number }> {
+    const now = new Date();
+    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const nextKey = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}`;
+    const packages = await this.prisma.carePackage.findMany({
+      where: { type: { in: ['dinner', 'taxi', 'night_snack'] } },
+      select: { id: true, type: true },
+    });
+    const typeByPackage = new Map(packages.map((p) => [p.id, p.type]));
+    const grouped = await this.prisma.careClaim.groupBy({
+      by: ['packageId'],
+      where: { date: { gte: `${monthKey}-01`, lt: `${nextKey}-01` } },
+      _count: { _all: true },
+    });
+    const stats = { dinner: 0, taxi: 0, night: 0 };
+    for (const row of grouped) {
+      const type = typeByPackage.get(row.packageId);
+      if (type === 'dinner') stats.dinner += row._count._all;
+      else if (type === 'taxi') stats.taxi += row._count._all;
+      else if (type === 'night_snack') stats.night += row._count._all;
+    }
+    return stats;
   }
 
   async updateSetting(rawKey: string, dto: UpdateSettingDto, user: JwtPayload, meta: RequestMeta) {
@@ -214,16 +247,39 @@ export class AdminService {
     const before = current ? (current.value as unknown) : null;
     const value = dto.value as Prisma.InputJsonValue;
 
-    const [updated] = await this.prisma.$transaction([
-      this.prisma.adminSetting.upsert({
+    const mirrorPreScreen =
+      key === 'review.config' && isRecord(dto.value)
+        ? typeof dto.value.preScreen === 'boolean'
+          ? dto.value.preScreen
+          : typeof dto.value.enabled === 'boolean'
+            ? dto.value.enabled
+            : null
+        : null;
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.adminSetting.upsert({
         where: { key },
         create: { key, value, version: nextVersion, updatedBy: user.sub },
         update: { value, version: nextVersion, updatedBy: user.sub },
-      }),
-      this.prisma.adminSettingVersion.create({
+      });
+      await tx.adminSettingVersion.create({
         data: { key, version: nextVersion, value, createdBy: user.sub },
-      }),
-    ]);
+      });
+      if (mirrorPreScreen !== null) {
+        // 镜像 review.preScreen 单键，兼容 kbars 等既有读取方（12 §7.5）。
+        await tx.adminSetting.upsert({
+          where: { key: 'review.preScreen' },
+          create: {
+            key: 'review.preScreen',
+            value: mirrorPreScreen,
+            version: 1,
+            updatedBy: user.sub,
+          },
+          update: { value: mirrorPreScreen, version: { increment: 1 }, updatedBy: user.sub },
+        });
+      }
+      return row;
+    });
 
     await this.audit.record({
       actorId: user.sub,
@@ -313,6 +369,7 @@ export class AdminService {
       newsDrafts,
       forumDrafts,
       reviewRow,
+      reviewConfigRow,
       careRow,
       honorRow,
       recent,
@@ -331,6 +388,7 @@ export class AdminService {
       this.prisma.news.count({ where: { deletedAt: null, status: 'draft' } }),
       this.prisma.forumPost.count({ where: { deletedAt: null, status: 'draft' } }),
       this.prisma.adminSetting.findUnique({ where: { key: 'review.preScreen' } }),
+      this.prisma.adminSetting.findUnique({ where: { key: 'review.config' } }),
       this.prisma.adminSetting.findUnique({ where: { key: 'care.config' } }),
       this.prisma.adminSetting.findUnique({ where: { key: 'honor.config' } }),
       this.prisma.auditLog.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 5 }),
@@ -339,13 +397,26 @@ export class AdminService {
     const draftUnpublished = newsDrafts + forumDrafts;
     const interactions = reactions + comments + answers + answerVotes;
 
+    const reviewConfig = isRecord(reviewConfigRow?.value) ? reviewConfigRow.value : null;
+    let preScreen: boolean;
+    if (reviewConfig && typeof reviewConfig.preScreen === 'boolean') {
+      preScreen = reviewConfig.preScreen;
+    } else if (reviewConfig && typeof reviewConfig.enabled === 'boolean') {
+      preScreen = reviewConfig.enabled;
+    } else {
+      preScreen = typeof reviewRow?.value === 'boolean' ? reviewRow.value : true;
+    }
+    const slaHours = reviewConfig
+      ? Math.max(1, Math.min(48, intOf(reviewConfig, 'slaHours', 24)))
+      : 24;
+
     const todos: Array<Record<string, unknown>> = [];
     if (pendingReviews > 0) {
       todos.push({
         key: 'review_pending',
         count: pendingReviews,
         title: '条内容待审核',
-        desc: '先审后发已开启，24 小时内应给出结果',
+        desc: preScreen ? `先审后发已开启，${slaHours} 小时内应给出结果` : `先发后审，${slaHours} 小时内应给出结果`,
         link: '/admin/review',
         severity: 'warning',
       });
@@ -381,11 +452,14 @@ export class AdminService {
       });
     }
 
-    const preScreen = typeof reviewRow?.value === 'boolean' ? reviewRow.value : true;
     const care = careRow?.value ?? {};
     const honor = honorRow?.value ?? {};
-    const anniversaryPopup = boolOf(care, 'anniversaryPopup', true);
-    const blessingWall = boolOf(care, 'blessingWall', true);
+    const anniversaryPopup = boolOf(care, 'anniversaryPopup', boolOf(care, 'anniversaryPopupEnabled', true));
+    const blessingWall = boolOf(
+      care,
+      'blessingWall',
+      boolOf(care, 'wishWallReadOnly', false) ? false : true,
+    );
     const overtimeCareEnabled = boolOf(care, 'overtimeCareEnabled', true);
     const votingEnabled = boolOf(honor, 'votingEnabled', true);
 
@@ -395,7 +469,7 @@ export class AdminService {
         label: '发帖审核',
         value: preScreen ? '先审后发' : '先发后审',
         status: preScreen ? 'on' : 'off',
-        updatedAt: iso(reviewRow?.updatedAt),
+        updatedAt: iso(reviewConfigRow?.updatedAt ?? reviewRow?.updatedAt),
       },
       {
         key: 'care.anniversaryPopup',
@@ -407,7 +481,7 @@ export class AdminService {
       {
         key: 'care.blessingWall',
         label: '祝福墙',
-        value: blessingWall ? '开放' : '已关闭',
+        value: blessingWall ? '开放' : '只读',
         status: blessingWall ? 'on' : 'off',
         updatedAt: iso(careRow?.updatedAt),
       },

@@ -29,8 +29,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: '员工论坛', to: '/forum', icon: 'forum' },
       { label: '社群 K 吧', to: '/kbars', icon: 'kbar' },
-      { label: '雷总在线', to: '/ceo', icon: 'message' },
       { label: '不懂就问', to: '/qa', icon: 'qa' },
+      { label: '雷总在线', to: '/ceo', icon: 'message' },
     ],
   },
   {

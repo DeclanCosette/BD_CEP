@@ -2,7 +2,7 @@
  * 开发种子数据：npm run seed -w @bd/api
  * 幂等：按唯一键 upsert，内容类数据仅在为空时插入。
  */
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { permissionsForRole, type Role } from '@bd/shared';
 import { hashPassword } from '../src/modules/auth/password';
 
@@ -55,23 +55,107 @@ const GAME_QUESTIONS = [
 ];
 
 const POINTS_RULES = [
-  { eventType: 'forum_post_published', points: 10, dailyCap: 30 },
-  { eventType: 'forum_comment_created', points: 2, dailyCap: 10 },
-  { eventType: 'qa_answer', points: 5, dailyCap: 20 },
-  { eventType: 'qa_answer_accepted', points: 20, dailyCap: null },
+  { eventType: 'forum_post_published', points: 5, dailyCap: 20 },
+  { eventType: 'forum_comment_created', points: 2, dailyCap: 20 },
+  { eventType: 'qa_answer', points: 3, dailyCap: 15 },
+  { eventType: 'qa_answer_accepted', points: 10, dailyCap: 30 },
   { eventType: 'qa_question_created', points: 2, dailyCap: 10 },
-  { eventType: 'card_sent', points: 5, dailyCap: 25 },
-  { eventType: 'card_received', points: 3, dailyCap: null },
-  { eventType: 'activity_attended', points: 15, dailyCap: 30 },
+  { eventType: 'card_sent', points: 2, dailyCap: 20 },
+  { eventType: 'card_received', points: 2, dailyCap: 20 },
+  { eventType: 'activity_attended', points: 3, dailyCap: 6 },
   { eventType: 'poll_vote_cast', points: 1, dailyCap: 5 },
-  { eventType: 'game_completed', points: 10, dailyCap: 10 },
+  { eventType: 'game_completed', points: 0, dailyCap: 30 },
   { eventType: 'manual_adjustment', points: 0, dailyCap: null },
 ];
 
+/**
+ * 旧版种子规则值。仅当现有行仍等于旧种子值时自动纠正为新值，
+ * 已被管理员改过的行保持不动。
+ */
+const LEGACY_POINTS_RULES: Record<
+  string,
+  { points: number; dailyCap: number | null } | undefined
+> = {
+  forum_post_published: { points: 10, dailyCap: 30 },
+  forum_comment_created: { points: 2, dailyCap: 10 },
+  qa_answer: { points: 5, dailyCap: 20 },
+  qa_answer_accepted: { points: 20, dailyCap: null },
+  qa_question_created: { points: 2, dailyCap: 10 },
+  card_sent: { points: 5, dailyCap: 25 },
+  card_received: { points: 3, dailyCap: null },
+  activity_attended: { points: 15, dailyCap: 30 },
+  poll_vote_cast: { points: 1, dailyCap: 5 },
+  game_completed: { points: 10, dailyCap: 10 },
+  manual_adjustment: { points: 0, dailyCap: null },
+};
+
+type SeedPointsEvent = { eventType: string; points: number };
+
+/** 基础 9 笔流水，合计 30 分。 */
+const SEED_POINTS_BASE: SeedPointsEvent[] = [
+  { eventType: 'forum_post_published', points: 5 },
+  { eventType: 'qa_answer_accepted', points: 10 },
+  { eventType: 'forum_comment_created', points: 2 },
+  { eventType: 'qa_answer', points: 3 },
+  { eventType: 'activity_attended', points: 3 },
+  { eventType: 'card_sent', points: 2 },
+  { eventType: 'card_received', points: 2 },
+  { eventType: 'qa_question_created', points: 2 },
+  { eventType: 'poll_vote_cast', points: 1 },
+];
+
+/** 额外行为分：顾清和 +20（合计 50），许念 +15（合计 45）。 */
+const SEED_POINTS_EXTRA: Record<string, SeedPointsEvent[] | undefined> = {
+  'gu.qinghe': [
+    { eventType: 'qa_answer_accepted', points: 10 },
+    { eventType: 'forum_post_published', points: 5 },
+    { eventType: 'forum_post_published', points: 5 },
+  ],
+  'xu.nian': [
+    { eventType: 'qa_answer_accepted', points: 10 },
+    { eventType: 'forum_post_published', points: 5 },
+  ],
+};
+
+/** 7 位种子用户的闯关次数（每次 30 分）；宋迟 sc 保持 0 分。 */
+const SEED_POINTS_USERS: Array<{ wecomUserId: string; games: number }> = [
+  { wecomUserId: 'gu.qinghe', games: 9 },
+  { wecomUserId: 'xu.nian', games: 8 },
+  { wecomUserId: 'he.wanqing', games: 7 },
+  { wecomUserId: 'zhou.jing', games: 6 },
+  { wecomUserId: 'su.wan', games: 5 },
+  { wecomUserId: 'chen.yu', games: 4 },
+  { wecomUserId: 'lin.zhiwei', games: 2 },
+];
+
 const CARE_PACKAGES = [
-  { name: '能量下午茶', type: 'drink', value: '任选一杯', timeWindow: '14:00-17:00', icon: 'coffee', description: '忙碌的下午，给自己一杯咖啡的时间。' },
-  { name: '温暖加班餐', type: 'meal', value: '一份热餐', timeWindow: '19:00-21:00', icon: 'meal', description: '晚归的灯，也有一碗热汤。' },
-  { name: '生日小礼', type: 'gift', value: '生日礼物一份', timeWindow: null, icon: 'gift', description: '属于你的日子，社区与你一起记得。' },
+  {
+    id: 'pkg_dinner',
+    name: '晚餐券',
+    type: 'dinner',
+    value: '25 元',
+    timeWindow: '20:00-23:59',
+    icon: '餐',
+    description: '食堂或合作餐厅可用，加班打卡后领取，当日有效。',
+  },
+  {
+    id: 'pkg_taxi',
+    name: '打车券',
+    type: 'taxi',
+    value: '40 元',
+    timeWindow: '22:00-23:59',
+    icon: '车',
+    description: '企业微信打车直接抵扣，不限终点，当日有效。',
+  },
+  {
+    id: 'pkg_night_snack',
+    name: '夜宵套餐',
+    type: 'night_snack',
+    value: '食堂自取',
+    timeWindow: '23:00-23:59',
+    icon: '夜',
+    description: '热汤 + 主食，产线夜班可直接送到工位。',
+  },
 ];
 
 async function seedDepartments() {
@@ -192,8 +276,83 @@ async function seedCardThemes() {
 }
 
 async function seedPointsRules() {
-  for (const r of POINTS_RULES) {
-    await prisma.pointsRule.upsert({ where: { eventType: r.eventType }, update: {}, create: r });
+  for (const rule of POINTS_RULES) {
+    const existing = await prisma.pointsRule.findUnique({
+      where: { eventType: rule.eventType },
+    });
+    if (!existing) {
+      await prisma.pointsRule.create({ data: rule });
+      continue;
+    }
+
+    const legacy = LEGACY_POINTS_RULES[rule.eventType];
+    const untouched =
+      legacy !== undefined &&
+      existing.points === legacy.points &&
+      existing.dailyCap === legacy.dailyCap;
+    if (!untouched) continue;
+
+    await prisma.pointsRule.update({
+      where: { eventType: rule.eventType },
+      data: { points: rule.points, dailyCap: rule.dailyCap },
+    });
+  }
+}
+
+/**
+ * 种子积分流水：7 位用户近 90 天数据，合计 320/285/240/210/180/150/90；
+ * sc 保持 0 分。eventId 稳定，重复执行不会重复写入。
+ */
+async function seedPointsLedger(users: Map<string, string>) {
+  const now = new Date();
+  const rows: Prisma.PointsLedgerCreateManyInput[] = [];
+
+  for (const seed of SEED_POINTS_USERS) {
+    const userId = users.get(seed.wecomUserId);
+    if (!userId) continue;
+
+    const events = [...SEED_POINTS_BASE, ...(SEED_POINTS_EXTRA[seed.wecomUserId] ?? [])];
+    events.forEach((event, index) => {
+      rows.push({
+        userId,
+        eventType: event.eventType,
+        eventId: `seed:points:${seed.wecomUserId}:${index}`,
+        points: event.points,
+        ruleVersion: 1,
+        meta: { seed: true },
+        createdAt: new Date(now.getTime() - (3 + index * 2) * 86400000),
+      });
+    });
+
+    for (let gameIndex = 0; gameIndex < seed.games; gameIndex += 1) {
+      rows.push({
+        userId,
+        eventType: 'game_completed',
+        eventId: `seed:points:${seed.wecomUserId}:${events.length + gameIndex}`,
+        points: 30,
+        ruleVersion: 1,
+        meta: { seed: true },
+        createdAt: new Date(now.getTime() - (25 + gameIndex * 3) * 86400000),
+      });
+    }
+  }
+
+  if (rows.length > 0) {
+    await prisma.pointsLedger.createMany({ data: rows, skipDuplicates: true });
+  }
+
+  // 以账本合计回写 user_points，保证重复 seed 后余额与排行榜一致。
+  for (const userId of users.values()) {
+    const sum = await prisma.pointsLedger.aggregate({
+      where: { userId },
+      _sum: { points: true },
+    });
+    const total = sum._sum.points ?? 0;
+    await prisma.userPoints.upsert({
+      where: { userId },
+      update: { total },
+      create: { userId, total },
+    });
   }
 }
 
@@ -423,7 +582,7 @@ async function seedContent(ids: { admin: string; reviewer: string; users: Map<st
       { wecomUserId: 'he.wanqing', reason: '用一组系列视觉重新梳理了社区的内容气质，几乎每个重要节点都能看到她的细致打磨。' },
     ];
     for (const c of candidates) {
-      const userId = users[c.wecomUserId];
+      const userId = ids.users.get(c.wecomUserId);
       if (!userId) continue;
       await prisma.honorCandidate.create({
         data: { periodId: period.id, userId, reason: c.reason, status: 'active' },
@@ -551,6 +710,7 @@ async function main() {
   await seedSettings();
   await seedCardThemes();
   await seedPointsRules();
+  await seedPointsLedger(users);
   await seedGameQuestions();
   await seedCarePackages();
   await seedContent({

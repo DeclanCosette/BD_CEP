@@ -13,12 +13,9 @@ import type { RequestMeta } from '../../common/decorators';
 import type { AddPhotoDto, CreateAlbumDto, ReorderPhotosDto, SetCoverDto, UpdateAlbumDto } from './dto';
 
 const PHOTO_LIMIT = 500;
-const MAX_DEPARTMENTS = 20;
 const DAY_MS = 86_400_000;
 
 interface ListQuery {
-  visibility?: string;
-  sort?: string;
   cursor?: string;
   limit?: string | number;
 }
@@ -39,41 +36,22 @@ export class AlbumsService {
 
   // ---------------- 列表 / 详情 ----------------
 
-  async list(user: JwtPayload, query: ListQuery) {
-    const admin = user.role === 'admin';
-    const visibility = query.visibility === 'mine' || query.visibility === 'department' ? query.visibility : 'all';
-    const sort = query.sort === 'oldest' ? 'oldest' : 'latest';
+  async list(query: ListQuery) {
     const limit = parseLimit(query.limit, 20, 100);
     const cursor = decodeCursor<{ date?: string | null; id?: string }>(query.cursor);
 
     const base: Record<string, unknown> = { deletedAt: null };
-    if (visibility === 'mine') {
-      base.ownerId = user.sub;
-    } else if (visibility === 'department') {
-      base.visibility = 'department';
-      if (!admin) base.departmentIds = { hasSome: await this.scopeIds(user.sub) };
-    } else if (!admin) {
-      const scope = await this.scopeIds(user.sub);
-      base.OR = [
-        { visibility: 'all' },
-        { ownerId: user.sub },
-        { visibility: 'department', departmentIds: { hasSome: scope } },
-      ];
-    }
 
     const where: Record<string, unknown> = { ...base };
     if (cursor?.id) {
-      const after = this.albumCursorWhere(cursor, sort);
+      const after = this.albumCursorWhere(cursor);
       where.AND = [after];
     }
 
     const [rows, total] = await Promise.all([
       this.prisma.album.findMany({
         where,
-        orderBy:
-          sort === 'latest'
-            ? [{ date: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }]
-            : [{ date: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        orderBy: [{ date: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
         take: limit + 1,
       }),
       this.prisma.album.count({ where: base }),
@@ -106,14 +84,13 @@ export class AlbumsService {
 
   async detail(user: JwtPayload, id: string) {
     const album = await this.findVisible(user, id);
-    const admin = user.role === 'admin';
     const owner = await this.directory.userSummary(album.ownerId);
     const covers = await this.coverUrls([album], 'full');
+    const canManage = this.canManage(user);
     return {
       ...this.toSummary(album, owner?.name ?? '成员', covers.get(album.id) ?? null),
-      departmentIds: album.departmentIds,
-      canManage: this.canManage(user, album),
-      canDelete: admin,
+      canManage,
+      canDelete: canManage,
       createdAt: album.createdAt.toISOString(),
     };
   }
@@ -152,7 +129,6 @@ export class AlbumsService {
     const title = this.validateTitle(dto.title);
     const description = this.validateDescription(dto.description);
     const date = this.validateDate(dto.date);
-    const departmentIds = await this.validateDepartments(dto.visibility, dto.departmentIds);
 
     const album = await this.prisma.album.create({
       data: {
@@ -160,8 +136,6 @@ export class AlbumsService {
         title,
         description,
         date,
-        visibility: dto.visibility,
-        departmentIds,
         ownerId: user.sub,
         photoCount: 0,
         version: 1,
@@ -174,17 +148,16 @@ export class AlbumsService {
       action: 'album.created',
       targetType: 'album',
       targetId: album.id,
-      after: { title, visibility: dto.visibility, departmentIds },
+      after: { title },
       ip: meta.ip,
       ua: meta.ua,
       requestId: meta.requestId,
     });
-    await this.outbox.publish('album.created', { albumId: album.id, visibility: album.visibility, actorId: user.sub }, user.sub);
+    await this.outbox.publish('album.created', { albumId: album.id, actorId: user.sub }, user.sub);
 
     return {
       id: album.id,
       title: album.title,
-      visibility: album.visibility,
       photoCount: album.photoCount,
       owner: { id: owner?.id ?? album.ownerId, name: owner?.name ?? '成员' },
       version: album.version,
@@ -224,24 +197,6 @@ export class AlbumsService {
         after.date = date.toISOString();
       }
     }
-    let visibility = album.visibility;
-    let departmentIds = album.departmentIds;
-    if (dto.visibility !== undefined || dto.departmentIds !== undefined) {
-      visibility = dto.visibility ?? album.visibility;
-      departmentIds = await this.validateDepartments(
-        visibility as 'all' | 'department',
-        dto.departmentIds ?? (visibility === 'all' ? [] : album.departmentIds),
-      );
-      if (visibility !== album.visibility) {
-        before.visibility = album.visibility;
-        after.visibility = visibility;
-      }
-      if (JSON.stringify(departmentIds) !== JSON.stringify(album.departmentIds)) {
-        before.departmentIds = album.departmentIds;
-        after.departmentIds = departmentIds;
-      }
-    }
-
     const updated = await this.prisma.$transaction(async (tx) => {
       const count = await tx.album.updateMany({
         where: { id: album.id, version: dto.version, deletedAt: null },
@@ -249,8 +204,6 @@ export class AlbumsService {
           title,
           description,
           date,
-          visibility,
-          departmentIds,
           version: { increment: 1 },
           updatedAt: new Date(),
         },
@@ -275,8 +228,6 @@ export class AlbumsService {
     return {
       id: updated.id,
       title: updated.title,
-      visibility: updated.visibility,
-      departmentIds: updated.departmentIds,
       version: updated.version,
       updatedAt: updated.updatedAt.toISOString(),
     };
@@ -285,7 +236,7 @@ export class AlbumsService {
   async remove(user: JwtPayload, id: string, ifMatch: string | undefined, meta: RequestMeta): Promise<void> {
     const album = await this.prisma.album.findUnique({ where: { id } });
     if (!album) throw new DomainError('ALBUM_NOT_FOUND', '相册不存在或已删除', { albumId: id }, 404);
-    if (user.role !== 'admin') throw new DomainError('FORBIDDEN_ROLE', '仅管理员可删除相册', undefined, 403);
+    if (!this.canManage(user)) throw new DomainError('FORBIDDEN_ROLE', '仅管理员、审核员或 CEO 可删除相册', undefined, 403);
     if (album.deletedAt) return;
     this.assertVersion(album, album.version, ifMatch);
     const now = new Date();
@@ -574,32 +525,19 @@ export class AlbumsService {
 
   // ---------------- 内部 ----------------
 
-  private async findVisible(user: JwtPayload, id: string): Promise<AlbumRow> {
+  private async findVisible(_user: JwtPayload, id: string): Promise<AlbumRow> {
     const album = await this.prisma.album.findUnique({ where: { id } });
     if (!album || album.deletedAt) throw new DomainError('ALBUM_NOT_FOUND', '相册不存在或已删除', { albumId: id }, 404);
-    if (user.role === 'admin' || album.ownerId === user.sub) return album;
-    if (album.visibility === 'all') return album;
-    if (album.visibility === 'department') {
-      const scope = await this.scopeIds(user.sub);
-      if (album.departmentIds.some((deptId) => scope.includes(deptId))) return album;
-    }
-    throw new DomainError('ALBUM_NOT_FOUND', '相册不存在或已删除', { albumId: id }, 404);
+    return album;
   }
 
-  private async scopeIds(userId: string): Promise<string[]> {
-    return this.directory.deptScopeIds(userId);
-  }
-
-  private canManage(user: JwtPayload, album: AlbumRow): boolean {
-    return (
-      user.role === 'admin' ||
-      ((user.role === 'ceo' || user.role === 'reviewer') && album.ownerId === user.sub)
-    );
+  private canManage(user: JwtPayload): boolean {
+    return user.role === 'admin' || user.role === 'reviewer' || user.role === 'ceo';
   }
 
   private assertManage(user: JwtPayload, album: AlbumRow): void {
-    if (this.canManage(user, album)) return;
-    throw new DomainError('ALBUM_FORBIDDEN', '只有管理员或相册创建者（审核员/CEO）可以管理该相册', { albumId: album.id }, 403);
+    if (this.canManage(user)) return;
+    throw new DomainError('ALBUM_FORBIDDEN', '只有管理员、审核员或 CEO 可以管理该相册', { albumId: album.id }, 403);
   }
 
   private assertVersion(album: AlbumRow, version?: number | null, ifMatch?: string): void {
@@ -656,43 +594,14 @@ export class AlbumsService {
     return date;
   }
 
-  private async validateDepartments(
-    visibility: 'all' | 'department',
-    raw: string[] | undefined,
-  ): Promise<string[]> {
-    if (visibility === 'all') return [];
-    const ids = [...new Set((raw ?? []).filter(Boolean))];
-    if (ids.length === 0) {
-      throw new DomainError('VALIDATION_FAILED', '指定部门可见时至少选择 1 个部门', { field: 'departmentIds' }, 422);
-    }
-    if (ids.length > MAX_DEPARTMENTS) {
-      throw new DomainError('VALIDATION_FAILED', `最多选择 ${MAX_DEPARTMENTS} 个部门`, { field: 'departmentIds' }, 422);
-    }
-    const found = await this.prisma.department.findMany({ where: { id: { in: ids } }, select: { id: true } });
-    if (found.length !== ids.length) {
-      throw new DomainError('VALIDATION_FAILED', '包含不存在的部门', { field: 'departmentIds' }, 422);
-    }
-    return ids;
-  }
-
-  private albumCursorWhere(cursor: { date?: string | null; id?: string }, sort: 'latest' | 'oldest'): Record<string, unknown> {
+  private albumCursorWhere(cursor: { date?: string | null; id?: string }): Record<string, unknown> {
     const id = cursor.id as string;
     const date = cursor.date ? new Date(cursor.date) : null;
-    if (sort === 'latest') {
-      if (!date) return { date: null, id: { lt: id } };
-      return {
-        OR: [
-          { date: { lt: date } },
-          { date, id: { lt: id } },
-          { date: null },
-        ],
-      };
-    }
-    if (!date) return { date: null, id: { gt: id } };
+    if (!date) return { date: null, id: { lt: id } };
     return {
       OR: [
-        { date: { gt: date } },
-        { date, id: { gt: id } },
+        { date: { lt: date } },
+        { date, id: { lt: id } },
         { date: null },
       ],
     };
@@ -706,7 +615,6 @@ export class AlbumsService {
       coverUrl,
       photoCount: album.photoCount,
       date: album.date ? album.date.toISOString().slice(0, 10) : null,
-      visibility: album.visibility as 'all' | 'department',
       owner: { id: album.ownerId, name: ownerName },
       updatedAt: album.updatedAt.toISOString(),
       version: album.version,

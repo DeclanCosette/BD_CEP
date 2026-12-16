@@ -22,7 +22,7 @@ import {
   setCover,
   updateAlbum,
 } from '../api';
-import type { AlbumDetail, AlbumVisibility, PhotoItem } from '../types';
+import type { AlbumDetail, PhotoItem } from '../types';
 
 const route = useRoute();
 const router = useRouter();
@@ -131,8 +131,6 @@ async function onEdit(payload: {
   title: string;
   description: string;
   date: string;
-  visibility: AlbumVisibility;
-  departmentIds: string[];
 }) {
   if (!album.value) return;
   saving.value = true;
@@ -250,7 +248,7 @@ async function confirmDeleteAlbum() {
 }
 
 function back() {
-  void router.push({ path: '/albums', query: { visibility: route.query.visibility, sort: route.query.sort } });
+  void router.push('/albums');
 }
 
 onMounted(() => void loadAlbum());
@@ -288,12 +286,9 @@ watch(albumId, () => void loadAlbum());
     <template v-else-if="album">
       <header class="page-head album-head">
         <div class="page-head__text">
-          <p class="eyebrow">光影 · {{ formatDate(album.date) }}</p>
           <h1 class="page-title">{{ album.title }}</h1>
           <div class="album-meta">
             <span>{{ album.photoCount }} 张照片</span>
-            <span class="dot" aria-hidden="true" />
-            <span>{{ album.visibility === 'all' ? '全员可见' : '指定部门可见' }}</span>
             <span class="dot" aria-hidden="true" />
             <span>由 {{ album.owner.name }} 创建</span>
           </div>

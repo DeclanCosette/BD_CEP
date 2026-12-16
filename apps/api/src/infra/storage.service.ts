@@ -19,6 +19,10 @@ export class StorageService {
         region: process.env.S3_REGION ?? 'us-east-1',
         endpoint: process.env.S3_ENDPOINT,
         forcePathStyle: (process.env.S3_FORCE_PATH_STYLE ?? 'true') === 'true',
+        // 新版 AWS SDK 默认给 PutObject 预签名 URL 附加空 body 的 CRC32 校验参数，
+        // 浏览器直传真实文件时会被 MinIO 判为 checksum mismatch；预签名 PUT 不需要该参数。
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
         credentials: {
           accessKeyId: process.env.S3_ACCESS_KEY ?? '',
           secretAccessKey: process.env.S3_SECRET_KEY ?? '',
