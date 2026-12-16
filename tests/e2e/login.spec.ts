@@ -14,7 +14,7 @@ test.describe('登录与登出', () => {
     await loginAs(page, 'ceo');
     await expect(page).toHaveURL(/\/home$/);
     await expect(page.locator('.topbar__user-name')).toHaveText('陈屿');
-    await expect(page.getByRole('heading', { name: '这里是半岛人自己的地方' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /陈屿/ })).toBeVisible();
   });
 
   test('错误密码显示错误提示并停留在登录页', async ({ page }) => {

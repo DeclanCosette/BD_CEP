@@ -8,37 +8,59 @@ import BirthdayBlessingModal from './BirthdayBlessingModal.vue';
 defineProps<{ sidebar: HomeSidebar }>();
 
 const birthdayOpen = ref(false);
+
+/** 「12/10」：兼容后端的「12 月 10 日」与 ISO 日期两种形态。 */
+function shortDate(value: string): string {
+  if (value.includes('月')) return value.replace(/\s*月\s*/, '/').replace(/\s*日$/, '');
+  const [, month, day] = value.slice(0, 10).split('-');
+  if (!month || !day) return value;
+  return `${Number(month)}/${Number(day)}`;
+}
+
+/** ISO 日期 → 日 / 月 */
+function dayOf(value: string): string {
+  const [, , day] = value.slice(0, 10).split('-');
+  return day ? `${Number(day)}` : '--';
+}
+
+function monthOf(value: string): string {
+  const [, month] = value.slice(0, 10).split('-');
+  return month ? `${Number(month)} 月` : '';
+}
 </script>
 
 <template>
   <aside class="home-side">
+    <!-- 侧栏 · 下一个节日 -->
     <div v-if="sidebar.festival" class="card pad fes-card">
       <span class="fes-icon">{{ sidebar.festival.icon || '节' }}</span>
       <div>
-        <strong>{{ sidebar.festival.name }}</strong>
+        <strong>{{ sidebar.festival.name }} · {{ shortDate(sidebar.festival.date) }}</strong>
         <p>{{ sidebar.festival.description }}</p>
         <router-link class="link" to="/festival">
-          去看看 <BaseIcon name="chevronRight" :size="13" />
+          去领福利 <BaseIcon name="chevronRight" :size="13" />
         </router-link>
       </div>
     </div>
 
+    <!-- 侧栏 · 本周寿星 -->
     <div v-if="sidebar.birthdays.length" class="card pad">
-      <p class="side-t"><BaseIcon name="gift" :size="15" /> 本月寿星</p>
+      <h3 class="side-t">本周寿星</h3>
       <div class="bday-list">
         <div v-for="item in sidebar.birthdays.slice(0, 3)" :key="item.user.id" class="bday">
           <BaseAvatar :name="item.user.name" :src="item.user.avatarUrl" size="sm" :seed="item.user.id" />
           <span>
             <b>{{ item.user.name }}</b>
-            <i>{{ item.dept || '半岛' }} · {{ item.date }}</i>
+            <i>{{ item.dept || '半岛' }} · {{ shortDate(item.date) }}</i>
           </span>
         </div>
       </div>
       <button class="btn btn--soft btn--block" type="button" @click="birthdayOpen = true">送一句祝福</button>
     </div>
 
+    <!-- 侧栏 · 大家在聊 -->
     <div v-if="sidebar.topics.length" class="card pad">
-      <p class="side-t"><BaseIcon name="message" :size="15" /> 大家在聊</p>
+      <h3 class="side-t">大家在聊</h3>
       <div class="topic-list">
         <router-link
           v-for="(topic, index) in sidebar.topics.slice(0, 6)"
@@ -47,17 +69,40 @@ const birthdayOpen = ref(false);
           :to="{ path: '/forum', query: { tag: topic.tag } }"
         >
           <i>{{ index + 1 }}</i>
-          <span>{{ topic.tag }}</span>
+          <span>#{{ topic.tag }}</span>
           <em>{{ topic.count }}</em>
         </router-link>
       </div>
     </div>
 
+    <!-- 侧栏 · 近期活动 -->
+    <div v-if="sidebar.activities.length" class="card pad">
+      <h3 class="side-t">近期活动</h3>
+      <div class="mini-acts">
+        <router-link
+          v-for="act in sidebar.activities.slice(0, 3)"
+          :key="act.id"
+          class="mini-act"
+          :to="`/clubs/${act.clubId}`"
+        >
+          <span class="mini-date">
+            <b>{{ dayOf(act.date) }}</b>
+            <i>{{ monthOf(act.date) }}</i>
+          </span>
+          <span class="mini-act-b">
+            <b>{{ act.title }}</b>
+            <i>{{ act.clubName }}<template v-if="act.place"> · {{ act.place }}</template></i>
+          </span>
+        </router-link>
+      </div>
+    </div>
+
+    <!-- 侧栏 · 雷总在线 -->
     <div v-if="sidebar.ceoMessage" class="card pad ceo-card">
-      <p class="ceo-top"><BaseIcon name="message" :size="15" /> 雷总在线</p>
-      <p class="ceo-q">{{ sidebar.ceoMessage.text }}</p>
+      <div class="ceo-top"><BaseIcon name="star" :size="15" /><span>雷总在线</span></div>
+      <p class="ceo-q">“{{ sidebar.ceoMessage.text }}”</p>
       <p v-if="sidebar.ceoMessage.reply" class="ceo-a">{{ sidebar.ceoMessage.reply }}</p>
-      <router-link class="link" to="/ceo">去看更多 <BaseIcon name="chevronRight" :size="13" /></router-link>
+      <router-link class="link" to="/ceo">去看看 <BaseIcon name="chevronRight" :size="13" /></router-link>
     </div>
 
     <BirthdayBlessingModal v-model:open="birthdayOpen" :birthdays="sidebar.birthdays" />
@@ -85,11 +130,11 @@ const birthdayOpen = ref(false);
 }
 
 .link {
-  font-size: 12.5px;
-  color: var(--accent-d);
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  font-size: 12.5px;
+  color: var(--accent-d);
   margin-top: 8px;
 }
 
@@ -97,8 +142,8 @@ const birthdayOpen = ref(false);
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  background: var(--gold-soft);
-  border-color: var(--line);
+  background: #fcf6ee;
+  border-color: #efdfcc;
 }
 
 .fes-icon {
@@ -120,7 +165,7 @@ const birthdayOpen = ref(false);
 }
 
 .fes-card p {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-2);
   line-height: 1.6;
   margin-top: 4px;
@@ -152,7 +197,7 @@ const birthdayOpen = ref(false);
 
 .bday i {
   font-style: normal;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
@@ -173,9 +218,9 @@ const birthdayOpen = ref(false);
 .topic i {
   font-style: normal;
   width: 16px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
-  font-family: var(--font);
+  font-family: var(--serif);
 }
 
 .topic span {
@@ -184,7 +229,7 @@ const birthdayOpen = ref(false);
 
 .topic em {
   font-style: normal;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
@@ -192,9 +237,74 @@ const birthdayOpen = ref(false);
   color: var(--accent-d);
 }
 
+.mini-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mini-act {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.mini-date {
+  width: 42px;
+  height: 44px;
+  border-radius: 9px;
+  background: var(--sand);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  line-height: 1.1;
+}
+
+.mini-date b {
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--accent-d);
+}
+
+.mini-date i {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+.mini-act-b {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+  min-width: 0;
+}
+
+.mini-act-b b {
+  font-size: 12.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-act-b i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-act:hover b {
+  color: var(--accent-d);
+}
+
 .ceo-card {
-  background: var(--card-hero-paper-1);
-  border-color: var(--festival-paper-line);
+  background: #fbf5ec;
+  border-color: #eedfcb;
 }
 
 .ceo-top {
@@ -218,6 +328,6 @@ const birthdayOpen = ref(false);
   line-height: 1.6;
   margin-top: 6px;
   padding-left: 10px;
-  border-left: 2px solid var(--paper-hero-line);
+  border-left: 2px solid #e8d3b7;
 }
 </style>

@@ -360,7 +360,7 @@ watch(open, (value) => {
   place-items: center;
   border-radius: 50%;
   background: var(--sand);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -378,7 +378,7 @@ watch(open, (value) => {
 
 .publish-meta {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -414,7 +414,7 @@ watch(open, (value) => {
   border-radius: 50%;
   background: var(--gold-soft);
   border: 1px solid var(--gold);
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 14px;
   font-weight: 600;
   color: var(--ink);
@@ -434,7 +434,7 @@ watch(open, (value) => {
 }
 
 .winner-editor__who span {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 

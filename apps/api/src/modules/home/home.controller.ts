@@ -11,6 +11,6 @@ export class HomeController {
   @Get('summary')
   @Permissions('home.view')
   summary(@CurrentUser() user: JwtPayload): Promise<HomeSummary> {
-    return this.home.summary(user.sub);
+    return this.home.summary(user);
   }
 }

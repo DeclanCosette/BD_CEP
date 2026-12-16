@@ -378,7 +378,7 @@ function openHonor() {
 
 .points-hero__balance {
   margin-top: 6px;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: clamp(40px, 6vw, 56px);
   font-weight: 600;
   line-height: 1.1;
@@ -423,7 +423,7 @@ function openHonor() {
 }
 
 .points-hero__value {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 22px;
   font-weight: 600;
   line-height: 1.2;
@@ -438,7 +438,7 @@ function openHonor() {
 }
 
 .points-hero__label {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -458,7 +458,7 @@ function openHonor() {
 }
 
 .points-hero__rank-value {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 20px;
   font-weight: 600;
   color: var(--gold);
@@ -466,7 +466,7 @@ function openHonor() {
 }
 
 .points-hero__rank-total {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -539,7 +539,7 @@ function openHonor() {
 }
 
 .points-board__hint {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -596,7 +596,7 @@ function openHonor() {
   width: 24px;
   height: 24px;
   border-radius: 7px;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-3);
@@ -635,7 +635,7 @@ function openHonor() {
 }
 
 .rank-row__dept {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -661,7 +661,7 @@ function openHonor() {
 }
 
 .rank-row__points {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
@@ -687,7 +687,7 @@ function openHonor() {
 }
 
 .rank-pin__rank {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 15px;
   font-weight: 600;
   color: var(--accent);
@@ -699,7 +699,7 @@ function openHonor() {
 
 .rank-pin__points {
   margin-left: auto;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
@@ -768,7 +768,7 @@ function openHonor() {
 }
 
 .rule-row__points {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-weight: 600;
   color: var(--accent);
   text-align: right;
@@ -776,7 +776,7 @@ function openHonor() {
 }
 
 .rule-row__cap {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
   text-align: right;
   white-space: nowrap;
@@ -786,7 +786,7 @@ function openHonor() {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px dashed var(--line);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -816,12 +816,12 @@ function openHonor() {
 
 .ledger-row__time {
   margin-top: 1px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
 .ledger-row__points {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;

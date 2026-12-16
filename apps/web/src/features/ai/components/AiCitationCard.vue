@@ -38,7 +38,7 @@ const title = computed(() => props.citation.title || '未命名来源');
   border-radius: 7px;
   background: var(--accent-soft, #f7ece6);
   color: var(--accent-d, #9c4f30);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.4;
   text-align: left;
   transition: background 0.16s ease;
@@ -79,6 +79,6 @@ const title = computed(() => props.citation.title || '未命名来源');
   border-radius: 4px;
   background: var(--gold-soft, #f6eddc);
   color: var(--gold, #b4873f);
-  font-size: 12px;
+  font-size: 10px;
 }
 </style>

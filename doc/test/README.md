@@ -121,17 +121,17 @@ npm test                   # test:unit + test:api
 | 文件 | 覆盖内容 |
 |---|---|
 | `tests/unit/permissions.test.ts` | 四角色权限码矩阵（含相册创建/上传/删除） |
-| `tests/unit/home-routes.test.ts` | 首页快捷入口 / 今日条 / CTA 路由映射（走进社区 → `/forum`、生日项 → `/care`） |
+| `tests/unit/home-routes.test.ts` | 首页快捷入口 / 今日条 / CTA 路由映射（默认「新人闯关」→ `/game`、生日项 → `/care`） |
 | `tests/unit/password.test.ts` | 密码 scrypt 哈希与校验 |
 | `tests/api/auth-permissions.test.ts` | 8 个账号登录、错误密码、JWT 角色权限 |
-| `tests/api/home.test.ts` | 首页聚合字段、CTA 配置、降级标记 |
+| `tests/api/home.test.ts` | 首页聚合字段、原型 CTA 配置、今日条三项顺序、正在投票、快捷入口 8 项、降级标记 |
 | `tests/api/albums-permissions.test.ts` | 相册创建权限矩阵、owner 管理、admin 删除、员工只读 |
 | `tests/api/birthday-wishes.test.ts` | 生日祝福列表/创建/删除与非法目标校验 |
 | `tests/api/forum-admin.test.ts` | 论坛列表、管理后台审核队列权限与审核汇总 |
 | `tests/api/content-browse.test.ts` | 新闻/知识库/搜索/节日/视频/相册列表只读接口 |
 | `tests/api/smoke-endpoints.test.ts` | 30 个代表性命中 GET 端点冒烟（对应 `scripts/smoke-all.ps1`） |
 | `tests/e2e/login.spec.ts` | 账号密码登录、错误密码提示、登出 |
-| `tests/e2e/home.spec.ts` | 首页布局（无重复「最近的现场」）、走进社区 → 论坛、本月寿星祝福弹窗 |
+| `tests/e2e/home.spec.ts` | 首页原型布局（通知条/Hero/今日条/主栏三段/侧栏五卡）、新人闯关 → 游戏、AI 提问框、本周寿星祝福弹窗 |
 | `tests/e2e/albums.spec.ts` | 员工只读、reviewer/CEO/admin 可见新建/上传入口 |
 | `tests/e2e/forum-admin.spec.ts` | 论坛空态无「发第一帖」、管理后台内容审核页签内嵌与切换 |
 
@@ -139,7 +139,7 @@ npm test                   # test:unit + test:api
 
 ## 5. 最近一次执行结果（2026-12-16）
 
-- `npm run test:unit`：3 个文件，23 个用例全部通过
-- `npm run test:api`：7 个文件，71 个用例全部通过
-- `npm run test:e2e`：12 个用例全部通过（Playwright + 系统 Edge headless）
+- `npm run test:unit`：3 个文件，25 个用例全部通过
+- `npm run test:api`：7 个文件，74 个用例全部通过
+- `npm run test:e2e`：13 个用例全部通过（Playwright + 系统 Edge headless）
 - 手工用例文档：23 个模块，共 414 条用例（P0/P1/P2 分级，均可在本地按步骤执行）

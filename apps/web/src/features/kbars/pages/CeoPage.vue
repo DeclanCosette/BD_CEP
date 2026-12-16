@@ -446,7 +446,7 @@ onMounted(reload);
 }
 
 .ceo-banner__name {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 20px;
   font-weight: 600;
 }
@@ -469,7 +469,7 @@ onMounted(reload);
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -477,7 +477,7 @@ onMounted(reload);
   margin: 0;
   padding-left: 20px;
   border-left: 1px solid var(--sand-3);
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 14px;
   line-height: 1.9;
   color: var(--warn-text);
@@ -544,7 +544,7 @@ onMounted(reload);
 
 .ceo-msg__who i {
   font-style: normal;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
@@ -555,7 +555,7 @@ onMounted(reload);
   gap: 4px;
   padding: 4px 6px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -588,7 +588,7 @@ onMounted(reload);
   align-items: center;
   gap: 5px;
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--warn-text);
 }
 
@@ -601,7 +601,7 @@ onMounted(reload);
 .ceo-reply__edited {
   margin-left: auto;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: 10.5px;
 }
 
 .ceo-reply__body {
@@ -618,7 +618,7 @@ onMounted(reload);
   padding: 9px 12px;
   background: var(--bg);
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
   flex-wrap: wrap;
 }
@@ -672,7 +672,7 @@ onMounted(reload);
   padding: 10px 12px;
   background: var(--sand);
   border-radius: 8px;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 13px;
   line-height: 1.7;
   color: var(--ink-2);

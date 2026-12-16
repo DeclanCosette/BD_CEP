@@ -542,7 +542,7 @@ function toggleActive(pkg: CareAdminPackage) {
 }
 
 .care-hero__eyebrow {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.14em;
   color: var(--ink-3);
@@ -550,7 +550,7 @@ function toggleActive(pkg: CareAdminPackage) {
 }
 
 .care-hero__title {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 30px;
   font-weight: 600;
   line-height: 1.42;
@@ -569,7 +569,7 @@ function toggleActive(pkg: CareAdminPackage) {
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -586,7 +586,7 @@ function toggleActive(pkg: CareAdminPackage) {
 }
 
 .care-hero__years {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 44px;
   font-weight: 600;
   line-height: 1;
@@ -599,7 +599,7 @@ function toggleActive(pkg: CareAdminPackage) {
 }
 
 .care-hero__tier {
-  font-size: 12px;
+  font-size: 10.5px;
   padding: 2px 9px;
   border-radius: 999px;
   font-weight: 500;
@@ -664,7 +664,7 @@ function toggleActive(pkg: CareAdminPackage) {
 }
 
 .care-card__tag {
-  font-size: 12px;
+  font-size: 10.5px;
   padding: 1px 7px;
   border-radius: 999px;
   color: var(--olive);
@@ -734,7 +734,7 @@ function toggleActive(pkg: CareAdminPackage) {
 
 .care-claim__meta {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -745,7 +745,7 @@ function toggleActive(pkg: CareAdminPackage) {
 }
 
 .care-admin__state {
-  font-size: 12px;
+  font-size: 10.5px;
   padding: 1px 7px;
   border-radius: 999px;
   font-weight: 400;

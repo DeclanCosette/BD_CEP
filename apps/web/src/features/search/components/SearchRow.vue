@@ -76,7 +76,7 @@ defineProps<{ item: SearchItem }>();
   border-radius: 6px;
   background: var(--sand);
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 21px;
   white-space: nowrap;
 }

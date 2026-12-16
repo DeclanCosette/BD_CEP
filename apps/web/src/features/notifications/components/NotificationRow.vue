@@ -127,12 +127,12 @@ function onRemove(event: MouseEvent) {
   border-radius: 6px;
   background: var(--sand);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
 .notif-row__time {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 

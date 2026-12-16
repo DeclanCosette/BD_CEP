@@ -470,7 +470,7 @@ function clubIcon(): string {
 }
 
 .club-hero__name {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: clamp(22px, 2.6vw, 28px);
   font-weight: 600;
   color: var(--ink);
@@ -495,7 +495,7 @@ function clubIcon(): string {
 }
 
 .club-hero__stats strong {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 15px;
   color: var(--ink);
 }
@@ -567,7 +567,7 @@ function clubIcon(): string {
 }
 
 .club-activities__title {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 19px;
   font-weight: 600;
   color: var(--ink);
@@ -637,7 +637,7 @@ function clubIcon(): string {
 }
 
 .act-card__day {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 22px;
   font-weight: 600;
   line-height: 1.1;
@@ -645,13 +645,13 @@ function clubIcon(): string {
 }
 
 .act-card__month {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-2);
 }
 
 .act-card__weekday {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 10.5px;
   color: var(--ink-3);
 }
 
@@ -679,7 +679,7 @@ function clubIcon(): string {
 .act-pill {
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -726,7 +726,7 @@ function clubIcon(): string {
 }
 
 .act-card__waitlist {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--gold);
   white-space: nowrap;
 }

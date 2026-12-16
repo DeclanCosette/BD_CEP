@@ -185,7 +185,7 @@ const codeText = computed(() => {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.9);
   color: #4a3b2c;
-  font-size: 12px;
+  font-size: 10.5px;
   letter-spacing: 0.04em;
   line-height: 1.6;
   white-space: nowrap;
@@ -201,7 +201,7 @@ const codeText = computed(() => {
   border: 1.5px solid rgba(255, 255, 255, 0.85);
   border-radius: 4px;
   color: var(--card);
-  font-size: 12px;
+  font-size: 10px;
   letter-spacing: 0.08em;
   transform: rotate(-8deg);
   background: var(--card-stamp-bg);
@@ -242,13 +242,13 @@ const codeText = computed(() => {
 }
 
 .cb-head b {
-  font-size: 12px;
+  font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
 }
 
 .cb-head span {
-  font-size: 12px;
+  font-size: 9.5px;
   line-height: 1.5;
 }
 
@@ -256,7 +256,7 @@ const codeText = computed(() => {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 10.5px;
   padding-bottom: 8px;
   border-bottom: 1px dashed currentColor;
   opacity: 0.9;
@@ -269,7 +269,7 @@ const codeText = computed(() => {
   overflow-y: auto;
   margin: 0;
   padding-top: 6px;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 13px;
   line-height: 1.85;
   white-space: pre-wrap;
@@ -284,7 +284,7 @@ const codeText = computed(() => {
 }
 
 .cb-tag {
-  font-size: 12px;
+  font-size: 10px;
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid currentColor;
@@ -301,13 +301,13 @@ const codeText = computed(() => {
 .cb-code b {
   display: block;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.1em;
 }
 
 .cb-code i {
   font-style: normal;
-  font-size: 12px;
+  font-size: 9px;
   opacity: 0.78;
 }
 
@@ -316,7 +316,7 @@ const codeText = computed(() => {
   align-items: center;
   gap: 5px;
   margin: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 </style>

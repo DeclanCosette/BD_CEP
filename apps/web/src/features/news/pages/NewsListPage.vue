@@ -284,7 +284,7 @@ watch(
 }
 
 .feature__title {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 24px;
   font-weight: 600;
   line-height: 1.4;
@@ -301,7 +301,7 @@ watch(
   height: 22px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11px;
   background: var(--accent-soft);
   color: var(--accent-d);
   border: 0;
@@ -311,7 +311,7 @@ watch(
   height: 22px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11px;
   background: var(--gold-soft);
   color: var(--warn-text);
   border: 0;
@@ -411,7 +411,7 @@ watch(
   border-radius: 6px;
   background: var(--sand);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.02em;
 }
 

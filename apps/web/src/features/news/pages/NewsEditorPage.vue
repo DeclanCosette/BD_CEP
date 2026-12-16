@@ -518,7 +518,7 @@ onMounted(() => void load());
 
 .radio i {
   font-style: normal;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 

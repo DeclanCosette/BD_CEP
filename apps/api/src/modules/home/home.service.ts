@@ -4,17 +4,21 @@ import type {
   HomeConfig,
   HomeFeedItem,
   HomeHero,
+  HomeLiveNotice,
+  HomePollItem,
   HomeQuickItem,
   HomeSidebar,
   HomeSummary,
   HomeTodayItem,
 } from '@bd/shared';
+import type { JwtPayload } from '../../common/request-types';
 import { PrismaService } from '../../infra/prisma.service';
 import { DirectoryService } from '../../infra/directory.service';
 
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 const CATEGORY_LABEL: Record<string, string> = {
   company_news: '公司新闻',
+  company: '公司新闻',
   notice: '通知公告',
   culture: '文化故事',
   industry: '行业动态',
@@ -39,24 +43,31 @@ export class HomeService {
     private readonly directory: DirectoryService,
   ) {}
 
-  async summary(userId: string): Promise<HomeSummary> {
+  async summary(user: JwtPayload): Promise<HomeSummary> {
+    const userId = user.sub;
     const now = new Date();
     const degraded: string[] = [];
 
-    const [config, hero, today, quick, feed, albums, sidebar] = await Promise.all([
-      this.loadConfig().catch(() => {
-        degraded.push('config');
-        return this.defaultConfig();
-      }),
+    // 配置先读：今日条与快捷入口都依赖它，避免重复查询
+    const config = await this.loadConfig().catch(() => {
+      degraded.push('config');
+      return this.defaultConfig();
+    });
+
+    const [hero, liveNotice, today, quick, feed, polls, albums, sidebar] = await Promise.all([
       this.buildHero(now).catch(() => {
         degraded.push('hero');
         return fallbackHero(now);
       }),
-      this.buildToday(userId, now).catch(() => {
+      this.buildLiveNotice(now).catch(() => {
+        degraded.push('live');
+        return null as HomeLiveNotice | null;
+      }),
+      this.buildToday(userId, now, config).catch(() => {
         degraded.push('today');
         return [] as HomeTodayItem[];
       }),
-      this.buildQuick(now).catch(() => {
+      this.buildQuick(userId, now, config).catch(() => {
         degraded.push('quick');
         return [] as HomeQuickItem[];
       }),
@@ -64,7 +75,11 @@ export class HomeService {
         degraded.push('feed');
         return [] as HomeFeedItem[];
       }),
-      this.buildAlbums().catch(() => {
+      this.buildPolls(now).catch(() => {
+        degraded.push('polls');
+        return [] as HomePollItem[];
+      }),
+      this.buildAlbums(user).catch(() => {
         degraded.push('albums');
         return [] as HomeAlbumItem[];
       }),
@@ -80,10 +95,11 @@ export class HomeService {
       degraded,
       config,
       hero,
+      liveNotice,
       today,
       quick,
       feed,
-      polls: [],
+      polls,
       albums,
       sidebar,
     };
@@ -111,7 +127,7 @@ export class HomeService {
             : undefined,
       askPlaceholder: typeof raw.askPlaceholder === 'string' ? raw.askPlaceholder : undefined,
       todayKeys: Array.isArray(raw.todayKeys) ? (raw.todayKeys as string[]) : undefined,
-      quickKeys: Array.isArray(raw.quickKeys) ? (raw.quickKeys as string[]) : undefined,
+      quickKeys: normalizeQuickKeys(raw.quickKeys),
       sections: sections
         ? {
             main: Array.isArray(sections.main) ? sections.main : [],
@@ -124,9 +140,11 @@ export class HomeService {
 
   private defaultConfig(): HomeConfig {
     return {
-      ctaText: '走进社区',
-      ctaTarget: '/forum',
-      askPlaceholder: '问问社区里的任何事',
+      ctaText: '新人闯关',
+      ctaTarget: 'game',
+      askPlaceholder: '问 AI 一句：年假可以跨年结转吗？',
+      todayKeys: ['cards', 'care', 'honor'],
+      quickKeys: ['news', 'forum', 'albums', 'videos', 'docs', 'qa', 'polls', 'ai'],
       version: 1,
     };
   }
@@ -183,90 +201,227 @@ export class HomeService {
     return past[0] ?? null;
   }
 
-  private async buildToday(userId: string, now: Date): Promise<HomeTodayItem[]> {
+  /**
+   * 今日条：严格对齐原型三项 —— 点赞卡 / 入司日与年陈 / 季度之星。
+   * 顺序按 `todayKeys` 配置；缺数据的项跳过。
+   */
+  private async buildToday(userId: string, now: Date, config: HomeConfig): Promise<HomeTodayItem[]> {
+    const keys = config.todayKeys?.length ? config.todayKeys : ['cards', 'care', 'honor'];
     const items: HomeTodayItem[] = [];
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    const nowParts = shanghaiParts(now);
-    const month = nowParts.month;
-    const day = nowParts.day;
 
-    if (user?.birthday) {
-      const b = shanghaiParts(user.birthday);
-      if (b.month === month && b.day === day) {
+    for (const key of keys) {
+      if (key === 'cards') {
+        const received = await this.prisma.card
+          .count({ where: { toUserId: userId } })
+          .catch(() => 0);
         items.push({
-          key: 'my-birthday',
-          icon: 'gift',
-          title: '今天是你的生日',
-          desc: '桃花岛祝你生日快乐，愿所愿皆成真。',
+          key: 'cards',
+          icon: 'heart',
+          title: '点赞卡',
+          desc: received > 0 ? `你收到 ${received} 张 · 去写一张` : '去写一张给同事',
           coffeeCount: null,
         });
+        continue;
+      }
+
+      if (key === 'care') {
+        const care = await this.buildCareToday(now);
+        if (care) items.push(care);
+        continue;
+      }
+
+      if (key === 'honor') {
+        const honor = await this.buildHonorToday(now);
+        if (honor) items.push(honor);
       }
     }
 
-    if (user?.hireDate) {
-      const h = shanghaiParts(user.hireDate);
-      const years = nowParts.year - h.year;
-      if (years > 0 && h.month === month && h.day === day) {
-        items.push({
-          key: 'my-anniversary',
-          icon: 'honor',
-          title: `入职 ${years} 周年`,
-          desc: '谢谢你与半岛一起走过的这段路。',
-          coffeeCount: null,
-        });
-      }
-    }
-
-    const birthdays = await this.prisma.user.findMany({
-      where: { deletedAt: null, status: 'active', birthdayVisible: true, birthday: { not: null } },
-      take: 200,
-    });
-    const todayBirthdays = birthdays.filter((u) => {
-      if (!u.birthday || u.id === userId) return false;
-      const b = shanghaiParts(u.birthday);
-      return b.month === month && b.day === day;
-    });
-    if (todayBirthdays.length) {
-      const names = todayBirthdays.slice(0, 3).map((u) => u.name).join('、');
-      items.push({
-        key: 'team-birthday',
-        icon: 'festival',
-        title: `${todayBirthdays.length} 位同事今天生日`,
-        desc: `${names}${todayBirthdays.length > 3 ? ' 等' : ''}，记得送上一句祝福。`,
-        coffeeCount: null,
-      });
-    }
-
-    const festival = await this.upcomingFestival(now);
-    if (festival) {
-      const left = daysBetween(now, festival.date);
-      if (left >= 0 && left <= 14) {
-        items.push({
-          key: 'festival',
-          icon: 'festival',
-          title: `距离${festival.name}还有 ${left} 天`,
-          desc: festival.description ?? '节日关怀已备好，记得来领取。',
-          coffeeCount: null,
-        });
-      }
-    }
-
-    return items;
+    return items.slice(0, 3);
   }
 
-  private async buildQuick(now: Date): Promise<HomeQuickItem[]> {
-    const config = await this.loadConfig();
-    const enabled = new Set(config.quickKeys ?? []);
-    const all: HomeQuickItem[] = [
-      { key: 'news', icon: 'news', title: '半岛要闻', desc: '公司此刻正在发生', badge: null },
-      { key: 'albums', icon: 'album', title: '光影相册', desc: '把笑声留在照片里', badge: null },
-      { key: 'videos', icon: 'video', title: '视频与直播', desc: '看见彼此的声音', badge: null },
-      { key: 'festival', icon: 'festival', title: '节日关怀', desc: '属于你的那份心意', badge: null },
-      { key: 'docs', icon: 'docs', title: '知识库', desc: '遇到问题先来这里', badge: null },
-      { key: 'forum', icon: 'forum', title: '桃花论坛', desc: '说说最近的想法', badge: null },
-    ];
-    if (!enabled.size) return all;
-    return all.filter((item) => enabled.has(item.key));
+  /** 入司日与年陈：当前有效年陈事件（今天）优先，否则最近的年陈事件。 */
+  private async buildCareToday(now: Date): Promise<HomeTodayItem | null> {
+    const todayStart = startOfDay(now);
+    const todayEnd = new Date(todayStart.getTime() + 86_400_000);
+    const event =
+      (await this.prisma.anniversaryEvent
+        .findFirst({
+          where: { date: { gte: todayStart, lt: todayEnd }, status: 'active' },
+          orderBy: { year: 'desc' },
+        })
+        .catch(() => null)) ??
+      (await this.prisma.anniversaryEvent
+        .findFirst({
+          where: { date: { gte: todayStart }, status: 'active' },
+          orderBy: { date: 'asc' },
+        })
+        .catch(() => null));
+    if (!event) return null;
+
+    const [wishes, coffee, author] = await Promise.all([
+      this.prisma.anniversaryWish
+        .count({ where: { eventId: event.id, deletedAt: null } })
+        .catch(() => 0),
+      this.prisma.coffeeGift.count({ where: { eventId: event.id } }).catch(() => 0),
+      this.directory.userSummary(event.userId).catch(() => null),
+    ]);
+    const onToday = event.date >= todayStart && event.date < todayEnd;
+    const name = author?.name ?? '同事';
+    const dateLabel = `${event.date.getMonth() + 1} 月 ${event.date.getDate()} 日`;
+    return {
+      key: 'care',
+      icon: 'gift',
+      title: `${name} 入司 ${event.year} 年`,
+      desc: onToday
+        ? `今天 · ${wishes} 条祝福 · ${coffee} 杯咖啡`
+        : `${dateLabel} · ${wishes} 条祝福`,
+      coffeeCount: coffee,
+    };
+  }
+
+  /** 季度之星：取最早的进行中评选周期。 */
+  private async buildHonorToday(now: Date): Promise<HomeTodayItem | null> {
+    const period = await this.prisma.honorPeriod
+      .findFirst({
+        where: {
+          status: 'open',
+          OR: [{ deadline: null }, { deadline: { gt: now } }],
+        },
+        orderBy: { deadline: 'asc' },
+      })
+      .catch(() => null);
+    if (!period) return null;
+    const candidates = await this.prisma.honorCandidate
+      .count({ where: { periodId: period.id } })
+      .catch(() => 0);
+    return {
+      key: 'honor',
+      icon: 'trophy',
+      title: period.title,
+      desc: `${candidates} 位候选人 · 去投票`,
+      coffeeCount: null,
+    };
+  }
+
+  /** 顶部直播通知：正在直播优先，其次即将开播（24 小时内）的预告。 */
+  private async buildLiveNotice(now: Date): Promise<HomeLiveNotice | null> {
+    const live = await this.prisma.video
+      .findFirst({
+        where: { kind: 'live', status: 'live', deletedAt: null },
+        orderBy: { startAt: 'desc' },
+      })
+      .catch(() => null);
+    if (live) {
+      return {
+        kind: 'live',
+        title: live.title,
+        startAt: live.startAt ? live.startAt.toISOString() : null,
+        startsInMinutes: null,
+      };
+    }
+    const upcoming = await this.prisma.video
+      .findFirst({
+        where: {
+          kind: 'upcoming',
+          status: { in: ['scheduled', 'published'] },
+          deletedAt: null,
+          startAt: { gte: now, lte: new Date(now.getTime() + 24 * 60 * 60 * 1000) },
+        },
+        orderBy: { startAt: 'asc' },
+      })
+      .catch(() => null);
+    if (!upcoming) return null;
+    const startAt = upcoming.startAt as Date;
+    return {
+      kind: 'upcoming',
+      title: upcoming.title,
+      startAt: startAt.toISOString(),
+      startsInMinutes: Math.max(0, Math.round((startAt.getTime() - now.getTime()) / 60_000)),
+    };
+  }
+
+  /** 正在投票：进行中的投票取 2 个，带总票数与截止天数。 */
+  private async buildPolls(now: Date): Promise<HomePollItem[]> {
+    const rows = await this.prisma.poll
+      .findMany({
+        where: {
+          status: 'open',
+          deletedAt: null,
+          OR: [{ endAt: null }, { endAt: { gt: now } }],
+        },
+        orderBy: [{ endAt: 'asc' }, { createdAt: 'desc' }],
+        take: 2,
+      })
+      .catch(() => []);
+    if (!rows.length) return [];
+    const options = await this.prisma.pollOption
+      .findMany({ where: { pollId: { in: rows.map((p) => p.id) } } })
+      .catch(() => []);
+    const totals = new Map<string, number>();
+    for (const option of options) {
+      totals.set(option.pollId, (totals.get(option.pollId) ?? 0) + option.voteCount);
+    }
+    return rows.map((poll) => ({
+      id: poll.id,
+      title: poll.title,
+      totalVotes: totals.get(poll.id) ?? 0,
+      endAt: poll.endAt ? poll.endAt.toISOString() : null,
+      daysLeft: poll.endAt ? Math.max(0, daysBetween(now, poll.endAt)) : 0,
+    }));
+  }
+
+  /** 快捷入口：原型 12 个候选，按 `quickKeys` 配置筛选，默认 8 项。 */
+  private async buildQuick(userId: string, now: Date, config: HomeConfig): Promise<HomeQuickItem[]> {
+    const enabled = config.quickKeys?.length
+      ? config.quickKeys
+      : ['news', 'forum', 'albums', 'videos', 'docs', 'qa', 'polls', 'ai'];
+
+    const [openQuestions, openPolls, receivedCards] = await Promise.all([
+      this.prisma.question
+        .count({ where: { solved: false, status: 'published', deletedAt: null } })
+        .catch(() => 0),
+      this.prisma.poll
+        .count({
+          where: { status: 'open', deletedAt: null, OR: [{ endAt: null }, { endAt: { gt: now } }] },
+        })
+        .catch(() => 0),
+      this.prisma.card.count({ where: { toUserId: userId } }).catch(() => 0),
+    ]);
+
+    const all: Record<string, HomeQuickItem> = {
+      news: { key: 'news', icon: 'news', title: '新闻动态', desc: '公司要闻与通知', badge: null },
+      forum: { key: 'forum', icon: 'forum', title: '员工论坛', desc: '聊聊工作与生活', badge: null },
+      albums: { key: 'albums', icon: 'album', title: '相册', desc: '活动现场与日常', badge: null },
+      videos: { key: 'videos', icon: 'video', title: '视频直播', desc: '正在直播', badge: null },
+      docs: { key: 'docs', icon: 'docs', title: '知识库', desc: '制度与产品', badge: null },
+      qa: {
+        key: 'qa',
+        icon: 'qa',
+        title: '不懂就问',
+        desc: openQuestions > 0 ? `${openQuestions} 个问题待回答` : '问题待回答',
+        badge: null,
+      },
+      polls: {
+        key: 'polls',
+        icon: 'poll',
+        title: '投票',
+        desc: openPolls > 0 ? `${openPolls} 个进行中` : '进行中的投票',
+        badge: null,
+      },
+      ai: { key: 'ai', icon: 'ai', title: 'AI 咨询', desc: '问一句就有答案', badge: null },
+      cards: {
+        key: 'cards',
+        icon: 'card',
+        title: '点赞卡',
+        desc: `你收到 ${receivedCards} 张`,
+        badge: null,
+      },
+      care: { key: 'care', icon: 'care', title: '关怀中心', desc: '年陈与加班关怀', badge: null },
+      clubs: { key: 'clubs', icon: 'club', title: '活动与俱乐部', desc: '报名进行中', badge: null },
+      game: { key: 'game', icon: 'game', title: '新人闯关', desc: '6 关，5 分钟', badge: null },
+    };
+
+    return enabled.map((key) => all[key]).filter((item): item is HomeQuickItem => Boolean(item));
   }
 
   private async buildFeed(now: Date): Promise<HomeFeedItem[]> {
@@ -330,11 +485,21 @@ export class HomeService {
       .slice(0, 8);
   }
 
-  private async buildAlbums(): Promise<HomeAlbumItem[]> {
+  /** 最近的现场：按相册可见范围过滤（全员 / 本人 / 本部门），与相册列表口径一致。 */
+  private async buildAlbums(user: JwtPayload): Promise<HomeAlbumItem[]> {
+    const where: Record<string, unknown> = { deletedAt: null };
+    if (user.role !== 'admin') {
+      const scope = await this.directory.deptScopeIds(user.sub);
+      where.OR = [
+        { visibility: 'all' },
+        { ownerId: user.sub },
+        { visibility: 'department', departmentIds: { hasSome: scope } },
+      ];
+    }
     const albums = await this.prisma.album.findMany({
-      where: { deletedAt: null },
-      orderBy: { createdAt: 'desc' },
-      take: 4,
+      where,
+      orderBy: [{ date: 'desc' }],
+      take: 3,
     });
     return albums.map((a) => ({
       id: a.id,
@@ -347,7 +512,6 @@ export class HomeService {
 
   private async buildSidebar(userId: string, now: Date): Promise<HomeSidebar> {
     const festival = await this.upcomingFestival(now);
-    const month = shanghaiParts(now).month;
 
     const users = await this.prisma.user.findMany({
       where: { deletedAt: null, status: 'active', birthdayVisible: true, birthday: { not: null } },
@@ -356,28 +520,57 @@ export class HomeService {
     const deptMap = new Map(
       (await this.prisma.department.findMany()).map((d) => [d.id, d.name]),
     );
-    const birthdays = users
-      .filter((u) => u.birthday && shanghaiParts(u.birthday).month === month)
-      .sort((a, b) => shanghaiParts(a.birthday!).day - shanghaiParts(b.birthday!).day)
-      .slice(0, 6)
-      .map((u) => {
-        const b = shanghaiParts(u.birthday!);
-        return {
-          user: { id: u.id, name: u.name, avatarUrl: u.avatarKey },
-          dept: u.deptId ? deptMap.get(u.deptId) ?? '' : '',
-          date: `${b.month} 月 ${b.day} 日`,
-        };
-      });
-
-    const tagCounts = new Map<string, number>();
-    const newsRows = await this.prisma.news.findMany({
-      where: { status: 'published', deletedAt: null },
-      select: { tags: true },
-      take: 200,
+    // 原型为「本周寿星」：优先本周（周一至周日），无数据时回退本月。
+    const weekStart = startOfWeek(now);
+    const weekEnd = new Date(weekStart.getTime() + 7 * 86_400_000);
+    const withBirthday = users.filter((u) => Boolean(u.birthday));
+    const pickBirthday = (match: (month: number, day: number) => boolean) =>
+      withBirthday
+        .filter((u) => {
+          const b = shanghaiParts(u.birthday!);
+          return match(b.month, b.day);
+        })
+        .sort((a, b) => shanghaiParts(a.birthday!).day - shanghaiParts(b.birthday!).day);
+    const weekBirthdays = pickBirthday((month, day) => {
+      const candidate = new Date(Date.UTC(now.getUTCFullYear(), month - 1, day));
+      return candidate >= weekStart && candidate < weekEnd;
     });
-    for (const row of newsRows) {
-      for (const tag of row.tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
-    }
+    const month = shanghaiParts(now).month;
+    const birthdayList = weekBirthdays.length
+      ? weekBirthdays
+      : pickBirthday((m) => m === month);
+    const birthdays = birthdayList.slice(0, 6).map((u) => {
+      const b = shanghaiParts(u.birthday!);
+      return {
+        user: { id: u.id, name: u.name, avatarUrl: u.avatarKey },
+        dept: u.deptId ? deptMap.get(u.deptId) ?? '' : '',
+        date: `${b.month} 月 ${b.day} 日`,
+      };
+    });
+
+    // 大家在聊：论坛标签 + 问答标签（问答权重 ×2，与原型一致）。
+    const tagCounts = new Map<string, number>();
+    const bump = (tag: string, weight: number) =>
+      tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + weight);
+    const [posts, questions] = await Promise.all([
+      this.prisma.forumPost
+        .findMany({
+          where: { status: 'published', deletedAt: null },
+          select: { tags: true },
+          orderBy: { publishedAt: 'desc' },
+          take: 200,
+        })
+        .catch(() => []),
+      this.prisma.question
+        .findMany({
+          where: { status: 'published', deletedAt: null },
+          select: { tags: true },
+          take: 200,
+        })
+        .catch(() => []),
+    ]);
+    for (const row of posts) for (const tag of row.tags) bump(tag, 1);
+    for (const row of questions) for (const tag of row.tags) bump(tag, 2);
     const topics = [...tagCounts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
@@ -409,7 +602,7 @@ export class HomeService {
             name: festival.name,
             date: (festival.date ?? now).toISOString().slice(0, 10),
             daysLeft: daysBetween(now, festival.date),
-            icon: festival.icon ?? 'festival',
+            icon: festivalIconChar(festival.icon, festival.name),
             description: festival.description ?? '',
           }
         : null,
@@ -436,6 +629,26 @@ export class HomeService {
       ...(userId ? {} : {}),
     };
   }
+}
+
+/** 节日图标名 → 单字，与前端 `festival/date.ts` 的 `ICON_LABELS` 保持一致。 */
+const FESTIVAL_ICON_LABELS: Record<string, string> = {
+  sunrise: '旦',
+  moon: '月',
+  lantern: '灯',
+  snow: '雪',
+  flower: '花',
+  leaf: '秋',
+  star: '星',
+  heart: '心',
+};
+
+/** 侧栏节日卡左侧是 40×40 方块内的单字：中文直接用，英文图标名映射，再兜底取节日名首字。 */
+function festivalIconChar(icon: string | null, name: string): string {
+  const raw = (icon ?? '').trim();
+  if (raw && !/^[a-z0-9_-]+$/i.test(raw)) return Array.from(raw).slice(0, 2).join('');
+  if (raw && FESTIVAL_ICON_LABELS[raw.toLowerCase()]) return FESTIVAL_ICON_LABELS[raw.toLowerCase()];
+  return Array.from((name ?? '').trim())[0] ?? '节';
 }
 
 function greeting(now: Date): string {
@@ -476,4 +689,23 @@ function fallbackHero(now: Date): HomeHero {
     summary: { activityCount: 0, openQuestionCount: 0 },
     stats: { weekNewPosts: 0, upcomingActivities: 0, totalQuestions: 0 },
   };
+}
+
+/**
+ * 兼容两种 quickKeys 配置：
+ * - 字符串数组 `['news','forum',...]`
+ * - 对象数组 `[{ key: 'news', label: '...', to: '...' }]`（后台保存的格式）
+ */
+function normalizeQuickKeys(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const keys = raw
+    .map((item) => {
+      if (typeof item === 'string') return item;
+      if (item && typeof item === 'object' && typeof (item as { key?: unknown }).key === 'string') {
+        return (item as { key: string }).key;
+      }
+      return null;
+    })
+    .filter((key): key is string => Boolean(key));
+  return keys.length ? keys : undefined;
 }

@@ -213,7 +213,7 @@ onMounted(() => {
 
 .login-foot {
   margin-top: 26px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 </style>

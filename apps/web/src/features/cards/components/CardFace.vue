@@ -111,7 +111,7 @@ const stamp = computed(() => {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.9);
   color: #4a3b2c;
-  font-size: 12px;
+  font-size: 10.5px;
   font-style: normal;
   letter-spacing: 0.04em;
   line-height: 1.6;
@@ -128,7 +128,7 @@ const stamp = computed(() => {
   border: 1.5px solid rgba(255, 255, 255, 0.85);
   border-radius: 4px;
   color: var(--card);
-  font-size: 12px;
+  font-size: 10px;
   letter-spacing: 0.08em;
   transform: rotate(-8deg);
   background: var(--card-stamp-bg);
@@ -154,7 +154,7 @@ const stamp = computed(() => {
 
 .card-face__to {
   min-width: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.05em;
   color: var(--ink-2);
@@ -165,7 +165,7 @@ const stamp = computed(() => {
 
 .card-face__date {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: 10.5px;
   font-style: normal;
   color: var(--ink-3);
 }
@@ -184,7 +184,7 @@ const stamp = computed(() => {
 
 .card-face__from {
   margin: 0;
-  font-size: 12px;
+  font-size: 10.5px;
   letter-spacing: 0.05em;
   color: var(--ink-3);
   white-space: nowrap;

@@ -161,7 +161,7 @@ defineExpose({ focus });
   position: absolute;
   right: 10px;
   bottom: 9px;
-  font-size: 12px;
+  font-size: 10.5px;
   color: var(--ink-3);
   pointer-events: none;
 }

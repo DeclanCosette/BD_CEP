@@ -152,24 +152,14 @@ async function seedSettings() {
       key: 'home.config',
       value: {
         version: 1,
-        hero: {
-          eyebrow: '半岛医疗 · 桃花岛社区',
-          title: '让每一次相遇，都成为温暖的开始',
-          subtitle: '在这里，看见公司的此刻，也看见彼此。',
-          ctaLabel: '走进社区',
-          ctaTo: '/forum',
-        },
-        today: { enabled: true, title: '今日岛上' },
-        quickKeys: [
-          { key: 'news', label: '半岛要闻', to: '/news' },
-          { key: 'albums', label: '光影相册', to: '/albums' },
-          { key: 'videos', label: '视频与直播', to: '/videos' },
-          { key: 'festival', label: '节日关怀', to: '/festival' },
-          { key: 'docs', label: '知识库', to: '/docs' },
-          { key: 'forum', label: '桃花论坛', to: '/forum' },
-        ],
-        feed: { enabled: true, title: '社区新鲜事' },
-        ai: { enabled: false },
+        // 严格对齐原型：Hero 主按钮「新人闯关」+ AI 提问框，今日条三项，快捷入口 8 项
+        ctaText: '新人闯关',
+        ctaTarget: 'game',
+        askPlaceholder: '问 AI 一句：年假可以跨年结转吗？',
+        todayKeys: ['cards', 'care', 'honor'],
+        quickKeys: ['news', 'forum', 'albums', 'videos', 'docs', 'qa', 'polls', 'ai'],
+        // 无直播/预告时，顶部通知条回退到这条运营公告
+        notice: '本周五 15:00 全员会直播 · 可在「视频直播」预约提醒',
       },
     },
     {
@@ -302,6 +292,18 @@ async function seedContent(ids: { admin: string; reviewer: string; users: Map<st
         viewers: 240,
       },
     });
+    // 首页顶部通知条的数据源：24 小时内的直播预告
+    await prisma.video.create({
+      data: {
+        kind: 'upcoming',
+        title: '2026 年度总结会 · 全员直播',
+        description: '回顾这一年，也聊聊明年的方向。',
+        status: 'scheduled',
+        publishedAt: now,
+        startAt: new Date(now.getTime() + 6 * 60 * 60 * 1000),
+        endAt: new Date(now.getTime() + 8 * 60 * 60 * 1000),
+      },
+    });
   }
 
   if ((await prisma.festival.count()) === 0) {
@@ -316,6 +318,9 @@ async function seedContent(ids: { admin: string; reviewer: string; users: Map<st
       },
     });
   }
+
+  // 首页「最新动态」「大家在聊」「近期活动」「雷总在线」的数据源
+  await seedCommunity(ids, now);
 
   if ((await prisma.doc.count()) === 0) {
     await prisma.doc.createMany({
@@ -385,7 +390,9 @@ async function seedContent(ids: { admin: string; reviewer: string; users: Map<st
         description: '帮助我们把下一次相聚安排得更好。',
         multi: false,
         kind: 'poll',
-        status: 'published',
+        // 首页「正在投票」取 status=open 且未截止的数据
+        status: 'open',
+        endAt: new Date(now.getTime() + 7 * 86400000),
         authorId: ids.reviewer,
       },
     });
@@ -422,6 +429,117 @@ async function seedContent(ids: { admin: string; reviewer: string; users: Map<st
         data: { periodId: period.id, userId, reason: c.reason, status: 'active' },
       });
     }
+  }
+}
+
+/** 首页右侧与主栏的数据源：论坛帖、问答、年陈事件、CEO 留言。 */
+async function seedCommunity(
+  ids: { admin: string; reviewer: string; users: Map<string, string> },
+  now: Date,
+) {
+  const gqh = ids.users.get('gu.qinghe')!;
+  const zj = ids.users.get('zhou.jing')!;
+  const cy = ids.users.get('chen.yu')!;
+
+  {
+    const posts = [
+      {
+        board: 'chat',
+        title: '食堂二楼新窗口的牛肉面，几点去不用排队？',
+        body: '连着三天 12:10 去都排到楼梯口了，有没有摸清规律的同事？',
+        tags: ['食堂', '生活'],
+        publishedAt: new Date(now.getTime() - 1 * 86400000),
+      },
+      {
+        board: 'share',
+        title: '把客户拜访记录整理成了模板，需要的自取',
+        body: '把这一年跑客户时反复用到的字段抽出来做成一页纸，填完直接能发给主管。',
+        tags: ['工作方法', '客户'],
+        publishedAt: new Date(now.getTime() - 2 * 86400000),
+      },
+      {
+        board: 'activity',
+        title: '周末想组织一次骑行，有没有人一起？',
+        body: '从公司出发沿江骑到二桥，来回大概 30 公里，节奏不快，新人也跟得上。',
+        tags: ['运动', '活动'],
+        publishedAt: new Date(now.getTime() - 3 * 86400000),
+      },
+    ];
+    for (const [index, post] of posts.entries()) {
+      // 按标题幂等：库里已有同名帖则跳过，避免覆盖真实数据
+      const exists = await prisma.forumPost.findFirst({ where: { title: post.title } });
+      if (exists) continue;
+      await prisma.forumPost.create({
+        data: {
+          ...post,
+          authorId: index === 0 ? gqh : index === 1 ? ids.reviewer : zj,
+          status: 'published',
+          reviewedAt: post.publishedAt,
+          reviewerId: ids.reviewer,
+        },
+      });
+    }
+  }
+
+  {
+    const questions = [
+      {
+        title: '年假可以跨年结转吗？',
+        body: '今年的年假还剩 3 天，年底没休完的话会清零还是有结转规则？',
+        tags: ['制度', '年假'],
+      },
+      {
+        title: '客户要检测报告，应该找哪个部门出？',
+        body: '客户临时要一份产品的检测报告，走什么流程最快？',
+        tags: ['客户', '流程'],
+      },
+    ];
+    for (const [index, q] of questions.entries()) {
+      const exists = await prisma.question.findFirst({ where: { title: q.title } });
+      if (exists) continue;
+      await prisma.question.create({
+        data: {
+          ...q,
+          authorId: index === 0 ? gqh : zj,
+          status: 'published',
+          solved: false,
+        },
+      });
+    }
+  }
+
+  if ((await prisma.anniversaryEvent.count()) === 0) {
+    // 今天的年陈事件：今日条「入司 N 年」的数据源
+    const hireYear = 2022;
+    await prisma.anniversaryEvent.create({
+      data: {
+        userId: gqh,
+        year: now.getFullYear() - hireYear,
+        date: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+        quote: '四年里，你把半岛的故事讲给很多人听。',
+        status: 'active',
+      },
+    });
+  }
+
+  if ((await prisma.ceoMessage.count()) === 0) {
+    const message = await prisma.ceoMessage.create({
+      data: {
+        authorId: gqh,
+        dept: '市场部',
+        body: '想替夜班处理紧急工单的同事说一句：谢谢。',
+        status: 'published',
+        pinned: true,
+        repliedAt: now,
+      },
+    });
+    await prisma.ceoReply.create({
+      data: {
+        messageId: message.id,
+        authorId: cy,
+        body: '看到了。这个月的特别贡献奖给他们，另外夜班餐补从这个月起翻倍。',
+      },
+    });
   }
 }
 

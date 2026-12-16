@@ -120,7 +120,7 @@ const emit = defineEmits<{ select: [id: string] }>();
 }
 
 .fes-item__date {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
@@ -140,7 +140,7 @@ const emit = defineEmits<{ select: [id: string] }>();
 }
 
 .fes-past__badge {
-  font-size: 12px;
+  font-size: 10.5px;
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--sand);

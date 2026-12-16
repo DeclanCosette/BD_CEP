@@ -609,14 +609,14 @@ onMounted(() => void loadPeriods());
 }
 
 .honor-hero__eyebrow {
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--gold-soft);
 }
 
 .honor-hero__title {
   margin: 10px 0 6px;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 28px;
   font-weight: 600;
   line-height: 1.25;
@@ -654,7 +654,7 @@ onMounted(() => void loadPeriods());
 
 .honor-results__title {
   margin-top: 4px;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 26px;
   color: var(--ink);
 }
@@ -694,7 +694,7 @@ onMounted(() => void loadPeriods());
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 16px;
   color: var(--card);
   background: var(--ink-3);
@@ -727,7 +727,7 @@ onMounted(() => void loadPeriods());
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--gold);
   border: 1px solid var(--gold);
@@ -761,7 +761,7 @@ onMounted(() => void loadPeriods());
 
 .honor-winner__votes {
   flex: 0 0 auto;
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 15px;
   color: var(--accent);
 }
@@ -789,7 +789,7 @@ onMounted(() => void loadPeriods());
 }
 
 .honor-live__stat strong {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 20px;
   color: var(--accent);
 }
@@ -815,7 +815,7 @@ onMounted(() => void loadPeriods());
 }
 
 .honor-admin__hint {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 

@@ -234,7 +234,7 @@ function canDelete(item: FestivalBlessing): boolean {
 }
 
 .bless__time {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 

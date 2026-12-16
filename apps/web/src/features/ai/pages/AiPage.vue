@@ -472,9 +472,20 @@ async function loadHealth() {
   }
 }
 
-onMounted(() => {
+/** 首页 Hero 的「问 AI 一句」跳转过来时带 `?q=`，进入后自动提问并清掉查询串。 */
+async function consumePendingQuestion() {
+  if (!route.query.q) return;
+  const q = String(route.query.q).trim();
+  await router.replace({ path: route.path, query: {} });
+  if (!q) return;
+  await nextTick();
+  void send(q);
+}
+
+onMounted(async () => {
   void loadHealth();
-  void loadConversation();
+  await loadConversation();
+  void consumePendingQuestion();
 });
 
 watch(conversationId, () => void loadConversation());
@@ -694,7 +705,7 @@ onBeforeUnmount(abortStream);
 }
 
 .ai-head__sub {
-  font-size: 12px;
+  font-size: 10.5px;
   color: var(--ink-3);
 }
 

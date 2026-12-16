@@ -345,7 +345,7 @@ function copyLink(id: string) {
 }
 
 .docs-chip__count {
-  font-size: 12px;
+  font-size: 11px;
   opacity: 0.7;
 }
 
@@ -395,7 +395,7 @@ function copyLink(id: string) {
 }
 
 .docs-row__title {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.45;
@@ -429,7 +429,7 @@ function copyLink(id: string) {
   border-radius: 999px;
   background: var(--sand);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .docs-row__aside {
@@ -444,7 +444,7 @@ function copyLink(id: string) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 

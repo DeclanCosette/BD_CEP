@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import type { HomeHero } from '@bd/shared';
+import { useSessionStore } from '@/stores/session';
 import BaseIcon from '@/components/base/BaseIcon.vue';
 import { ctaRoute } from '../routes';
 
@@ -8,23 +10,39 @@ const props = defineProps<{
   hero: HomeHero;
   ctaText?: string;
   ctaTarget?: string;
+  askPlaceholder?: string;
 }>();
 
+const router = useRouter();
+const session = useSessionStore();
+
 const to = computed(() => ctaRoute(props.ctaTarget));
-const ctaLabel = computed(() => props.ctaText || '走进社区');
+const ctaLabel = computed(() => props.ctaText || '新人闯关');
+const userName = computed(() => session.user?.name ?? '半岛同事');
+const greeting = computed(() => props.hero.greeting || '你好');
+const placeholder = computed(
+  () => props.askPlaceholder || '问 AI 一句：年假可以跨年结转吗？',
+);
+
+const askText = ref('');
+
 const summaryLine = computed(() => {
   const { activityCount, openQuestionCount } = props.hero.summary;
-  if (!activityCount && !openQuestionCount) return '今天岛上很安静，慢慢逛。';
-  const parts: string[] = [];
-  if (activityCount) parts.push(`${activityCount} 场活动在报名`);
-  if (openQuestionCount) parts.push(`${openQuestionCount} 个问题等人回答`);
-  return `今天有 ${parts.join('，')}。`;
+  return `今天有 ${activityCount} 场活动在报名，${openQuestionCount} 个问题等人回答。`;
 });
+
 const stats = computed(() => [
   { value: props.hero.stats.weekNewPosts, label: '本周新帖' },
   { value: props.hero.stats.upcomingActivities, label: '近期活动' },
   { value: props.hero.stats.totalQuestions, label: '累计问答' },
 ]);
+
+function submitAsk() {
+  const q = askText.value.trim();
+  if (!q) return;
+  askText.value = '';
+  void router.push({ path: '/ai', query: { q } });
+}
 </script>
 
 <template>
@@ -36,13 +54,28 @@ const stats = computed(() => [
           · 距离{{ hero.festival.name }}还有 {{ hero.festival.daysLeft }} 天
         </template>
       </span>
-      <h1>这里是半岛人自己的地方</h1>
-      <p>{{ summaryLine }}<br />把公司的此刻，和彼此的故事，都放在这里。</p>
+      <h1>{{ greeting }}，{{ userName }}</h1>
+      <p>{{ summaryLine }}<br />这里是半岛人自己的地方。</p>
       <div class="hero-actions">
         <router-link class="btn btn--primary" :to="to">
-          <BaseIcon name="game" :size="16" />
+          <BaseIcon name="trophy" :size="16" />
           {{ ctaLabel }}
         </router-link>
+        <form class="hero-ask" @submit.prevent="submitAsk">
+          <span class="ha-ico"><BaseIcon name="sparkles" :size="15" /></span>
+          <input
+            v-model="askText"
+            name="q"
+            maxlength="120"
+            autocomplete="off"
+            required
+            :placeholder="placeholder"
+            aria-label="问 AI 一句"
+          />
+          <button class="btn btn--primary ha-btn" type="submit" aria-label="发送">
+            <BaseIcon name="send" :size="14" />
+          </button>
+        </form>
       </div>
     </div>
     <div class="hero-side">
@@ -99,13 +132,13 @@ const stats = computed(() => [
 }
 
 .hero-eyebrow {
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.1em;
   color: #9a7b60;
 }
 
 .hero h1 {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 33px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -124,6 +157,54 @@ const stats = computed(() => [
   gap: 8px;
   margin-top: 18px;
   flex-wrap: wrap;
+}
+
+.hero-ask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 240px;
+  max-width: 420px;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid #e7d5c2;
+  border-radius: 999px;
+  padding: 4px 4px 4px 13px;
+  box-shadow: 0 1px 2px rgba(74, 52, 32, 0.05);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hero-ask:focus-within {
+  border-color: #d9b49e;
+  box-shadow: 0 0 0 3px rgba(196, 107, 69, 0.12);
+}
+
+.ha-ico {
+  display: flex;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.hero-ask input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.hero-ask input::placeholder {
+  color: #a79383;
+}
+
+.ha-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  flex: 0 0 auto;
 }
 
 .hero-side {
@@ -145,7 +226,7 @@ const stats = computed(() => [
 }
 
 .hero-stat b {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 26px;
   font-weight: 600;
   color: var(--accent-d);
@@ -157,37 +238,30 @@ const stats = computed(() => [
   color: #7a6653;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 700px) {
   .hero {
     flex-direction: column;
-    padding: 26px;
+    gap: 18px;
+    padding: 24px 20px;
+  }
+
+  .hero h1 {
+    font-size: 26px;
+  }
+
+  .hero-ask {
+    flex: 1 1 100%;
+    max-width: none;
   }
 
   .hero-side {
     flex-direction: row;
-    gap: 26px;
+    justify-content: space-between;
+    gap: 12px;
     padding: 16px 0 0;
     border-left: none;
     border-top: 1px solid rgba(196, 107, 69, 0.2);
-  }
-}
-
-@media (max-width: 700px) {
-  .hero {
-    padding: 22px 20px;
-    border-radius: 18px;
-  }
-
-  .hero h1 {
-    font-size: 25px;
-  }
-
-  .hero-side {
-    gap: 16px;
-  }
-
-  .hero-stat b {
-    font-size: 21px;
+    min-width: 0;
   }
 }
 </style>

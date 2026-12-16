@@ -402,7 +402,7 @@ async function takeOffline() {
 }
 
 .detail__owner-meta {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -447,7 +447,7 @@ async function takeOffline() {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 10.5px;
   background: var(--sand);
   color: var(--ink-2);
 }
@@ -539,12 +539,12 @@ async function takeOffline() {
 }
 
 .req__time {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
 .req__confirm {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
@@ -556,7 +556,7 @@ async function takeOffline() {
 }
 
 .req__hint {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 

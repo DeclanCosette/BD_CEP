@@ -492,7 +492,7 @@ onBeforeUnmount(() => {
   height: 21px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.02em;
 }
 
@@ -512,7 +512,7 @@ onBeforeUnmount(() => {
 }
 
 .poll-tag {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
 }
 
 .poll-foot-text {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 

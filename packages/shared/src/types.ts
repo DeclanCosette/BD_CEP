@@ -155,7 +155,7 @@ export interface HomePollItem {
   id: string;
   title: string;
   totalVotes: number;
-  endAt: string;
+  endAt: string | null;
   daysLeft: number;
 }
 
@@ -177,16 +177,28 @@ export interface HomeSidebar {
   ceoMessage: { id: string; authorName: string; text: string; reply: string; repliedAt: string } | null;
 }
 
+/** 顶部直播通知条：有正在直播优先，其次即将开播的预告。 */
+export interface HomeLiveNotice {
+  kind: 'live' | 'upcoming';
+  title: string;
+  /** 直播：开始时间；预告：计划开播时间。ISO 字符串 */
+  startAt: string | null;
+  /** 预告距离开播的分钟数，直播为 null */
+  startsInMinutes: number | null;
+}
+
 export interface HomeSummary {
   serverTime: string;
   notificationUnread: number;
   degraded: string[];
   config: HomeConfig;
   hero: HomeHero;
+  /** 直播通知，无直播/预告时为 null（前端回退到 config.notice） */
+  liveNotice?: HomeLiveNotice | null;
   today: HomeTodayItem[];
   quick: HomeQuickItem[];
   feed: HomeFeedItem[];
-  polls?: HomePollItem[];
+  polls: HomePollItem[];
   albums: HomeAlbumItem[];
   sidebar: HomeSidebar;
 }

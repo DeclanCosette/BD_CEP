@@ -188,7 +188,7 @@ const canCancel = computed(
 }
 
 .video-info__countdown strong {
-  font-family: var(--font);
+  font-family: var(--serif);
   font-size: 17px;
   color: var(--accent-d);
   letter-spacing: 0.04em;

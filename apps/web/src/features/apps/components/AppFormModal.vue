@@ -375,7 +375,7 @@ async function submit() {
 
 .app-form__grants-hint {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 

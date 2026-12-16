@@ -91,13 +91,13 @@ const emit = defineEmits<{ start: [] }>();
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
 .game-intro__hint {
   margin-top: 16px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 

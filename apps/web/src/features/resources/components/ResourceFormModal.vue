@@ -229,7 +229,7 @@ async function submit() {
 
 <style scoped>
 .form-hint {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
   line-height: 1.7;
 }
@@ -265,7 +265,7 @@ async function submit() {
 }
 
 .upload__hint {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
